@@ -1,0 +1,28 @@
+#include "settings/settings.hpp"
+#include "xyral/xyral.hpp"
+
+using namespace ol;
+
+namespace {
+
+constexpr Item items[] = {
+    Submenu("Menu looks", menuLooksPage).icon(icons::screen).about("Another layout, colours and fonts in one press"),
+    Choice("Theme", config.theme.accent, accentNames).icon(icons::brush),
+    Submenu("Colours & Fonts", colorsPage).icon(icons::brush),
+    Submenu("Layout", layoutPage).icon(icons::laptop),
+    Submenu("Hotkeys", hotkeysPage).about("Hold R3 and press another button, without opening the menu"),
+    Submenu("Quick wheel", quickWheelPage)
+        .about("Up to eight rows of the menu at hand while you play; Triangle on a row puts it there"),
+    Toggle("Search with R3", config.search)
+        .needs(needs<typingNeeds>)
+        .about("Finds rows by their name, on this page and the pages below it"),
+    Action("Disable all mods", switchAllOff)
+        .about("Switches off everything that changes the game; the settings of the menu stay"),
+    Section("Open menu"),
+    Choice("Open menu: left button", config.openLeft, openLeftNames),
+    Choice("Open menu: right button", config.openRight, openRightNames),
+};
+
+} // namespace
+
+const Page settingsPage = {.title = "Settings Menu", .items = items};

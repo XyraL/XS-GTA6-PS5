@@ -1,0 +1,267 @@
+#include "misc/misc.hpp"
+
+#include "common/entity_box.hpp"
+#include "common/fight.hpp"
+#include "common/skeleton.hpp"
+
+using namespace ol;
+
+namespace {
+
+bool markPeople;
+bool markAnimals;
+bool markVehicles;
+bool markDead;
+bool showBoxes;
+bool showSkeletons;
+bool showHeads;
+bool showLabels;
+bool showHealth;
+bool showWeapons;
+int32_t linesFrom;
+int32_t color;
+int32_t thickness; /* on the stage */
+int32_t range;     /* metres */
+int32_t mostMarks = 1;
+
+constexpr const char *lineNames[] = {"Off", "From the top", "From the middle", "From the bottom", nullptr};
+
+constexpr const char *colorNames[] = {
+    "By kind", "Friend or enemy", "White", "Red", "Green", "Blue", "Yellow", "Pink", nullptr,
+};
+constexpr uint32_t colors[] = {
+    0xF2F2F2, 0xFF4040, 0x40E060, 0x4090FF, 0xFFD040, 0xFF60C0,
+};
+
+namespace colorChoice {
+
+constexpr int32_t bySide = 1;
+constexpr int32_t firstColor = 2;
+
+} // namespace colorChoice
+
+static_assert(count(colorNames) == count(colors) + colorChoice::firstColor + 1, "one name for each colour");
+
+/* --- What to mark ---------------------------------------------------------------------------- */
+
+struct Target {
+    Entity entity;
+    float distance = 0.0F;
+    uint32_t color = 0;
+};
+
+/* The nearest ones, with the nearest first. */
+class TargetList {
+  public:
+    void clear() { size_ = 0; }
+
+    void add(const Target &target) {
+        const int32_t room = mostMarks;
+        if (size_ == room && target.distance >= targets_[room - 1].distance) {
+            return;
+        }
+        int32_t place = size_ < room ? size_++ : room - 1;
+        for (; place > 0 && targets_[place - 1].distance > target.distance; place--) {
+            targets_[place] = targets_[place - 1];
+        }
+        targets_[place] = target;
+    }
+
+    [[nodiscard]] List<const Target> all() const { return {targets_, size_}; }
+
+    static constexpr int32_t most = 32;
+
+  private:
+    Target targets_[most];
+    int32_t size_ = 0;
+};
+
+TargetList targets;
+Vec3 center;
+
+/* `usual` is the colour for its kind. */
+uint32_t colorOf(const Entity &entity, uint32_t usual) {
+    if (color >= colorChoice::firstColor) {
+        return colors[color - colorChoice::firstColor];
+    }
+    if (const Person person = entity.asPerson(); person && color == colorChoice::bySide) {
+        constexpr uint32_t enemy = 0xFF4040;
+        constexpr uint32_t fellow = 0x40E060;
+        if (isEnemy(person)) {
+            return enemy;
+        }
+        return isFriend(person) ? fellow : usual;
+    }
+    return usual;
+}
+
+void add(const Entity &entity, uint32_t usualColor) {
+    targets.add({
+        .entity = entity,
+        .distance = objectPosition(entity.object()).distance(center),
+        .color = colorOf(entity, usualColor),
+    });
+}
+
+/* Those in a vehicle are covered by it. */
+void addPerson(const Entity &entity) {
+    constexpr uint32_t peopleColor = 0xF2F2F2;
+    constexpr uint32_t animalColor = 0x5CE07A;
+    const Person person = entity.asPerson();
+    const bool isAnimal = person.isAnimal();
+    const bool isWanted = (isAnimal ? markAnimals : markPeople) && (markDead || person.isAlive());
+    if (isWanted && person.isOut() && !person.vehicle()) {
+        add(entity, isAnimal ? animalColor : peopleColor);
+    }
+}
+
+void addVehicle(const Entity &entity) {
+    constexpr uint32_t vehicleColor = 0x58B4FF;
+    add(entity, vehicleColor);
+}
+
+/* --- Drawing --------------------------------------------------------------------------------- */
+
+void drawLabel(const ScreenBox &box, const Target &target) {
+    char text[96];
+    TextWriter out(text);
+    if (showLabels) {
+        const Vehicle vehicle = target.entity.asVehicle();
+        const VehicleInfo *const info = vehicle ? infoOf(static_cast<VehicleModel>(vehicle.model())) : nullptr;
+        out.append(info ? nameOf(*info) : "", info ? "  " : "");
+        out.append(static_cast<int32_t>(target.distance)).append(" m");
+    }
+    if (const Person person = target.entity.asPerson(); person && showWeapons) {
+        const WeaponInfo *const weapon = infoOf(person.inventory().currentWeapon());
+        if (weapon) {
+            out.append(showLabels ? "  " : "", nameOf(*weapon));
+        }
+    }
+    writeBelow(box, text, target.color);
+}
+
+uint32_t healthColor(float part) {
+    constexpr uint32_t healthy = 0x40E060;
+    constexpr uint32_t hurt = 0xFFD040;
+    constexpr uint32_t dying = 0xFF4040;
+    if (part > 0.6F) {
+        return healthy;
+    }
+    return part > 0.3F ? hurt : dying;
+}
+
+void drawHealth(const ScreenBox &box, const Person &person) {
+    const int32_t most = person.maxHealth();
+    if (most <= 0) {
+        return;
+    }
+    const float part = static_cast<float>(person.health()) / static_cast<float>(most);
+    const float shown = part > 1.0F ? 1.0F : part;
+    drawMeter(box, shown, healthColor(shown));
+}
+
+void drawLineTo(const ScreenBox &box, uint32_t lineColor) {
+    constexpr ScreenPoint starts[] = {{.x = 0.5F, .y = 0.0F}, {.x = 0.5F, .y = 0.5F}, {.x = 0.5F, .y = 1.0F}};
+    static_assert(count(starts) + 2 == count(lineNames), "a start for each name");
+    const ScreenPoint end = {.x = (box.left + box.right) * 0.5F, .y = linesFrom == 1 ? box.top : box.bottom};
+    drawLine(starts[linesFrom - 1], end, lineColor, static_cast<float>(thickness));
+}
+
+/* `isNear` is for what takes many lines or texts, of which the game has only so many in each frame. */
+void mark(const Target &target, bool isNear) {
+    const auto line = static_cast<float>(thickness);
+    ScreenBox box;
+    if (!findBox(target.entity, box)) {
+        return;
+    }
+    if (showBoxes) {
+        drawOutline(box, target.color, line);
+    }
+    if (linesFrom != 0) {
+        drawLineTo(box, target.color);
+    }
+    if (const Person person = target.entity.asPerson()) {
+        if (showHealth) {
+            drawHealth(box, person);
+        }
+        if (showSkeletons && isNear) {
+            drawSkeleton(person, target.color, line);
+        }
+        if (showHeads && isNear) {
+            drawHead(person, target.color, line);
+        }
+    }
+    if (isNear && (showLabels || showWeapons)) {
+        drawLabel(box, target);
+    }
+}
+
+void frame() {
+    constexpr int32_t mostNear = 8;
+    const Player player = Player::current();
+    if (!player || (!markPeople && !markAnimals && !markVehicles)) {
+        return;
+    }
+    const auto radius = static_cast<float>(range);
+    center = player.position();
+    targets.clear();
+    if (markPeople || markAnimals) {
+        eachNear(EntityKind::Person, radius, addPerson);
+    }
+    if (markVehicles) {
+        eachNear(EntityKind::Vehicle, radius, addVehicle);
+    }
+    int32_t marked = 0;
+    for (const Target &target : targets.all()) {
+        mark(target, marked++ < mostNear);
+    }
+}
+
+/* --- The page -------------------------------------------------------------------------------- */
+
+constexpr IntRange rangeRange = {.min = 25, .max = 300, .step = 25, .initial = 100};
+constexpr IntRange thicknessRange = {.min = 2, .max = 16, .step = 2, .initial = 4};
+constexpr IntRange mostRange = {.min = 4, .max = TargetList::most, .step = 4, .initial = 24};
+
+constexpr Setting settings[] = {
+    {"esp_people", markPeople, false},     {"esp_animals", markAnimals, false},
+    {"esp_vehicles", markVehicles, false}, {"esp_boxes", showBoxes, true},
+    {"esp_labels", showLabels, true},      {"esp_range", range, rangeRange},
+    {"esp_dead", markDead, false},         {"esp_skeletons", showSkeletons, false},
+    {"esp_heads", showHeads, false},       {"esp_health", showHealth, false},
+    {"esp_weapons", showWeapons, false},   {"esp_lines", linesFrom, lineNames, 0},
+    {"esp_color", color, colorNames, 0},   {"esp_thickness", thickness, thicknessRange},
+    {"esp_most", mostMarks, mostRange},
+};
+
+constexpr const OffsetId *barNeeds = needs<screenBoxNeeds>;
+constexpr const OffsetId *markNeeds = needs<nearbyNeeds, menu::natives::screenPosition>;
+
+constexpr Item items[] = {
+    Toggle("People", markPeople).needs(markNeeds),
+    Toggle("Animals", markAnimals).needs(markNeeds),
+    Toggle("Vehicles", markVehicles).needs(markNeeds),
+    Toggle("The dead too", markDead).needs(markNeeds),
+    Number("Range (m)", range, rangeRange).about("How far away they may be"),
+    Number("How many at once", mostMarks, mostRange)
+        .about("Only the nearest ones are marked; fewer is better for the frame rate"),
+    Section("What to draw"),
+    Toggle("Boxes", showBoxes).needs(barNeeds),
+    Toggle("Skeletons", showSkeletons).needs(needs<skeletonNeeds>).about("Only for the 8 nearest ones"),
+    Toggle("Circle around the head", showHeads).needs(needs<skeletonNeeds>).about("Only for the 8 nearest ones"),
+    Choice("Lines to them", linesFrom, lineNames).needs(barNeeds),
+    Toggle("Health", showHealth).needs(needs<screenBoxNeeds, natives::entityHealth, natives::pedMaxHealth>),
+    Toggle("Names and distances", showLabels).about("Only for the 8 nearest ones; names only for vehicles"),
+    Toggle("Weapon in their hands", showWeapons)
+        .needs(needs<Inventory::weaponNeeds>)
+        .about("Only for the 8 nearest ones"),
+    Section("Look"),
+    Choice("Colour", color, colorNames).about("By kind: another colour for people, animals and vehicles"),
+    Number("Thickness", thickness, thicknessRange).needs(barNeeds),
+};
+
+} // namespace
+
+const Feature espFeature = {.settings = settings, .frame = frame};
+
+const Page espPage = {.title = "ESP Menu", .items = items};

@@ -1,0 +1,180 @@
+#include "vehicle/devices.hpp"
+#include "vehicle/rainbow_neon.hpp"
+#include "vehicle/vehicle.hpp"
+
+using namespace ol;
+
+namespace {
+
+bool doorsOpen;
+int32_t door; /* 0 for all, or its number */
+int32_t doorAction;
+bool locked;
+int32_t windowAction;
+int32_t lights; /* as the game wants it */
+int32_t indicators;
+bool engineOn;
+bool alarm;
+bool siren;
+bool sirenMuted;
+
+/* --- Doors and windows ----------------------------------------------------------------------- */
+
+constexpr const char *doorActions[] = {"Open", "Shut", "Break off", nullptr};
+constexpr const char *windowActions[] = {"Roll down", "Roll up", "Smash", "Remove glass", nullptr};
+
+void changeDoors() {
+    const Vehicle vehicle = Player::current().lastVehicle();
+    if (doorsOpen) {
+        devices::openDoors(vehicle);
+    } else {
+        devices::shutDoors(vehicle);
+    }
+}
+
+void useDoor() {
+    constexpr NativeId natives[] = {
+        menu::natives::vehicleOpenDoor,
+        menu::natives::vehicleShutDoor,
+        menu::natives::vehicleBreakDoor,
+    };
+    const Vehicle vehicle = Player::current().lastVehicle();
+    for (int32_t i = 0; i < devices::doors; i++) {
+        if (door == 0 || door == i + 1) {
+            natives[doorAction].call(vehicle, i, 0, 0);
+        }
+    }
+}
+
+void useWindows() {
+    constexpr void (*actions[])(const Vehicle &vehicle) = {
+        devices::lowerWindows,
+        devices::raiseWindows,
+        devices::smashWindows,
+        devices::removeWindows,
+    };
+    actions[windowAction](Player::current().lastVehicle());
+}
+
+/* --- Lights ---------------------------------------------------------------------------------- */
+
+constexpr const char *lightNames[] = {"Auto", "Off", "On", nullptr};
+
+namespace indicator {
+
+constexpr int32_t hazards = 1;
+constexpr int32_t left = 2;
+constexpr const char *names[] = {"Off", "Hazards", "Left", "Right", nullptr};
+
+} // namespace indicator
+
+bool isOtherSide;
+
+/* Only one side can be on, so the hazard lights take turns. */
+void applyIndicators(const Entity &vehicle, bool on) {
+    constexpr int32_t rightSide = 0;
+    constexpr int32_t leftSide = 1;
+    const bool isLeft = indicators == indicator::left || (indicators == indicator::hazards && isOtherSide);
+    menu::natives::vehicleIndicator.call(vehicle, isLeft ? rightSide : leftSide, false, 0);
+    menu::natives::vehicleIndicator.call(vehicle, isLeft ? leftSide : rightSide, on, 0);
+}
+
+/* --- Neon ------------------------------------------------------------------------------------ */
+
+int32_t neon; /* in neonNames */
+
+void showNeon(const Page & /*page*/) {
+    neon = devices::neonOf(Player::current().lastVehicle());
+}
+
+/* --- What stays on --------------------------------------------------------------------------- */
+
+void applyEngine(const Entity &entity, bool on) {
+    const Vehicle vehicle = entity.asVehicle();
+    if (on) {
+        vehicle.startEngine();
+    } else {
+        vehicle.letEngineStop();
+    }
+}
+
+bool areLightsSet;
+bool areIndicatorsSet;
+
+void applyLights(const Entity &vehicle, bool on) {
+    menu::natives::vehicleSetLights.call(vehicle, on ? lights : 0);
+}
+
+EntitySwitch switches[] = {
+    {locked, [](const Entity &vehicle, bool on) { devices::lock(vehicle.asVehicle(), on); }},
+    {engineOn, applyEngine},
+    {alarm, [](const Entity &vehicle, bool on) { devices::setAlarm(vehicle.asVehicle(), on); }},
+    {siren, [](const Entity &vehicle, bool on) { menu::natives::vehicleSiren.call(vehicle, on); }},
+    {sirenMuted, [](const Entity &vehicle, bool on) { menu::natives::vehicleMuteSiren.call(vehicle, on); }},
+    {areLightsSet, applyLights},
+    {areIndicatorsSet, applyIndicators},
+};
+
+void frame() {
+    constexpr uint32_t hazardFrames = 20;
+    const Vehicle vehicle = Player::current().lastVehicle();
+    areLightsSet = lights != 0;
+    areIndicatorsSet = indicators != 0;
+    for (EntitySwitch &each : switches) {
+        each.update(vehicle);
+    }
+    if (indicators == indicator::hazards && frameNumber() % hazardFrames == 0 && vehicle) {
+        isOtherSide = !isOtherSide;
+        applyIndicators(vehicle, true);
+    }
+    rainbowNeon::update(vehicle);
+}
+
+constexpr IntRange doorRange = {.min = 0, .max = devices::doors, .step = 1, .initial = 0};
+
+constexpr const OffsetId *doorNeeds =
+    needs<menu::natives::vehicleOpenDoor, menu::natives::vehicleShutDoor, menu::natives::vehicleBreakDoor>;
+
+constexpr Item items[] = {
+    Section("Doors"),
+    Toggle("Open doors", doorsOpen)
+        .onChange(changeDoors)
+        .needs(doorNeeds)
+        .about("Opens all doors; switching it off shuts them"),
+    Number("Door (0 = all)", door, doorRange).needs(doorNeeds).about("Which door the row below works on"),
+    Choice("Door", doorAction, doorActions)
+        .onConfirm(useDoor)
+        .needs(doorNeeds)
+        .about("Cross does this with the door chosen above"),
+    Toggle("Lock doors", locked).needs(needs<menu::natives::vehicleLock>),
+    Section("Windows"),
+    Choice("All windows", windowAction, windowActions)
+        .onConfirm(useWindows)
+        .needs(needs<menu::natives::vehicleLowerWindows, menu::natives::vehicleRaiseWindow>)
+        .about("Cross does this with all windows"),
+    Section("Lights"),
+    Choice("Lights", lights, lightNames).needs(needs<menu::natives::vehicleSetLights>),
+    Choice("Indicators", indicators, indicator::names).needs(needs<menu::natives::vehicleIndicator>),
+    Choice("Neon underglow", neon, devices::neonNames)
+        .onChange([] { devices::setNeon(Player::current().lastVehicle(), neon); })
+        .needs(needs<Vehicle::partNeeds>)
+        .about("A part of the car: it stays until you choose Off"),
+    Choice("Rainbow neon", rainbowNeon::speed, rainbowNeon::speedNames)
+        .needs(needs<menu::natives::light>)
+        .about("Lights under the car that change colour; it needs no neon"),
+    Section("Engine, alarm, siren"),
+    Toggle("Keep engine on", engineOn)
+        .needs(needs<natives::vehicleKeepEngine>)
+        .about("The engine goes on when you get out"),
+    Toggle("Alarm", alarm).needs(needs<menu::natives::vehicleStartAlarm, menu::natives::vehicleSetAlarm>),
+    Toggle("Siren", siren).needs(needs<menu::natives::vehicleSiren>),
+    Toggle("Mute siren", sirenMuted)
+        .needs(needs<menu::natives::vehicleMuteSiren>)
+        .about("The lights stay on without the sound"),
+};
+
+} // namespace
+
+const Feature controlsFeature = {.frame = frame};
+
+const Page controlsPage = {.title = "Vehicle Controls", .items = items, .opened = showNeon, .hasFixedRows = true};

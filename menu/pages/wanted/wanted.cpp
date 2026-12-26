@@ -1,0 +1,208 @@
+#include "wanted/wanted.hpp"
+
+#include "common/fight.hpp"
+#include "common/map_mark.hpp"
+
+using namespace ol;
+
+bool incognito;
+
+namespace {
+
+/* The game changes these by itself, so what the player chose is repeated. */
+constexpr uint32_t repeatFrames = 30;
+
+bool neverWanted;
+bool frozen;
+bool ignored;
+bool noCrimes;
+bool policeOnMap;
+int32_t difficulty;
+int32_t limit;            /* 0 for the game's own, or one more than the stars */
+int32_t stars;            /* the choice on the page */
+int32_t frozenStars = -1; /* before the switch has seen the level */
+
+/* Also on in incognito mode. */
+bool isIgnoredByPolice;
+
+EntitySwitch switches[] = {
+    {incognito, [](const Entity &player, bool on) { menu::natives::peopleIgnore.call(player, on); }},
+    {isIgnoredByPolice, [](const Entity &player, bool on) { menu::natives::policeIgnore.call(player, on); }},
+};
+
+void applyDifficulty(const Player &player) {
+    constexpr float difficulties[] = {0.0F, 0.01F, 0.25F, 0.5F, 0.75F, 1.0F};
+    static bool changed;
+    if (difficulty != 0) {
+        if (!changed || frameNumber() % repeatFrames == 0) {
+            menu::natives::policeDifficulty.call(player, difficulties[difficulty]);
+            changed = true;
+        }
+    } else if (changed) {
+        menu::natives::policeResetDifficulty.call(player);
+        changed = false;
+    }
+}
+
+int32_t mostStarsNow() {
+    return natives::wantedMax.call<int32_t>(0);
+}
+
+void setMostStars(int32_t level) {
+    const bool isLast = level >= Player::mostStars;
+    const auto points = natives::wantedPoints.call<int32_t>(isLast ? Player::mostStars : level + 1);
+    natives::wantedSetMaxPoints.call(isLast ? points : points - 1);
+}
+
+/* The game keeps the last limit it was given, so its own goes back afterwards. */
+void applyLimit() {
+    static int32_t normal = -1;
+    if (limit == 0) {
+        if (normal >= 0) {
+            setMostStars(normal);
+            normal = -1;
+        }
+        return;
+    }
+    if (frameNumber() % repeatFrames != 0) {
+        return;
+    }
+    const int32_t now = mostStarsNow();
+    if (normal < 0) {
+        normal = now;
+    }
+    if (now != limit - 1) {
+        setMostStars(limit - 1);
+    }
+}
+
+/* The level is 0 during some chases. */
+bool isWanted(const Player &player) {
+    return player.wantedLevel() > 0 || menu::natives::policeActive.call<bool>(player, 0, 1);
+}
+
+void keepLevel(const Player &player) {
+    const int32_t level = player.wantedLevel();
+    if (frozenStars < 0) {
+        frozenStars = level;
+    } else if (level != frozenStars) {
+        player.setWantedLevel(frozenStars);
+    }
+}
+
+/* The police near the player. */
+class PoliceMarks {
+  public:
+    static void update() {
+        constexpr uint32_t framesBetween = 4;
+        constexpr float reach = 250.0F; /* metres */
+        if (policeOnMap && frameNumber() % framesBetween != 0) {
+            return;
+        }
+        shown_ = 0;
+        if (policeOnMap) {
+            eachNear(EntityKind::Person, reach, [](const Entity &entity) { consider(entity.asPerson()); });
+        }
+        for (int32_t i = shown_; i < count(marks_); i++) {
+            marks_[i].hide();
+        }
+    }
+
+  private:
+    static void consider(const Person &person) {
+        if (shown_ < count(marks_) && groupOf(person) == PersonGroup::Police && person.isAlive()) {
+            marks_[shown_++].show(person.position());
+        }
+    }
+
+    static inline MapMark marks_[16];
+    static inline int32_t shown_ = 0;
+};
+
+void frame() {
+    const Player player = Player::current();
+    isIgnoredByPolice = ignored || incognito;
+    for (EntitySwitch &each : switches) {
+        each.update(player);
+    }
+    if (noCrimes || incognito) {
+        menu::natives::crimesIgnore.call(player, true); /* the game forgets it after each frame */
+    }
+    PoliceMarks::update();
+    applyLimit();
+    applyDifficulty(player);
+    if (neverWanted || incognito) {
+        if (isWanted(player)) {
+            player.setWantedLevel(0);
+        }
+    } else if (frozen) {
+        keepLevel(player);
+    } else {
+        frozenStars = -1;
+    }
+}
+
+void setStars() {
+    frozenStars = stars;
+    Player::current().setWantedLevel(stars);
+}
+
+void clear() {
+    stars = 0;
+    setStars();
+}
+
+constexpr Setting settings[] = {
+    {"never_wanted", neverWanted, false},  {"police_ignore", ignored, false}, {"crimes_add_no_stars", noCrimes, false},
+    {"police_on_map", policeOnMap, false}, {"incognito", incognito, false},
+};
+
+constexpr const char *difficultyNames[] = {"Game", "Very easy", "Easy", "Normal", "Hard", "Very hard", nullptr};
+constexpr const char *limitNames[] = {"Game", "0/6", "1/6", "2/6", "3/6", "4/6", "5/6", "6/6", nullptr};
+constexpr IntRange starRange = {.min = 0, .max = Player::mostStars, .step = 1, .initial = 0};
+
+constexpr const OffsetId *levelNeeds = needs<Player::wantedNeeds>;
+
+constexpr Item items[] = {
+    Section("Status"),
+    Info("Wanted level",
+         [](TextWriter &out) { out.append(Player::current().wantedLevel(), " of ", Player::mostStars, " stars"); })
+        .icon(icons::star)
+        .needs(levelNeeds),
+    Section("Wanted level"),
+    Number("Set wanted stars", stars, starRange, "/6").icon(icons::star).onChange(setStars).needs(levelNeeds),
+    Action("Clear wanted level", clear).icon(icons::starOutline).needs(levelNeeds),
+    Toggle("Never wanted", neverWanted)
+        .icon(icons::cctvOff)
+        .needs(needs<Player::wantedNeeds, menu::natives::policeActive>)
+        .about("You lose your stars at once whenever you get any"),
+    Toggle("Freeze wanted level", frozen)
+        .icon(icons::cctv)
+        .needs(levelNeeds)
+        .about("Keeps the number of stars that you have now"),
+    Toggle("Crimes add no stars", noCrimes)
+        .needs(needs<menu::natives::crimesIgnore>)
+        .about("New crimes give you no stars; the ones you have stay"),
+    Choice("Max wanted level", limit, limitNames)
+        .withoutPosition()
+        .needs(needs<natives::wantedMax, natives::wantedPoints, natives::wantedSetMaxPoints>)
+        .about("You never get more stars than this"),
+    Section("Police"),
+    Toggle("Police ignore me", ignored)
+        .icon(icons::policeStation)
+        .needs(needs<menu::natives::policeIgnore>)
+        .about("The police leave you alone, whatever you do"),
+    Toggle("Police on map", policeOnMap)
+        .needs(needs<mapMarkNeeds, nearbyNeeds, menu::natives::pedGroup, natives::entityHealth>)
+        .about("Marks up to 16 police officers within 250 m"),
+    Choice("Police difficulty", difficulty, difficultyNames)
+        .icon(icons::policeStation)
+        .needs(needs<menu::natives::policeDifficulty, menu::natives::policeResetDifficulty>)
+        .about("How dangerous the police are"),
+};
+
+} // namespace
+
+const Feature wantedFeature = {.settings = settings, .frame = frame};
+
+const Page wantedPage = {.title = "Wanted Level Menu", .items = items};

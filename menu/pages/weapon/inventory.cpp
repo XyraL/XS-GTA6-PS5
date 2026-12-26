@@ -1,0 +1,158 @@
+#include "weapon/weapon.hpp"
+
+#include "weapon/carried.hpp"
+
+using namespace ol;
+
+namespace {
+
+bool endlessParachutes;
+bool isEmptying;
+Loadout loadout;
+
+bool putNextAway() {
+    const CarriedWeapons carried = carriedWeapons();
+    return !carried.isEmpty() && carried[0].putAway();
+}
+
+/* Brings the player's own guns to where they are kept, such as those that Carry every gun left on them. The one in the
+ * hands stays. */
+class Storing {
+  public:
+    void start() {
+        kept_ = Player::current().inventory().currentWeapon();
+        stored_ = 0;
+        triesLeft_ = 0;
+        for (const CarriedWeapon &carried : carriedWeapons()) {
+            triesLeft_ += isWanted(carried) ? 1 : 0;
+        }
+        if (triesLeft_ == 0) {
+            showHelp("You carry no other guns of your own.");
+        }
+    }
+
+    void update() {
+        constexpr uint32_t framesBetween = 5; /* the game needs some time for each weapon */
+        if (triesLeft_ == 0 || frameNumber() % framesBetween != 0) {
+            return;
+        }
+        triesLeft_--;
+        const bool isStored = storeNext();
+        stored_ += isStored ? 1 : 0;
+        if (!isStored || triesLeft_ == 0) {
+            triesLeft_ = 0;
+            showHelp(stored_ > 0 ? "Your other guns are in your storage." : "The game did not accept it.");
+        }
+    }
+
+    void stop() { triesLeft_ = 0; }
+
+  private:
+    [[nodiscard]] bool isWanted(const CarriedWeapon &carried) const {
+        return carried.isOwned && isGun(carried.weapon) && carried.weapon != kept_;
+    }
+
+    [[nodiscard]] bool storeNext() const {
+        for (const CarriedWeapon &carried : carriedWeapons()) {
+            if (isWanted(carried)) {
+                return carried.putAway();
+            }
+        }
+        return false;
+    }
+
+    Weapon kept_ = Weapon::None;
+    int32_t triesLeft_ = 0;
+    int32_t stored_ = 0;
+};
+
+Storing storing;
+
+void equipNext() {
+    const Inventory inventory = Player::current().inventory();
+    const CarriedWeapons carried = carriedWeapons();
+    const Weapon held = inventory.currentWeapon();
+    if (carried.isEmpty()) {
+        showHelp("You carry no weapon.");
+        return;
+    }
+    int32_t next = 0;
+    for (int32_t i = 0; i < carried.size(); i++) {
+        if (carried[i].weapon == held) {
+            next = (i + 1) % carried.size();
+        }
+    }
+    inventory.equip(carried[next].weapon);
+}
+
+void saveLoadout() {
+    loadout = playerLoadout();
+    showHelp(loadout.isEmpty() ? "You carry no weapon." : "Loadout saved until the game closes.");
+}
+
+void restoreLoadout() {
+    if (loadout.isEmpty()) {
+        showHelp("Save a loadout first.");
+    } else {
+        giveMissingWeapons(loadout);
+    }
+}
+
+void giveParachute() {
+    if (!Player::current().inventory().giveItem(ItemId::Parachute)) {
+        showHelp("You have no room for a parachute.");
+    }
+}
+
+void frame() {
+    constexpr uint32_t emptyFrames = 5; /* the game needs some time for each weapon */
+    constexpr uint32_t checkFrames = 60;
+    storing.update();
+    if (isEmptying && frameNumber() % emptyFrames == 0) {
+        isEmptying = putNextAway();
+    }
+    if (endlessParachutes && frameNumber() % checkFrames == 0) {
+        const Inventory inventory = Player::current().inventory();
+        if (inventory.amountOf(ItemId::Parachute) <= 0) {
+            inventory.giveItem(ItemId::Parachute);
+        }
+    }
+}
+
+constexpr Setting settings[] = {
+    {"endless_parachutes", endlessParachutes, false},
+};
+
+constexpr Item items[] = {
+    Action("Remove all weapons", [] { isEmptying = true; })
+        .needs(needs<carriedNeeds, menu::natives::inventoryPutAway, menu::natives::pedRemoveItem>)
+        .about("Your own ones go to storage, the others are gone"),
+    Section("Guns on you"),
+    Toggle("Carry every gun", carryAllGuns)
+        .needs(needs<addresses::inventoryOf, addresses::entityObject>)
+        .about("No limit to how many guns you carry"),
+    Action("Put my other guns in storage", [] { storing.start(); })
+        .needs(needs<carriedNeeds, menu::natives::inventoryPutAway, natives::pedCurrentWeapon>)
+        .about("All guns of your own, except the one in your hand"),
+    Action("Next carried gun", equipNext).needs(needs<carriedNeeds, natives::pedEquipWeapon>),
+    Section("Loadout"),
+    Action("Save loadout", saveLoadout)
+        .needs(needs<carriedNeeds, natives::pedCurrentWeapon>)
+        .about("Remembers the weapons you carry until the game closes"),
+    Action("Restore loadout", restoreLoadout)
+        .needs(needs<Inventory::weaponNeeds, carriedNeeds>)
+        .about("Gives back the saved weapons that you do not have"),
+    Section("Parachute"),
+    Action("Give parachute", giveParachute).needs(needs<Inventory::itemNeeds>),
+    Toggle("Infinite parachutes", endlessParachutes)
+        .needs(needs<Inventory::itemNeeds>)
+        .about("You get a new one when you have none"),
+};
+
+} // namespace
+
+bool carryAllGuns;
+
+const Feature inventoryFeature = {.settings = settings, .init = [] { storing.stop(); }, .frame = frame};
+
+const Page inventoryPage = {.title = "Inventory", .items = items};
