@@ -68,6 +68,38 @@ TEST(ignoresWhatItDoesNotUnderstand) {
     CHECK_EQUAL(test::size, 1.0F);
 }
 
+TEST(keepsWhatAnotherVersionSaved) {
+    test::startWithoutHud();
+    load("# note\ngarage0=00000a\nspeed=7\n other = a = b \r\nnothing\nlast=1");
+    CHECK(!changes());
+    test::speed = 8;
+    const std::string text = changes().value_or("");
+    CHECK(text.find("speed=8\n") != std::string::npos);
+    CHECK(text.find("speed=7") == std::string::npos);
+    CHECK(text.ends_with("\ngarage0=00000a\nother = a = b\nlast=1\n"));
+    CHECK(text.find("nothing") == std::string::npos);
+
+    /* No more of them each time. */
+    load(text);
+    test::speed = 9;
+    const std::string again = changes().value_or("");
+    CHECK_EQUAL(again.size(), text.size());
+    load("");
+}
+
+TEST(savesWholeLinesOnly) {
+    test::startWithoutHud();
+    const std::string line = "unknown=" + std::string(100, 'x') + "\n";
+    load(line);
+    char text[4096];
+    TextWriter all(text);
+    const size_t length = writeSettings(all);
+    CHECK_EQUAL(std::string_view(text, length).substr(length - line.size()), line);
+    TextWriter tooShort(text, length - 10);
+    CHECK_EQUAL(writeSettings(tooShort), length - line.size());
+    load("");
+}
+
 TEST(bringsValuesIntoRange) {
     test::startWithoutHud();
     load("max_options=999\naccent=-4\nmenu_scale=1\nanchor=77\nopen_left=6\nsize=9.5\nspeed=99999999999\n");
@@ -116,6 +148,29 @@ TEST(stopsAtWhatIsNotANumber) {
 
     load("numbers=000001000002000003000004000005\n"); /* more than there is room for */
     CHECK_EQUAL(test::numbers[3], 4U);
+}
+
+TEST(keepsATypedText) {
+    test::startWithoutHud();
+    load("name= My=car \n");
+    CHECK_EQUAL(test::name, "My=car");
+    copyText(test::name, "Caf\u00e9");
+    const std::string text = changes().value_or("");
+    CHECK(text.find("name=Caf\u00e9\n") != std::string::npos);
+    load("");
+    CHECK_EQUAL(test::name, "");
+    load(text);
+    CHECK_EQUAL(test::name, "Caf\u00e9");
+
+    /* No half letters, and one line. */
+    load("name=123456\u00e9\n");
+    CHECK_EQUAL(test::name, "123456");
+    load("name=12345\u00e9\n");
+    CHECK_EQUAL(test::name, "12345\u00e9");
+    copyText(test::name, "a\nb\tc");
+    CHECK_EQUAL(test::name, "a b c");
+    copyText(test::name, "\u20ac\u20ac\u20ac");
+    CHECK_EQUAL(test::name, "\u20ac\u20ac");
 }
 
 TEST(keepsColors) {

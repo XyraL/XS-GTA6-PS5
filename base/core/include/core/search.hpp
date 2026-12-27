@@ -17,6 +17,10 @@ struct PageRow {
 /* Where a row was found, when the page is the one with the results. Any other row is on its own page. */
 PageRow originOf(const Page &page, const Item &item);
 
+/* The same for a row that is about to be used. Some pages share their rows with others, so they are opened again first.
+ */
+PageRow openOriginOf(const Page &page, const Item &item);
+
 /* The last text that was searched for. */
 const char *lastSearch();
 

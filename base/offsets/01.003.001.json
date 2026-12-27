@@ -1,5 +1,5 @@
 {
-  "title_ids": ["PPSA01547", "PPSA38500"],
+  "title_ids": ["PPSA01547", "PPSA29660", "PPSA38500"],
   "image_base": "0x400000",
 
   "natives": {
@@ -128,6 +128,8 @@
     "pad_stub":           { "address": "0x92c7380", "note": "jump through pad_slot" },
     "acquire_slot":       { "address": "0xa626ec0", "note": "render context vtable, Acquire" },
     "acquire_routine":    "0x1d4fbf0",
+    "script_slot":        { "address": "0xa70cb90", "note": "vtable of a script, runs it for one frame" },
+    "script_routine":     "0x710f2d0",
     "image_slot":         { "address": "0xa73b690", "note": "ImageCreator vtable, LoadProtocolImage" },
     "image_routine":      "0x905b5f0",
     "sound_slot":         { "address": "0xa6f1688", "note": "vtable of a playing sound, the next 256 samples" },

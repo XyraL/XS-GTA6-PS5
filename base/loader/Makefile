@@ -21,6 +21,11 @@ else
 CXXFLAGS += -g
 endif
 
+# Loads as into a game that hides its code, to try that way on a console that shows it.
+ifeq ($(HIDE_CODE),1)
+CXXFLAGS += -DOL_HIDE_CODE
+endif
+
 .PHONY: all deploy
 
 all: $(OUT)

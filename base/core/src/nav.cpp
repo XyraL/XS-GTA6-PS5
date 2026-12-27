@@ -10,6 +10,11 @@ namespace {
 constexpr int32_t repeatDelay = 12; /* frames a direction is held before it repeats */
 constexpr int32_t repeatRate = 3;   /* frames between repeats */
 
+/* Some pages have hundreds of rows. */
+constexpr int32_t hurryAfter = 60; /* frames a direction is held before it repeats in every frame */
+constexpr int32_t rushAfter = 120; /* and before the cursor skips rows */
+constexpr int32_t rushRows = 3;    /* in each frame */
+
 bool isSection(const Page &page, int32_t index) {
     return page.items[index].kind() == ItemKind::Section;
 }
@@ -28,6 +33,18 @@ void moveCursor(Navigation::Level &level, int32_t step) {
     for (int32_t i = 0; i < count; i++) {
         level.cursor = wrap(level.cursor + step, count);
         if (!isSection(*level.page, level.cursor)) {
+            return;
+        }
+    }
+}
+
+/* As above, but not past the last row in this direction. */
+void moveCursorToEnd(Navigation::Level &level, int32_t step, int32_t rows) {
+    for (int32_t i = 0; i < rows; i++) {
+        const int32_t before = level.cursor;
+        moveCursor(level, step);
+        if ((level.cursor - before) * step < 0) {
+            level.cursor = before;
             return;
         }
     }
@@ -130,6 +147,48 @@ ItemUse useItem(const Item &item) {
     return ItemUse::Changed;
 }
 
+bool canType(const Item &item) {
+    return (item.kind() == ItemKind::Number || item.kind() == ItemKind::Decimal) && !item.confirmFunction();
+}
+
+void writeTyped(const Item &item, TextWriter &out) {
+    if (item.kind() == ItemKind::Number) {
+        out.append(*item.number().value);
+    } else if (item.kind() == ItemKind::Decimal) {
+        out.appendFixed(*item.decimal().value, item.decimal().range->decimals);
+    }
+}
+
+bool setTyped(const Item &item, const char *text) {
+    char number[20]; /* so few that they fit into 64 bits */
+    TextWriter out(number);
+    for (; *text != '\0'; text++) {
+        if (*text != ' ') {
+            out.append(*text == ',' ? '.' : *text); /* as some languages write it */
+        }
+    }
+    if (out.isFull()) {
+        return false;
+    }
+    if (item.kind() == ItemKind::Number) {
+        const auto &[value, range, unit] = item.number();
+        int64_t typed = 0;
+        if (!parseInteger(number, out.length(), typed)) {
+            return false;
+        }
+        *value = static_cast<int32_t>(clamp<int64_t>(typed, range->min, range->max));
+    } else {
+        const auto &[value, range, unit] = item.decimal();
+        float typed = 0.0F;
+        if (!parseFloat(number, out.length(), typed)) {
+            return false;
+        }
+        *value = clamp(typed, range->min, range->max);
+    }
+    item.changeFunction()(item);
+    return true;
+}
+
 Navigation::Navigation(const Page &firstPage, int32_t visibleRows, uint32_t openCombo)
     : openCombo_(openCombo), visibleRows_(visibleRows), rowsBeside_(visibleRows) {
     levels_[0] = {.page = &firstPage};
@@ -141,7 +200,7 @@ void Navigation::releaseDirections() {
     }
 }
 
-/* A direction fires when pressed, then repeats while held. */
+/* A direction fires when pressed, then repeats while held, and faster after a while. */
 bool Navigation::fires(const Input &input, Direction direction) {
     constexpr uint32_t directionButtons[DirectionCount] = {
         buttons::padUp,
@@ -158,7 +217,20 @@ bool Navigation::fires(const Input &input, Direction direction) {
     if (frames < UINT16_MAX) {
         frames++;
     }
-    return frames >= repeatDelay && (frames - repeatDelay) % repeatRate == 0;
+    return frames >= hurryAfter || (frames >= repeatDelay && (frames - repeatDelay) % repeatRate == 0);
+}
+
+bool Navigation::move(const Input &input, Direction direction, int32_t step) {
+    if (!fires(input, direction)) {
+        return false;
+    }
+    const uint16_t frames = heldFrames_[direction];
+    if (frames < hurryAfter) {
+        moveCursor(current(), step);
+    } else {
+        moveCursorToEnd(current(), step, frames < rushAfter ? 1 : rushRows);
+    }
+    return true;
 }
 
 void Navigation::cancelTaps() {
@@ -279,6 +351,10 @@ void Navigation::activate(const Item &item, NavigationEvents &events) {
         }
         return;
     }
+    if (canType_ && canType(item)) {
+        events.typed = &item;
+        return;
+    }
     const ItemUse use = useItem(item);
     events.acted = use == ItemUse::Acted;
     events.changed = events.changed || use == ItemUse::Changed;
@@ -290,19 +366,17 @@ void Navigation::handlePage(const Input &input, NavigationEvents &events) {
     if (level.page->items.size() == 0) {
         return;
     }
-    if (fires(input, Up)) {
-        moveCursor(level, -1);
-        events.moved = true;
-    }
-    if (fires(input, Down)) {
-        moveCursor(level, 1);
-        events.moved = true;
-    }
+    const bool up = move(input, Up, -1);
+    const bool down = move(input, Down, 1);
+    events.moved = events.moved || up || down;
 
-    /* A page may work out which of its rows it is from the address, so it gets its own and not the one found. */
-    const Item &item = *originOf(*level.page, level.page->items[level.cursor]).item;
     const bool left = fires(input, Left);
     const bool right = fires(input, Right);
+    if (!left && !right && !input.isPressed(buttons::square | buttons::cross)) {
+        return;
+    }
+    /* A page may work out which of its rows it is from the address, so it gets its own and not the one found. */
+    const Item &item = *openOriginOf(*level.page, level.page->items[level.cursor]).item;
     if (!item.isAvailable()) {
         return;
     }

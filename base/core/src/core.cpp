@@ -5,6 +5,7 @@
 #include "core/keyboard.hpp"
 #include "core/music.hpp"
 #include "core/nav.hpp"
+#include "core/notice.hpp"
 #include "core/panel.hpp"
 #include "core/play.hpp"
 #include "core/preview.hpp"
@@ -76,6 +77,8 @@ Input controller; /* all of it */
 Input input;      /* what the quick wheel leaves for the features and the menu */
 Navigation navigation;
 
+const Item *typedItem; /* the number that the keyboard is open for */
+
 /* After typing, until the player let go of the buttons that they used on the keyboard. */
 bool waitsForRelease;
 uint32_t typedAt; /* the last frame with the keyboard */
@@ -88,6 +91,12 @@ bool hasFrameAdvanced() {
     }
     lastFrameCount = count;
     return true;
+}
+
+/* A feature may change them too, such as with a hotkey, and nothing tells when it did. */
+bool isTimeToSave() {
+    constexpr uint32_t framesBetween = 300;
+    return !navigation.isOpen() && frames % framesBetween == 0;
 }
 
 void saveSettings() {
@@ -210,11 +219,24 @@ bool updateQuickWheel(bool canShow) {
     return frame.used;
 }
 
+void typeNumber(const Item &item) {
+    char number[32];
+    TextWriter start(number);
+    writeTyped(item, start);
+    typedItem = &item;
+    typeText(item.label(), start.text(), [](const char *text) {
+        if (!setTyped(*typedItem, text)) {
+            showNotice("That is not a number that fits here");
+        }
+    });
+}
+
 /* Returns whether the menu was closed. */
 bool updateNavigation(bool canShow) {
     navigation.setOpenCombo(openComboButtons());
     navigation.setSearchButton(searchButton());
     navigation.setWheelButton(wheelRowButton());
+    navigation.setTyping(areKnown(needs<typingNeeds>));
     navigation.setCategories(config.theme.style != static_cast<int32_t>(MenuStyle::Classic));
     if (navigation.isOpen() && isHeldByKeyboard(canShow)) {
         return false;
@@ -224,6 +246,9 @@ bool updateNavigation(bool canShow) {
         if (events.searched) {
             typeText("Search", lastSearch(),
                      [](const char *text) { navigation.show(search(navigation.searchedPage(), text)); });
+        }
+        if (events.typed) {
+            typeNumber(*events.typed);
         }
         if (const Navigation::Level &level = navigation.top();
             events.wheeled && level.page->items.contains(level.cursor)) {
@@ -266,7 +291,7 @@ void runFrame() {
     menuButtons.store(navigation.usedButtons());
 
     fitOffsets(config.theme);
-    if (closed || usedWheel) {
+    if (closed || usedWheel || isTimeToSave()) {
         saveSettings();
     }
 

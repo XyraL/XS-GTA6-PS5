@@ -1,6 +1,9 @@
 #include "ol_loader/process.hpp"
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstring>
 #include <string_view>
 #include <vector>
 
@@ -14,6 +17,8 @@
 
 #include "ol_loader/builds.hpp"
 #include "ol_loader/files.hpp"
+#include "ol_loader/log.hpp"
+#include "ol_loader/physical.hpp"
 
 namespace ol::loader {
 
@@ -96,6 +101,13 @@ template <typename Copy> bool eachPage(uint64_t address, size_t size, Copy copy)
     return true;
 }
 
+/* To try this way on a console that shows the code: then the loader acts as if it did not. */
+#ifdef OL_HIDE_CODE
+constexpr bool actsAsHidden = true;
+#else
+constexpr bool actsAsHidden = false;
+#endif
+
 } // namespace
 
 bool Process::isGone() const {
@@ -111,10 +123,58 @@ uint64_t Process::base() const {
     return id_ > 0 ? static_cast<uint64_t>(kernel_dynlib_mapbase_addr(id_, 0)) : 0;
 }
 
+/* The debugger says that it read hidden code, but copies nothing, or zeros. Real code is neither the same as what was
+ * in the buffer nor all zeros. */
+void Process::lookAtCode() {
+    const uint64_t start = base();
+    const std::vector<MemoryRange> all = memory();
+    const auto code = std::ranges::find(all, start, &MemoryRange::start);
+    code_ = code == all.end() ? MemoryRange{.start = start, .end = start + remote::pageSize} : *code;
+
+    std::array<uint8_t, 0x100> first;
+    std::array<uint8_t, 0x100> second;
+    first.fill(0xcc);
+    second.fill(0x33);
+    hidesCode_ = readBytes(start, first) && readBytes(start, second) &&
+                 (first != second || std::ranges::all_of(first, [](uint8_t byte) { return byte == 0; }));
+}
+
+uint8_t *Process::findShared(uint64_t address, size_t size) const {
+    if (!shared_ || address < sharedPlace_) {
+        return nullptr;
+    }
+    const std::span<uint8_t> all = shared_->bytes();
+    const uint64_t place = address - sharedPlace_;
+    return size <= all.size() && place <= all.size() - size ? all.data() + place : nullptr;
+}
+
 bool Process::readBytes(uint64_t address, std::span<uint8_t> out) const {
+    if (const uint8_t *here = findShared(address, out.size())) {
+        std::memcpy(out.data(), here, out.size());
+        return true;
+    }
+    if (actsAsHidden && address < code_.end && address + out.size() > code_.start) {
+        std::ranges::fill(out, 0);
+        return true;
+    }
     return eachPage(address, out.size(), [&](intptr_t at, size_t done, size_t size) {
         return mdbg_copyout(id_, at, out.data() + done, size) == 0;
     });
+}
+
+std::vector<MemoryRange> Process::memory() const {
+    const std::vector<uint8_t> records = processRecords(KERN_PROC_VMMAP, id_);
+    std::vector<MemoryRange> ranges;
+    constexpr size_t needed = offsetof(kinfo_vmentry, kve_protection) + sizeof(int);
+    for (size_t at = 0; at + needed <= records.size();) {
+        const auto &entry = *reinterpret_cast<const kinfo_vmentry *>(records.data() + at);
+        if (entry.kve_structsize < static_cast<int>(needed)) {
+            break;
+        }
+        ranges.push_back({entry.kve_start, entry.kve_end, entry.kve_protection});
+        at += static_cast<size_t>(entry.kve_structsize);
+    }
+    return ranges;
 }
 
 uint64_t Process::readPointer(uint64_t address) const {
@@ -125,6 +185,13 @@ uint64_t Process::readPointer(uint64_t address) const {
 /* The debugger cannot write memory that was mapped a moment ago, as the core's is. The kernel's own copy can, and it
  * also works on the game's pages. */
 bool Process::write(uint64_t address, Bytes bytes) const {
+    if (uint8_t *here = findShared(address, bytes.size())) {
+        std::memcpy(here, bytes.data(), bytes.size());
+        return true;
+    }
+    if (hidesCode_) { /* never the ways below: they would touch hidden code too */
+        return writePhysical(*this, address, bytes);
+    }
     return eachPage(address, bytes.size(), [&](intptr_t at, size_t done, size_t size) {
         const uint8_t *from = bytes.data() + done;
         return mdbg_copyin(id_, from, at, size) == 0 || kernel_proc_copyin(id_, from, at, size) == 0;
@@ -141,6 +208,9 @@ bool Process::writeVerified(uint64_t address, Bytes bytes) const {
 }
 
 bool Process::patch(uint64_t address, Bytes bytes) const {
+    if (hidesCode_) {
+        return false;
+    }
     if (writeVerified(address, bytes)) {
         return true;
     }
@@ -186,6 +256,44 @@ bool Process::makeExecutable(uint64_t address, size_t size) const {
         usleep(pause);
     }
     return false;
+}
+
+bool Process::replaceAddress(uint64_t place, uint64_t before, uint64_t after) const {
+    constexpr int data = PROT_READ | PROT_WRITE;
+    const uint64_t page = place / remote::pageSize * remote::pageSize;
+    const std::vector<MemoryRange> all = memory();
+    const auto range =
+        std::ranges::find_if(all, [place](const MemoryRange &one) { return place >= one.start && place < one.end; });
+    if (range == all.end() || (range->protection & PROT_EXEC) != 0 || place % sizeof before != 0 ||
+        !holds(place, bytesOf(before))) {
+        log("write: ", Hex{place}, " does not hold ", Hex{before}, " as data");
+        return false;
+    }
+    /* Locking pages that can be written gives the process its own copy of them. */
+    const bool isReadOnly = (range->protection & PROT_WRITE) == 0;
+    const bool isOpen = !isReadOnly || remote::protect(id_, page, remote::pageSize, data);
+    const bool isWritten = isOpen && remote::lock(id_, page, remote::pageSize) && writeVerified(place, bytesOf(after));
+    if (isReadOnly && isOpen && !remote::protect(id_, page, remote::pageSize, range->protection)) {
+        log("write: the page at ", Hex{page}, " stays writable");
+    }
+    return isWritten;
+}
+
+/* The system does not make memory runnable that was written before, so this changes its record of it. The record is for
+ * a whole mapping. Taking away the right to write first gives the pages one of their own. */
+bool Process::makeRunnable(uint64_t address, size_t size) const {
+    constexpr int runnable = PROT_READ | PROT_EXEC;
+    size = remote::wholePages(size);
+    const auto isOwnMapping = [&](int protection) {
+        const std::vector<MemoryRange> all = memory();
+        const auto range = std::ranges::find(all, address, &MemoryRange::start);
+        return range != all.end() && range->end == address + size && range->protection == protection;
+    };
+    if (!remote::protect(id_, address, size, PROT_READ) || !isOwnMapping(PROT_READ)) {
+        log("write: the pages at ", Hex{address}, " have no mapping of their own");
+        return false;
+    }
+    return kernel_mprotect(id_, static_cast<intptr_t>(address), size, runnable) == 0 && isOwnMapping(runnable);
 }
 
 uint64_t Process::systemFunction(const char *name) const {

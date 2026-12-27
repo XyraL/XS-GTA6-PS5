@@ -2,6 +2,8 @@
 
 #include "common/parts.hpp"
 #include "common/shapes.hpp"
+#include "common/slot_changes.hpp"
+#include "common/slot_names.hpp"
 #include "self/body_sliders.hpp"
 
 using namespace ol;
@@ -316,6 +318,149 @@ void resetBody() {
     }
 }
 
+/* --- Saved bodies ---------------------------------------------------------------------------- */
+
+/* A body as numbers for the settings. The parts are kept by id, as their places can differ between game versions. */
+class SavedBody {
+  public:
+    constexpr List<uint32_t> numbers() { return numbers_; }
+
+    [[nodiscard]] bool isEmpty() const { return numbers_[owner] == 0 || numbers_[owner] > characterCount; }
+
+    /* Whose body it is. */
+    [[nodiscard]] int32_t character() const { return static_cast<int32_t>(numbers_[owner]) - 1; }
+
+    void clear() {
+        for (uint32_t &number : numbers_) {
+            number = 0;
+        }
+    }
+
+    void save(int32_t character) {
+        numbers_[owner] = static_cast<uint32_t>(character + 1);
+        for (int32_t i = 0; i < bodyParts; i++) {
+            numbers_[firstPart + i] = partAt(i, values[i]);
+        }
+        for (int32_t i = 0; i < bodySliderCount; i++) {
+            numbers_[firstSlider + i] = static_cast<uint32_t>(bodyNow.sliders[i]);
+        }
+        numbers_[fat] = static_cast<uint32_t>(bodyNow.fat);
+        numbers_[muscle] = static_cast<uint32_t>(bodyNow.muscle);
+        numbers_[size] = static_cast<uint32_t>(bodyNow.size);
+    }
+
+    void use() const {
+        for (int32_t i = 0; i < bodyParts; i++) {
+            const int32_t value = valueOf(i, numbers_[firstPart + i]);
+            if (value != values[i]) {
+                values[i] = value;
+                changer.change(i);
+            }
+        }
+        for (int32_t i = 0; i < bodySliderCount; i++) {
+            bodyNow.sliders[i] = static_cast<int32_t>(numbers_[firstSlider + i]);
+        }
+        bodyNow.fat = static_cast<int32_t>(numbers_[fat]);
+        bodyNow.muscle = static_cast<int32_t>(numbers_[muscle]);
+        bodyNow.size = static_cast<int32_t>(numbers_[size]);
+    }
+
+  private:
+    /* The place of each number. */
+    static constexpr int32_t owner = 0;
+    static constexpr int32_t firstPart = owner + 1;
+    static constexpr int32_t firstSlider = firstPart + bodyParts;
+    static constexpr int32_t fat = firstSlider + bodySliderCount;
+    static constexpr int32_t muscle = fat + 1;
+    static constexpr int32_t size = muscle + 1;
+
+    /* What the row of this group has to be for a part. It stays the same for a part the game does not have. */
+    static int32_t valueOf(int32_t group, uint32_t part) {
+        for (int32_t value = ranges[group].min; value <= ranges[group].max; value++) {
+            if (part != 0 && partAt(group, value) == part) {
+                return value;
+            }
+        }
+        return values[group];
+    }
+
+    uint32_t numbers_[size + 1] = {};
+};
+
+constexpr IntRange savedRange = {.min = 1, .max = 10, .step = 1, .initial = 1};
+
+int32_t savedNumber;
+SavedBody savedBodies[savedRange.max];
+SlotName bodyNames[count(savedBodies)];
+
+SavedBody &chosenBody() {
+    return savedBodies[savedNumber - 1];
+}
+
+void writeSavedBody(TextWriter &out) {
+    constexpr const char *owners[characterCount] = {"For women", "For men"};
+    const SavedBody &body = chosenBody();
+    const char *const name = bodyNames[savedNumber - 1];
+    if (body.isEmpty()) {
+        out.append("Empty");
+    } else {
+        out.append(*name != '\0' ? name : owners[body.character()]);
+    }
+}
+
+/* Reads the body again, as the page may not have been opened. Returns false when the game does not tell. */
+bool canReadBody() {
+    if (!changer.isBusy()) {
+        readBody();
+    }
+    for (const PartGroup &group : groups) {
+        if (!group.isEmpty()) {
+            return true;
+        }
+    }
+    showHelp("The game cannot change the body now.");
+    return false;
+}
+
+SlotChanges changes;
+
+void saveBody() {
+    if (canReadBody() && changes.canSave(chosenBody().isEmpty(), savedNumber)) {
+        chosenBody().save(playerCharacter());
+        showHelp("Body saved.");
+    }
+}
+
+void clearBody() {
+    if (changes.canClear(chosenBody().isEmpty(), savedNumber)) {
+        chosenBody().clear();
+        bodyNames[savedNumber - 1][0] = '\0';
+        showHelp("The slot is empty now.");
+    }
+}
+
+void useSavedBody() {
+    const SavedBody &body = chosenBody();
+    if (body.isEmpty()) {
+        showHelp("This slot is empty.");
+    } else if (body.character() != playerCharacter()) {
+        showHelp("This body does not fit this character.");
+    } else if (canReadBody()) {
+        body.use();
+    }
+}
+
+const Setting settings[] = {
+    {"body_slot", savedNumber, savedRange}, {"body1", savedBodies[0].numbers()},  {"body2", savedBodies[1].numbers()},
+    {"body3", savedBodies[2].numbers()},    {"body4", savedBodies[3].numbers()},  {"body5", savedBodies[4].numbers()},
+    {"body6", savedBodies[5].numbers()},    {"body7", savedBodies[6].numbers()},  {"body8", savedBodies[7].numbers()},
+    {"body9", savedBodies[8].numbers()},    {"body10", savedBodies[9].numbers()}, {"body_name1", bodyNames[0]},
+    {"body_name2", bodyNames[1]},           {"body_name3", bodyNames[2]},         {"body_name4", bodyNames[3]},
+    {"body_name5", bodyNames[4]},           {"body_name6", bodyNames[5]},         {"body_name7", bodyNames[6]},
+    {"body_name8", bodyNames[7]},           {"body_name9", bodyNames[8]},         {"body_name10", bodyNames[9]},
+};
+static_assert(count(settings) == (count(savedBodies) * 2) + 1, "two settings for each body");
+
 /* --- The page -------------------------------------------------------------------------------- */
 
 constexpr IntRange fatRange = {.min = -100, .max = 150, .step = 5, .initial = 0}; /* also what goes either way */
@@ -360,6 +505,22 @@ constexpr Item resetItem = Action("Reset body", resetBody).icon(icons::hanger).n
 constexpr Item savedItem = saved(Info("Kept in your save", nullptr).about("Rows with this mark stay in your save"));
 constexpr Item lostItem =
     lost(Info("Until game restart", nullptr).about("Rows with this mark are normal again after a restart of the game"));
+
+constexpr const OffsetId *bodyNeeds = needs<outfitNeeds, partListNeeds, shapeNeeds>;
+
+constexpr Item savedSection = Section("Saved bodies");
+constexpr Item slotItem =
+    Number("Slot", savedNumber, savedRange).about("10 places for bodies, kept in the settings of the menu");
+constexpr Item inSlotItem = Info("In this slot", writeSavedBody);
+constexpr Item saveItem =
+    Action("Save current body here", saveBody).needs(bodyNeeds).about("Asks before it replaces another body");
+constexpr Item useItem = Action("Use saved body", useSavedBody)
+                             .needs(bodyNeeds)
+                             .about("Also brings back what is lost after a restart of the game");
+constexpr Item nameItem = Action("Name this slot", [] { typeSlotName(bodyNames[savedNumber - 1]); })
+                              .needs(needs<typingNeeds>)
+                              .about("The slot shows this name as long as there is a body in it");
+constexpr Item clearItem = Action("Clear this slot", clearBody);
 
 constexpr Item partItems[] = {
     controlsItem,
@@ -416,6 +577,13 @@ constexpr Item partItems[] = {
     part("Back muscle", BodyPart::BackMuscle),
     part("Neck fat", BodyPart::NeckFat),
     part("Neck muscle", BodyPart::NeckMuscle),
+    savedSection,
+    slotItem,
+    inSlotItem,
+    saveItem,
+    useItem,
+    nameItem,
+    clearItem,
 };
 
 constexpr Item sliderItems[] = {
@@ -468,6 +636,13 @@ constexpr Item sliderItems[] = {
     slider("Back muscle (%)", bodyNow[BodySlider::BackMuscle], muscleRange),
     slider("Neck fat (%)", bodyNow[BodySlider::NeckFat], fatRange),
     slider("Neck muscle (%)", bodyNow[BodySlider::NeckMuscle], muscleRange),
+    savedSection,
+    slotItem,
+    inSlotItem,
+    saveItem,
+    useItem,
+    nameItem,
+    clearItem,
 };
 
 void showControls() {
@@ -493,6 +668,6 @@ void reset() {
 
 } // namespace
 
-const Feature bodyShapeFeature = {.init = reset, .frame = [] { changer.update(); }};
+const Feature bodyShapeFeature = {.settings = settings, .init = reset, .frame = [] { changer.update(); }};
 
 Page bodyShapePage = {.title = "Body shape", .items = partItems, .opened = openPage};

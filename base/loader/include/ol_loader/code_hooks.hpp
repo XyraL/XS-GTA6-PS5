@@ -11,7 +11,8 @@ class CodeHooks {
     static constexpr size_t trampolineSize = 0x100;
     static constexpr size_t roomSize = trampolineSize * CodeHookBox::capacity;
 
-    /* `room` is memory in the game for the trampolines, which its code can reach with a jump. */
+    /* `room` is memory in the game for the trampolines, which its code can reach with a jump. It is not used for a game
+     * that hides its code, where every hook is refused. */
     CodeHooks(const Process &process, uint64_t box, uint64_t room) : process_(process), box_(box), room_(room) {}
 
     void poll() const;

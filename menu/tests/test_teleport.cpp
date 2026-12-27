@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "fake_keyboard.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
 
@@ -88,6 +89,22 @@ TEST(automaticTeleportGoesOncePerWaypoint) {
     CHECK_EQUAL(Place::count, 2);
 }
 
+TEST(teleportsBack) {
+    start();
+    openTeleport();
+    CHECK(test::choose("Teleport back"));
+    CHECK(test::game.help.find("not teleported yet") != std::string::npos);
+    mark(100.0F, -200.0F);
+    CHECK(test::choose("Teleport to waypoint"));
+    test::frames(20);
+    CHECK_EQUAL(placedAt().x, 100.0F);
+    CHECK(test::choose("Teleport back"));
+    test::frames(20);
+    CHECK_EQUAL(Place::count, 2);
+    CHECK_EQUAL(placedAt().x, fake::playerPosition.x);
+    CHECK_EQUAL(placedAt().z, fake::playerPosition.z);
+}
+
 TEST(savesPlaces) {
     start();
     openTeleport();
@@ -98,6 +115,40 @@ TEST(savesPlaces) {
     CHECK_EQUAL(Place::count, 0);
     test::press(test::openCombo);
     CHECK(test::game.saved.find("place0_x") != std::string::npos);
+}
+
+TEST(namesAPlace) {
+    start("place3_x=1000\nplace3_y=-2000\nplace3_z=300\n");
+    fake::Keyboard::use();
+    openTeleport();
+    CHECK(test::choose("Saved locations"));
+    CHECK(test::choose("Name the next one I choose"));
+    CHECK(test::choose("4: 100, -200"));
+    CHECK_EQUAL(fake::Keyboard::opened, 1);
+    fake::Keyboard::confirm("  Beach house");
+    CHECK(test::shows(">4: Beach house<"));
+    CHECK_EQUAL(Freeze::count, 0);
+    CHECK(test::choose("4: Beach house")); /* now it goes there */
+    test::frames(200);
+    CHECK_EQUAL(placedAt().x, 100.0F);
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("place_name3=Beach house\n") != std::string::npos);
+}
+
+TEST(goesToTheSavedPositionAfterARestart) {
+    start("");
+    openTeleport();
+    CHECK(test::choose("Teleport to saved position"));
+    CHECK_EQUAL(test::game.help, "Save a position first.");
+    CHECK(test::choose("Save current position"));
+    test::press(test::openCombo);
+    const std::string saved = test::game.saved;
+    start(saved.c_str());
+    openTeleport();
+    CHECK(test::choose("Teleport to saved position"));
+    test::frames(200);
+    CHECK(Freeze::count > 0);
+    CHECK((placedAt() - fake::playerPosition).length() < 0.2F);
 }
 
 TEST(goesToAPlaceFromTheLastSession) {

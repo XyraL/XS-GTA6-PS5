@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "core/outfit_abi.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
 
@@ -43,7 +44,9 @@ void openModels(const char *settings) {
     test::put(natives::outfitLoaded, +[](NativeContext *context) { context->result[0].u = 1; });
     test::put(
         addresses::outfitFind,
-        +[](uint64_t wanted, uint32_t variant) { return Outfit{.id = wanted, .variant = variant}; });
+        +[](uint64_t wanted, uint32_t variant) { return detail::GameOutfit{.id = wanted, .variant = variant}; });
+    test::put(addresses::outfitLoad, +[](const detail::GameOutfit *, int32_t, void *, detail::OutfitLoadOptions) {});
+    test::put(addresses::outfitRelease, +[](const detail::GameOutfit *) {});
     test::putRest(needs<outfitNeeds>);
     become(jason);
     test::openMenu();
@@ -282,6 +285,7 @@ TEST(alsoKeepsTheModelChosenBefore) {
 }
 
 TEST(aNewBodyFromTheMenuIsNotANewStart) {
+    constexpr int32_t once = 2; /* the menu puts each body on again when all of it is there */
     static int32_t changes;
     changes = 0;
     openWithFavourite(abel);
@@ -293,10 +297,72 @@ TEST(aNewBodyFromTheMenuIsNotANewStart) {
     CHECK_EQUAL(changes, 1);
     loadAs(jason); /* here the change itself does this */
     test::frames(1000);
-    CHECK_EQUAL(changes, 1);
+    CHECK_EQUAL(changes, once);
     loadAs(jason);
     test::frames(1000);
-    CHECK_EQUAL(changes, 2);
+    CHECK_EQUAL(changes, 2 * once);
     test::press(buttons::circle);
     playAsMyself();
+}
+
+namespace {
+
+int32_t wearCount;
+int32_t releaseCount;
+
+/* Counts how often a body is put on, and how often the game may forget one. */
+void countBodies() {
+    wearCount = 0;
+    releaseCount = 0;
+    test::put(
+        natives::pedWear, +[](NativeContext *context) {
+            wearCount++;
+            become(context->args[2].u);
+        });
+    test::put(addresses::outfitRelease, +[](const void * /*outfit*/) { releaseCount++; });
+}
+
+} // namespace
+
+TEST(keepsANewBodyLoadedWhileItIsWorn) {
+    openWithFavourite(abel);
+    countBodies();
+    CHECK(test::choose("Favourite models"));
+    CHECK(test::choose("Abel"));
+    test::frames(200);
+    CHECK_EQUAL(model(), abel);
+    CHECK_EQUAL(releaseCount, 0);
+    test::press(buttons::circle);
+
+    /* The one before may still show for a moment, and the one before that is gone. */
+    CHECK(test::choose("Reset my outfit"));
+    test::frames(200);
+    CHECK_EQUAL(releaseCount, 0);
+    CHECK(test::choose("Reset my outfit"));
+    test::frames(200);
+    CHECK_EQUAL(releaseCount, 1);
+}
+
+TEST(putsANewBodyOnAgainOnceEverythingIsThere) {
+    openWithFavourite(abel);
+    countBodies();
+    CHECK(test::choose("Favourite models"));
+    CHECK(test::choose("Abel"));
+    test::frames(5);
+    CHECK_EQUAL(wearCount, 1);
+    test::frames(200);
+    CHECK_EQUAL(wearCount, 2);
+    CHECK_EQUAL(model(), abel);
+}
+
+TEST(leavesTheDeadAlone) {
+    openWithFavourite(abel);
+    countBodies();
+    CHECK(test::choose("Favourite models"));
+    CHECK(test::choose("Abel"));
+    test::frames(5);
+    Health::result = 0;
+    test::frames(60);
+    CHECK_EQUAL(wearCount, 1);
+    Health::result = 100;
 }

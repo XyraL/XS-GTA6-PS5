@@ -136,6 +136,13 @@ class Item {
         return item;
     }
 
+    /* The same item with another label. */
+    [[nodiscard]] constexpr Item named(const char *label) const {
+        Item item = *this;
+        item.label_ = label;
+        return item;
+    }
+
     /* Something for the item's own functions, which get it back with context<T>(). */
     [[nodiscard]] constexpr Item with(const void *context) const {
         Item item = *this;
@@ -266,12 +273,12 @@ struct Page {
      * pictures. */
     Texture (*picture)(const Item &item) = nullptr;
 
-    /* For a page that `opened` fills: its rows still work after another page was opened. A search on the page above it
-     * then finds them too. */
+    /* For a page that `opened` fills with the same rows each time, such as those of a catalog. A search on a page above
+     * it then finds them too, and calls `opened` again before one of them is used. */
     bool keepsRows = false;
 
     /* For a page with the same rows each time, on which `opened` only looks up their values. They can go on the quick
-     * wheel, which calls `opened` first. */
+     * wheel, which calls `opened` first, and a search on a page above it finds them. */
     bool hasFixedRows = false;
 
     /* Writes a short text beside its name in the list of categories. */

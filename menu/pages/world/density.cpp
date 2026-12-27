@@ -1,5 +1,7 @@
 #include "world/density.hpp"
 
+#include "common/performance.hpp"
+
 using namespace ol;
 
 int32_t trafficPercent = normalPercent;
@@ -19,8 +21,12 @@ void raiseTraffic(float factor) {
     }
 }
 
+int32_t lowered(int32_t percent, int32_t most) {
+    return performanceMode && percent > most ? most : percent;
+}
+
 void updateTraffic() {
-    const int32_t percent = packedStreets ? trafficRange.max : trafficPercent;
+    const int32_t percent = packedStreets ? trafficRange.max : lowered(trafficPercent, performanceTraffic);
     const float factor = static_cast<float>(percent) / 100.0F;
     if (factor < 1.0F) {
         menu::natives::trafficDensity.call(factor);
@@ -47,11 +53,12 @@ void limitPeople(int32_t percent) {
 }
 
 void updatePeople() {
-    limitPeople(peoplePercent);
-    if (peoplePercent == normalPercent) {
+    const int32_t percent = lowered(peoplePercent, performancePeople);
+    limitPeople(percent);
+    if (percent == normalPercent) {
         return;
     }
-    const float factor = static_cast<float>(peoplePercent) / 100.0F;
+    const float factor = static_cast<float>(percent) / 100.0F;
     menu::natives::peopleDensity.call(factor);
     if (factor < 1.0F) {
         menu::natives::streetPeopleDensity.call(factor);

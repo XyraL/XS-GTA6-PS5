@@ -1,5 +1,7 @@
 #include "self/wardrobe.hpp"
 
+#include "common/slot_changes.hpp"
+#include "common/slot_names.hpp"
 #include "misc/misc.hpp"
 #include "self/dresser.hpp"
 #include "self/face_editor.hpp"
@@ -364,8 +366,9 @@ constexpr ClothesSlot randomExtras[] = {
 /* Puts on something from one of the slots, and takes off what is in the others. Without anything to put on, the old
  * clothes stay. */
 void putOnRandom(List<const ClothesSlot> slots) {
+    static ClothesPiece room[mostClothesInSlot]; /* not the shelf, as this also happens while a page is open */
     const ClothesSlot slot = slots[randomBelow(slots.size())];
-    const List<ClothesPiece> pieces = clothesFor(slot, Dresser::clothes().madeFor(), shelf.room());
+    const List<ClothesPiece> pieces = clothesFor(slot, Dresser::clothes().madeFor(), room);
     if (pieces.size() == 0) {
         return;
     }
@@ -444,6 +447,7 @@ constexpr IntRange outfitRange = {.min = 1, .max = 20, .step = 1, .initial = 1};
 
 int32_t outfitNumber;
 SavedOutfit outfits[outfitRange.max];
+SlotName outfitNames[count(outfits)];
 
 SavedOutfit &chosenOutfit() {
     return outfits[outfitNumber - 1];
@@ -453,6 +457,8 @@ void writeOutfit(TextWriter &out) {
     const SavedOutfit &outfit = chosenOutfit();
     if (outfit.isEmpty()) {
         out.append("Empty");
+    } else if (const char *name = outfitNames[outfitNumber - 1]; *name != '\0') {
+        out.append(name);
     } else {
         out.append(outfit.madeFor() == MadeFor::Women ? "For women, " : "For men, ", outfit.size(), " pieces");
     }
@@ -460,9 +466,21 @@ void writeOutfit(TextWriter &out) {
 
 SavedOutfit remembered;
 
+SlotChanges changes;
+
 void saveOutfit() {
-    chosenOutfit().save();
-    showHelp("Outfit saved.");
+    if (changes.canSave(chosenOutfit().isEmpty(), outfitNumber)) {
+        chosenOutfit().save();
+        showHelp("Outfit saved.");
+    }
+}
+
+void clearOutfit() {
+    if (changes.canClear(chosenOutfit().isEmpty(), outfitNumber)) {
+        chosenOutfit().clear();
+        outfitNames[outfitNumber - 1][0] = '\0';
+        showHelp("The slot is empty now.");
+    }
 }
 
 void loadOutfit() {
@@ -482,6 +500,28 @@ constexpr const char *surpriseNames[] = {"Off", "5 seconds", "10 seconds", "30 s
 constexpr float surpriseSeconds[] = {0.0F, 5.0F, 10.0F, 30.0F, 60.0F};
 static_assert(count(surpriseNames) == count(surpriseSeconds) + 1, "one name for each time");
 
+/* A new body comes some frames after it is put on. Until then the player still wears the clothes of the old one, which
+ * nobody may remember for the new one. */
+class NewBody {
+  public:
+    void notice() {
+        noticedAt_ = frameNumber();
+        isSettling_ = true;
+    }
+
+    [[nodiscard]] bool isSettling() {
+        constexpr uint32_t settleFrames = 90;
+        isSettling_ = isSettling_ && frameNumber() - noticedAt_ < settleFrames;
+        return isSettling_;
+    }
+
+  private:
+    uint32_t noticedAt_ = 0;
+    bool isSettling_ = false;
+};
+
+NewBody newBody;
+
 /* Dresses one character, who gets their own clothes back in the end. The other one is left alone. */
 class Surprises {
   public:
@@ -492,13 +532,16 @@ class Surprises {
         model_ = 0;
     }
 
+    /* What they wore before does not fit a new body. */
+    void renew() { model_ = 0; }
+
     void frame() {
         if (chosen_ == 0 && model_ == 0) {
             return;
         }
         const Player player = Player::current();
         const uint64_t model = player.isAlive() ? player.model() : 0;
-        if (model == 0 || (model_ != 0 && model != model_) || Clothes::isChanging()) {
+        if (model == 0 || (model_ != 0 && model != model_) || Clothes::isChanging() || newBody.isSettling()) {
             return;
         }
         if (chosen_ == 0) {
@@ -542,7 +585,7 @@ class OutfitLock {
             hasPieces_ = false;
             return;
         }
-        if (Clothes::isChanging() || frameNumber() % framesBetween != 0) {
+        if (Clothes::isChanging() || newBody.isSettling() || frameNumber() % framesBetween != 0) {
             return;
         }
         const Player player = Player::current();
@@ -588,31 +631,15 @@ OutfitLock lock;
 
 /* --- Settings -------------------------------------------------------------------------------- */
 
-/* One for each saved outfit: outfit0 to outfit19. */
-struct Keys {
-    char text[count(outfits)][12] = {};
-
-    constexpr Keys() {
-        for (int32_t i = 0; i < count(outfits); i++) {
-            char *out = text[i];
-            for (const char *name = "outfit"; *name; name++) {
-                *out++ = *name;
-            }
-            if (i >= 10) {
-                *out++ = static_cast<char>('0' + (i / 10));
-            }
-            *out = static_cast<char>('0' + (i % 10));
-        }
-    }
-};
-
-constexpr Keys keys;
+constexpr SlotKeys<count(outfits)> keys("outfit");
+constexpr SlotKeys<count(outfits)> nameKeys("outfit_name");
 
 template <typename T, T... i> struct Settings {
     // NOLINTNEXTLINE(readability-identifier-naming): a constant, which the linter does not see in a template
     static constexpr Setting table[] = {
         {"outfit_slot", outfitNumber, outfitRange},
         {keys.text[i], outfits[i].numbers()}...,
+        {nameKeys.text[i], outfitNames[i]}...,
     };
 };
 
@@ -652,11 +679,14 @@ constexpr Item items[] = {
     Section("Saved outfits"),
     Number("Slot", outfitNumber, outfitRange).about("20 places for outfits, kept in the settings of the menu"),
     Info("In this slot", writeOutfit),
-    Action("Save current outfit here", saveOutfit).needs(clothesNeeds).about("Replaces what is in this slot"),
+    Action("Save current outfit here", saveOutfit).needs(clothesNeeds).about("Asks before it replaces another outfit"),
     Action("Wear saved outfit", loadOutfit)
         .needs(clothesNeeds)
         .about("An outfit for women only fits a woman, and one for men only a man"),
-    Action("Clear this slot", [] { chosenOutfit().clear(); }),
+    Action("Name this slot", [] { typeSlotName(outfitNames[outfitNumber - 1]); })
+        .needs(needs<typingNeeds>)
+        .about("The slot shows this name as long as there is an outfit in it"),
+    Action("Clear this slot", clearOutfit),
 };
 
 void init() {
@@ -670,6 +700,8 @@ void init() {
 
 void allowNewOutfit() {
     lock.renew();
+    surprises.renew();
+    newBody.notice();
 }
 
 void rememberClothes() {

@@ -40,6 +40,15 @@ renderer to draw a movie. Slot 9 releases it.
 - Pattern at `0x1d4fc13`, 0x23 bytes into the routine:
   `4c 8b b7 c0 00 00 00 4d 85 f6 74 ?? 64 48 8b 04 25 00 00 00 00 80 b8 f8 ff ff ff 00`
 
+## Scripts: `script_slot`, `script_routine`
+
+Slot 4 of a script's vtable at `0xa70cb70` (`0xa7b0a80` in 01.002.001). It runs one script for one frame, for each script
+in each frame. It is only hooked in a game that hides its code, where the calls inside natives are out of reach.
+
+- Scripts run on several threads of the game, so the core lets only one of them through in each frame.
+- The routine that reads the clock, hours times 3600 and minutes times 60, and is in a vtable at the same time is this one:
+  look for `69 ?? <clock> 10 0e 00 00`, which it has twice, 0x4b7 bytes apart. The first one is about 0x1400 bytes in.
+
 ## Images: `image_slot`, `image_routine`
 
 Slot 2 of the ImageCreator's vtable at `0xa73b680`. Every `img://` image of a movie goes through it.

@@ -7,9 +7,8 @@ using namespace ol;
 namespace {
 
 /* The angle is counterclockwise. */
-void drawBar(const ScreenPoint &middle, float width, float height, float angle, uint32_t color) {
+void drawBar(const ScreenPoint &middle, float width, float height, float angle, uint32_t color, int32_t alpha = 220) {
     constexpr int32_t wholeScreen = -1;
-    constexpr int32_t alpha = 220;
     menu::natives::drawBar.call(wholeScreen, middle.x, middle.y, width, height, angle, (color >> 16U) & 0xffU,
                                 (color >> 8U) & 0xffU, color & 0xffU, alpha);
 }
@@ -65,6 +64,11 @@ void drawCircle(const ScreenPoint &middle, float radius, uint32_t color, float l
         drawLine(last, next, color, line);
         last = next;
     }
+}
+
+void fillBox(const ScreenBox &box, uint32_t color, int32_t alpha) {
+    const ScreenPoint middle = {.x = (box.left + box.right) * 0.5F, .y = (box.top + box.bottom) * 0.5F};
+    drawBar(middle, box.right - box.left, box.bottom - box.top, 0.0F, color, alpha);
 }
 
 void drawOutline(const ScreenBox &box, uint32_t color, float line) {

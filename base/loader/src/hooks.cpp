@@ -1,5 +1,6 @@
 #include "ol_loader/inject.hpp"
 
+#include <array>
 #include <vector>
 
 #include "ol_loader/log.hpp"
@@ -70,11 +71,38 @@ std::optional<Slot> readSlot(const Game &game, const char *name, AddressId place
 /* A slot must hold the game's own routine, or one outside the game that another tool put there and that the trampoline
  * will call in turn. */
 bool isExpected(const Game &game, const Slot &slot, AddressId routine) {
-    if (slot.routine == game.address(routine) || (slot.routine != 0 && !isInImage(game.base, slot.routine))) {
+    if (isExpectedIn(game, slot.routine, routine)) {
         return true;
     }
     log("hooks: the ", slot.name, " slot ", Hex{slot.address}, " holds ", Hex{slot.routine});
     return false;
+}
+
+/* The four slots that are hooked in either way. */
+struct Slots {
+    Slot pad;
+    Slot render;
+    Slot image;
+    Slot sound;
+};
+
+std::optional<Slots> readSlots(const Game &game) {
+    const std::optional<Slot> pad = readSlot(game, "controller", addresses::padSlot);
+    const std::optional<Slot> render = readSlot(game, "render", addresses::acquireSlot);
+    const std::optional<Slot> image = readSlot(game, "image", addresses::imageSlot);
+    const std::optional<Slot> sound = readSlot(game, "sound", addresses::soundSlot);
+    if (!pad || !render || !image || !sound || !isExpected(game, *render, addresses::acquireRoutine) ||
+        !isExpected(game, *image, addresses::imageRoutine) || !isExpected(game, *sound, addresses::soundRoutine)) {
+        return std::nullopt;
+    }
+    if (!isImportLoaded(pad->routine, game.base, game.address(addresses::padStub))) {
+        log("hooks: the controller slot is empty again");
+        return std::nullopt;
+    }
+    if (isInImage(game.base, pad->routine)) {
+        log("hooks: another tool reads the controller at ", Hex{pad->routine}, ", it stays in use");
+    }
+    return Slots{.pad = *pad, .render = *render, .image = *image, .sound = *sound};
 }
 
 void undo(const Process &process, const std::vector<Patch> &patches, size_t count) {
@@ -134,20 +162,9 @@ bool installHooks(const Game &game, const LoadedCore &core) {
         return false;
     }
 
-    const std::optional<Slot> pad = readSlot(game, "controller", addresses::padSlot);
-    const std::optional<Slot> render = readSlot(game, "render", addresses::acquireSlot);
-    const std::optional<Slot> image = readSlot(game, "image", addresses::imageSlot);
-    const std::optional<Slot> sound = readSlot(game, "sound", addresses::soundSlot);
-    if (!pad || !render || !image || !sound || !isExpected(game, *render, addresses::acquireRoutine) ||
-        !isExpected(game, *image, addresses::imageRoutine) || !isExpected(game, *sound, addresses::soundRoutine)) {
+    const std::optional<Slots> slots = readSlots(game);
+    if (!slots) {
         return false;
-    }
-    if (!isImportLoaded(pad->routine, game.base, game.address(addresses::padStub))) {
-        log("hooks: the controller slot is empty again");
-        return false;
-    }
-    if (isInImage(game.base, pad->routine)) {
-        log("hooks: another tool reads the controller at ", Hex{pad->routine}, ", it stays in use");
     }
 
     TrampolineWriter trampolines(core.trampolines);
@@ -155,10 +172,10 @@ bool installHooks(const Game &game, const LoadedCore &core) {
     const std::vector<Patch> patches = {
         frame->patchTo(frameTarget),
         secondFrame->patchTo(frameTarget),
-        pad->patchTo(trampolines.add(padTrampoline(pad->routine, core.pad))),
-        render->patchTo(trampolines.add(renderTrampoline(render->routine, core.render))),
-        image->patchTo(trampolines.add(imageTrampoline(image->routine, core.image))),
-        sound->patchTo(trampolines.add(soundTrampoline(sound->routine, core.sound))),
+        slots->pad.patchTo(trampolines.add(padTrampoline(slots->pad.routine, core.pad))),
+        slots->render.patchTo(trampolines.add(renderTrampoline(slots->render.routine, core.render))),
+        slots->image.patchTo(trampolines.add(imageTrampoline(slots->image.routine, core.image))),
+        slots->sound.patchTo(trampolines.add(soundTrampoline(slots->sound.routine, core.sound))),
     };
     if (!trampolines.write(game.process)) {
         log("hooks: could not write the trampolines");
@@ -168,6 +185,50 @@ bool installHooks(const Game &game, const LoadedCore &core) {
         return false;
     }
     log("hooks: frame, controller, render, image and sound in place");
+    return true;
+}
+
+bool installDataHooks(const Game &game, const LoadedCore &core) {
+    const Process &process = game.process;
+    const std::optional<Slots> slots = readSlots(game);
+    if (!slots) {
+        return false;
+    }
+    struct Change {
+        Slot slot;
+        uint64_t trampoline;
+    };
+    const std::optional<Slot> script = readSlot(game, "script", addresses::scriptSlot);
+    if (!script || !isExpected(game, *script, addresses::scriptRoutine)) {
+        return false;
+    }
+    TrampolineWriter trampolines(core.trampolines);
+    /* The scripts come last, as the menu does nothing without them. Like the others, the tick comes after the routine
+     * and leaves its result alone. */
+    const std::array<Change, 5> changes = {{
+        {slots->render, trampolines.add(renderTrampoline(slots->render.routine, core.render))},
+        {slots->image, trampolines.add(imageTrampoline(slots->image.routine, core.image))},
+        {slots->sound, trampolines.add(soundTrampoline(slots->sound.routine, core.sound))},
+        {slots->pad, trampolines.add(padTrampoline(slots->pad.routine, core.pad))},
+        {*script, trampolines.add(renderTrampoline(script->routine, core.tick))},
+    }};
+    if (!trampolines.write(process) || !process.makeRunnable(core.trampolines, core.codeSize)) {
+        log("hooks: could not make the core run");
+        return false;
+    }
+    for (size_t i = 0; i < changes.size(); i++) {
+        const Slot &slot = changes[i].slot;
+        if (process.replaceAddress(slot.address, slot.routine, changes[i].trampoline)) {
+            continue;
+        }
+        log("hooks: could not write the ", slot.name, " hook, undoing the others");
+        while (i-- > 0) {
+            static_cast<void>(
+                process.replaceAddress(changes[i].slot.address, changes[i].trampoline, changes[i].slot.routine));
+        }
+        return false;
+    }
+    log("hooks: script, controller, render, image and sound in place");
     return true;
 }
 

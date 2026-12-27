@@ -1,5 +1,7 @@
 #include "teleport/teleport.hpp"
 
+#include "teleport/saved_place.hpp"
+
 #include "common/game_marks.hpp"
 #include "teleport/locations.hpp"
 
@@ -8,8 +10,7 @@ using namespace ol;
 namespace {
 
 bool automatic;
-bool saved;
-Vec3 savedPosition;
+SavedPlace savedPosition;
 Vec3 lastWaypoint; /* the one the automatic teleport went to */
 
 void toWaypoint() {
@@ -64,22 +65,30 @@ void toObjective() {
     }
 }
 
+void goBack() {
+    if (!Player::isTeleporting() && !Player::teleportBack()) {
+        showHelp("You have not teleported yet.");
+    }
+}
+
 void savePosition() {
-    savedPosition = Player::current().position();
-    saved = true;
+    savedPosition = SavedPlace::of(Player::current().position());
     showHelp("Position saved.");
 }
 
 void toSavedPosition() {
-    if (saved) {
-        Player::teleport(savedPosition);
-    } else {
+    if (savedPosition.isEmpty()) {
         showHelp("Save a position first.");
+    } else {
+        Player::teleport(savedPosition.position());
     }
 }
 
 constexpr Setting settings[] = {
     {"auto_teleport", automatic, false},
+    {"saved_position_x", savedPosition.x, SavedPlace::range},
+    {"saved_position_y", savedPosition.y, SavedPlace::range},
+    {"saved_position_z", savedPosition.z, SavedPlace::range},
 };
 
 constexpr const OffsetId *waypointNeeds = needs<Player::teleportNeeds, menu::addresses::waypoint>;
@@ -92,6 +101,9 @@ constexpr Item items[] = {
     Action("Teleport to objective", toObjective)
         .needs(needs<Player::teleportNeeds, menu::addresses::mapMarks, menu::addresses::mapMarkFollowed>)
         .about("Where the mission wants you, or the start of the next one"),
+    Action("Teleport back", goBack)
+        .needs(needs<Player::teleportNeeds>)
+        .about("To where you were before the last teleport; again takes you forth"),
     Submenu("Teleport to vehicles", toVehiclesPage),
     Submenu("Movement & height", heightPage),
     Section("Locations"),
@@ -104,7 +116,8 @@ constexpr Item items[] = {
     Submenu("Secrets", secretsPage).about("Hidden things, cards, wrecks, statues and views"),
     Submenu("Hidden maps", hiddenMapsPage).about("Places that the game only shows in some missions"),
     Section("Saved position"),
-    Action("Save current position", savePosition).about("Only until the game closes; Saved locations stay"),
+    Action("Save current position", savePosition)
+        .about("One place for in between; there are more under Saved locations"),
     Action("Teleport to saved position", toSavedPosition).needs(needs<Player::teleportNeeds>),
     Submenu("Saved locations", placesPage),
 };

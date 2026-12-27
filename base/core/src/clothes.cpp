@@ -1,4 +1,5 @@
 #include "ol/clothes.hpp"
+#include "core/outfit_abi.hpp"
 
 #include "core/item_catalog.hpp"
 #include "core/item_text.hpp"
@@ -16,6 +17,69 @@ constexpr uint32_t waitFrames = 300;
 constexpr uint32_t usualStyle = 0x44e21c90;
 constexpr uint32_t forMen = 0xba83522e; /* tags of items */
 constexpr uint32_t forWomen = 0x207ec4af;
+
+bool isGarmentSlot(ClothesSlot slot) {
+    switch (slot) {
+    case ClothesSlot::TShirts:
+    case ClothesSlot::TankTops:
+    case ClothesSlot::CropTops:
+    case ClothesSlot::Corsets:
+    case ClothesSlot::BaseTops:
+    case ClothesSlot::Shirts:
+    case ClothesSlot::Sweatshirts:
+    case ClothesSlot::Hoodies:
+    case ClothesSlot::Jackets:
+    case ClothesSlot::Gilets:
+    case ClothesSlot::BodyArmour:
+    case ClothesSlot::Trousers:
+    case ClothesSlot::Shorts:
+    case ClothesSlot::Skirts:
+    case ClothesSlot::BaseBottoms:
+    case ClothesSlot::Dresses:
+    case ClothesSlot::Overalls:
+    case ClothesSlot::Swimsuits:
+    case ClothesSlot::Costumes:
+    case ClothesSlot::Shoes:
+    case ClothesSlot::Boots:
+    case ClothesSlot::Socks:
+    case ClothesSlot::Hats:
+    case ClothesSlot::Helmets:
+    case ClothesSlot::Masks:
+    case ClothesSlot::FaceCloths:
+    case ClothesSlot::Headbands:
+    case ClothesSlot::Headphones:
+    case ClothesSlot::Goggles:
+    case ClothesSlot::Sunglasses:
+    case ClothesSlot::Glasses:
+    case ClothesSlot::Gloves:
+    case ClothesSlot::Watches:
+    case ClothesSlot::Bracelets:
+    case ClothesSlot::LeftBracelets:
+    case ClothesSlot::Rings:
+    case ClothesSlot::Necklaces:
+    case ClothesSlot::Earrings:
+    case ClothesSlot::LobePiercings:
+    case ClothesSlot::LeftEarPiercings:
+    case ClothesSlot::RightEarPiercings:
+    case ClothesSlot::NosePiercings:
+    case ClothesSlot::LipPiercings:
+    case ClothesSlot::LeftBrowPiercings:
+    case ClothesSlot::RightBrowPiercings:
+    case ClothesSlot::Grillz:
+        return true;
+    default:
+        return false;
+    }
+}
+
+/* NPC-only pieces are not always in the item catalog, so fall back to their slot.
+ * Unknown slots are body parts or tattoos, which must stay on. */
+bool isGarmentPiece(const ClothesPiece &piece, const ItemCatalog &catalog) {
+    if (isGarmentSlot(piece.slot)) {
+        return true;
+    }
+    return catalog.find(piece.id).group == ItemGroup::Garment;
+}
 
 /* --- All pieces of the game ------------------------------------------------------------------------ */
 
@@ -245,9 +309,7 @@ struct Draft {
 static_assert(offsetof(Draft, count) == 0x4c, "outfit drafts must match the game");
 static_assert(sizeof(Draft) == 0x80, "outfit drafts must match the game");
 
-struct UnusedOptions {
-    uint64_t zero[8];
-}; /* passed by value */
+using UnusedOptions = detail::OutfitLoadOptions;
 
 constexpr ClothesSlot tops[] = {
     ClothesSlot::TShirts, ClothesSlot::TankTops,    ClothesSlot::CropTops, ClothesSlot::Corsets,
@@ -284,7 +346,8 @@ bool contains(List<const ClothesSlot> slots, ClothesSlot wanted) {
 /* Changes the clothes of one person at a time. */
 class Tailor {
   public:
-    bool start(const Entity &wearer, List<const ClothesPiece> putOn, List<const ClothesSlot> takeOff) {
+    bool start(const Entity &wearer, List<const ClothesPiece> putOn, List<const ClothesSlot> takeOff,
+               bool dressed = true) {
         if (isBusy_ || !wearer || !areKnown(needs<Clothes::needs>)) {
             return false;
         }
@@ -294,7 +357,7 @@ class Tailor {
         }
         wearer_ = Person(wearer.handle());
         started_ = frameNumber();
-        isBusy_ = natives::outfitDraftCopy.call<bool>(wearer_, draft_) && fill(putOn, takeOff) && load();
+        isBusy_ = natives::outfitDraftCopy.call<bool>(wearer_, draft_) && fill(putOn, takeOff, dressed) && load();
         if (!isBusy_) {
             free();
         }
@@ -404,7 +467,7 @@ class Tailor {
                (!needsBottom || addAnyFrom(ClothesSlot::Trousers, madeFor));
     }
 
-    [[nodiscard]] bool fill(List<const ClothesPiece> putOn, List<const ClothesSlot> takeOff) const {
+    [[nodiscard]] bool fill(List<const ClothesPiece> putOn, List<const ClothesSlot> takeOff, bool dressed) const {
         for (const ClothesSlot slot : takeOff) {
             removeFrom(slot);
         }
@@ -414,7 +477,7 @@ class Tailor {
                 return false;
             }
         }
-        return dress(wearer_.clothes().madeFor());
+        return !dressed || dress(wearer_.clothes().madeFor());
     }
 
     [[nodiscard]] bool load() {
@@ -521,6 +584,17 @@ List<ClothesPiece> Clothes::pieces(List<ClothesPiece> room) const {
     return {room.begin(), used};
 }
 
+List<ClothesPiece> Clothes::garments(List<ClothesPiece> room) const {
+    const ItemCatalog catalog;
+    int32_t used = 0;
+    for (const ClothesPiece &piece : pieces(room)) {
+        if (isGarmentPiece(piece, catalog)) {
+            room[used++] = piece;
+        }
+    }
+    return {room.begin(), used};
+}
+
 MadeFor Clothes::madeFor() const {
     MadeFor result = MadeFor::Anyone;
     visitWorn(wearer_, [&](const StyledPiece &worn) {
@@ -532,6 +606,18 @@ MadeFor Clothes::madeFor() const {
 
 bool Clothes::change(List<const ClothesPiece> putOn, List<const ClothesSlot> takeOff) const {
     return tailor.start(wearer_, putOn, takeOff);
+}
+
+bool Clothes::strip() const {
+    static ClothesPiece room[mostClothesOnPerson];
+    static ClothesSlot slots[mostClothesOnPerson];
+    int32_t count = 0;
+    for (const ClothesPiece &piece : garments(room)) {
+        if (count < mostClothesOnPerson) {
+            slots[count++] = piece.slot;
+        }
+    }
+    return tailor.start(wearer_, {}, {slots, count}, false);
 }
 
 bool Clothes::isChanging() {

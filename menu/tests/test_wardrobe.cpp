@@ -1,6 +1,9 @@
 #include "check.hpp"
+#include "fake_keyboard.hpp"
 #include "fake_wardrobe.hpp"
 #include "recorded.hpp"
+
+#include "self/wardrobe.hpp"
 
 #include <algorithm>
 #include <cstring>
@@ -164,6 +167,40 @@ TEST(addsAndRemovesTattoos) {
     CHECK(town.wardrobe.worn() == Ids({Cap, Tee, Chinos, Sneakers}));
 }
 
+TEST(aSecondPressTakesItOff) {
+    test::start();
+    const Town town;
+    test::choose("Tattoos");
+    test::choose("Left leg");
+    test::choose("Rose");
+    waitForChange();
+    test::choose("Rose");
+    waitForChange();
+    CHECK(town.wardrobe.worn() == Ids({Cap, Tee, Chinos, Sneakers}));
+    test::choose("Rose");
+    waitForChange();
+    CHECK(town.wardrobe.worn() == Ids({Cap, Tee, Chinos, Sneakers, Rose}));
+
+    test::press(buttons::circle);
+    test::press(buttons::circle);
+    test::choose("Hats, masks & glasses");
+    test::choose("Hats");
+    CHECK(test::choose("Baseball cap"));
+    waitForChange();
+    CHECK(town.wardrobe.worn() == Ids({Tee, Chinos, Sneakers, Rose}));
+}
+
+TEST(aSecondPressKeepsTheTrousersOn) {
+    test::start();
+    Town town;
+    town.wardrobe.name(Chinos, "Chinos", "Beige");
+    test::choose("Bottoms & dresses");
+    test::choose("Trousers");
+    CHECK(test::choose("Chinos"));
+    waitForChange();
+    CHECK(town.wardrobe.worn() == Ids({Cap, Tee, Chinos, Sneakers}));
+}
+
 TEST(takesThingsOff) {
     test::start();
     const Town town;
@@ -191,6 +228,38 @@ TEST(savesAnOutfit) {
     CHECK(town.wardrobe.worn() == Ids({Cap, Tee, Chinos, Sneakers}));
 }
 
+TEST(namesAnOutfit) {
+    test::start();
+    const Town town;
+    fake::Keyboard::use();
+    test::choose("Save current outfit here");
+    test::choose("Name this slot");
+    fake::Keyboard::confirm("Work clothes");
+    CHECK(test::shows(">Work clothes<"));
+    test::choose("Clear this slot");
+    test::choose("Clear this slot"); /* the first press only asks */
+    test::choose("Save current outfit here");
+    test::frame();
+    CHECK(test::shows("For men, 4 pieces"));
+}
+
+TEST(asksBeforeAnOutfitIsLost) {
+    test::start();
+    Town town;
+    test::choose("Save current outfit here");
+    town.wardrobe.wear({Vest, Sneakers});
+    test::choose("Save current outfit here");
+    CHECK(test::game.help.find("Press again to replace") != std::string::npos);
+    CHECK(test::shows("For men, 4 pieces"));
+    test::choose("Save current outfit here");
+    test::frame();
+    CHECK(test::shows("For men, 2 pieces"));
+    test::choose("Clear this slot");
+    test::choose("Clear this slot");
+    test::frame();
+    CHECK(test::shows("Empty"));
+}
+
 TEST(keepsAnOutfitOn) {
     test::start();
     Town town;
@@ -199,6 +268,20 @@ TEST(keepsAnOutfitOn) {
     town.wardrobe.wear({Vest, Shorts, Sneakers});
     test::frames(120);
     CHECK(town.wardrobe.worn() == Ids({Cap, Tee, Chinos, Sneakers}));
+    test::choose("Lock outfit");
+}
+
+/* The clothes of the old body are still there when the new one is put on. */
+TEST(doesNotLockTheClothesOfTheBodyBefore) {
+    test::start();
+    Town town;
+    test::choose("Lock outfit");
+    test::frames(120);
+    allowNewOutfit();
+    test::frames(65);
+    town.wardrobe.wear({Vest, Shorts, Sneakers});
+    test::frames(300);
+    CHECK(town.wardrobe.worn() == Ids({Vest, Shorts, Sneakers}));
     test::choose("Lock outfit");
 }
 

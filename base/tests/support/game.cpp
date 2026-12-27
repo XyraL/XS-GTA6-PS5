@@ -24,8 +24,8 @@ uint64_t readClock() {
     return game.clock;
 }
 
-void showHelpBox(void *manager, const char *text) {
-    if (manager == game.helpManager) {
+void showHelpBox(uintptr_t manager, const char *text) {
+    if (manager == reinterpret_cast<uintptr_t>(game.helpManager)) {
         game.help = text;
         game.helpCalls++;
     }
@@ -102,10 +102,10 @@ void startWithoutHud(const char *settings) {
     host.clock = readClock;
     host.gameVersion = "01.003.001";
     host.gameTitle = "PPSA01547";
-    static std::string text;
-    text = std::string(commonSettings) + (settings ? settings : "");
-    host.settings = settings || !text.empty() ? text.c_str() : nullptr;
-    host.settingsLength = text.size();
+    static std::string file; /* it stays in memory, as the loader puts it next to the core */
+    file = std::string(commonSettings) + (settings ? settings : "");
+    host.settings = settings || !file.empty() ? file.c_str() : nullptr;
+    host.settingsLength = file.size();
     host.shared = &shared;
     installFakeGfx(host);
 

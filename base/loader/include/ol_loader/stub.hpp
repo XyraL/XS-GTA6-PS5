@@ -23,12 +23,25 @@ MachineCode soundTrampoline(uint64_t previous, uint64_t coreSound);
  * the function of the game returns instead. */
 MachineCode codeTrampoline(uint64_t routine, std::span<const uint8_t> replaced, uint64_t next);
 
+/* Short enough for a register, as the game's code cannot be read, not even for a text in it. */
+struct SharedMemoryName {
+    char text[sizeof(uint64_t)];
+};
+
+/* Functions of the console's library, in the game. */
+struct SharedMemoryCalls {
+    uint64_t open;
+    uint64_t map;
+    uint64_t close;
+};
+
 /*
- * Runs in the game on the frame hook's call. It runs
- * mmap(hint, size, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANON, -1, 0) and stores the
- * address of the new memory at its start, the only place the game's thread knows it can write to.
- * Then it goes on to lockAcquire with the original argument, so the call behaves as before.
+ * Runs in the game on the frame hook's call. It opens the shared memory of that name and maps it at `place`. Then it
+ * stores the address at the start of the memory, where the loader sees it. The game may run this many times before the
+ * hook is gone: once something is at that place, mapping fails and changes nothing. It goes on to lockAcquire with the
+ * original argument, so the call behaves as before.
  */
-MachineCode allocationStub(uint64_t mmap, uint64_t hint, size_t size, uint64_t lockAcquire);
+MachineCode sharedMemoryStub(const SharedMemoryCalls &calls, const SharedMemoryName &name, uint64_t place,
+                             uint32_t size, uint64_t lockAcquire);
 
 } // namespace ol::loader

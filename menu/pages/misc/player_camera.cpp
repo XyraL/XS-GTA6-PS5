@@ -1,5 +1,6 @@
 #include "misc/crash_camera.hpp"
 #include "misc/misc.hpp"
+#include "misc/photo.hpp"
 
 using namespace ol;
 
@@ -153,7 +154,8 @@ void keepFirstPerson(bool wanted) {
 void frame() {
     const Player player = Player::current();
     const bool isDriving = player && player.vehicle();
-    CameraHook::update(fieldOfView, isDriving && !isFirstPerson() ? drivingView : 0);
+    const bool isBehind = isDriving && !photoMode && !isFirstPerson();
+    CameraHook::update(photoMode ? photoZoom : fieldOfView, isBehind ? drivingView : 0);
     if (player) {
         keepFirstPerson(isDriving ? firstPersonInVehicles : firstPersonOnFoot);
     }

@@ -6,7 +6,7 @@ namespace {
 
 /* One catalog is open at a time, so all of them share these. */
 const Catalog *current;
-Item groupItems[Catalog::mostGroups + 1]; /* with the item above them */
+Item groupItems[Catalog::mostGroups + 1 + Catalog::mostExtra]; /* with the items above them */
 char groupLabels[Catalog::mostGroups][64];
 Page groupPages[Catalog::mostGroups];
 Item entryItems[Catalog::mostEntries];
@@ -73,6 +73,9 @@ void Catalog::open(Page &page) const {
     int32_t used = 0;
     if (above) {
         groupItems[used++] = *above;
+    }
+    for (int32_t i = 0; i < extra.size() && i < Catalog::mostExtra; i++) {
+        groupItems[used++] = extra[i];
     }
     for (int32_t i = 0; i < groups.size() && i < mostGroups; i++) {
         const CatalogGroup &group = groups[i];

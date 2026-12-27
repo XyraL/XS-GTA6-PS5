@@ -9,6 +9,7 @@
 #include "misc/misc.hpp"
 #include "misc/nearby_pages.hpp"
 #include "misc/night_goggles.hpp"
+#include "misc/photo.hpp"
 #include "misc/wireframe.hpp"
 #include "particles/particles.hpp"
 #include "self/body_shape.hpp"
@@ -30,6 +31,7 @@
 #include "vehicle/garage.hpp"
 #include "vehicle/handling.hpp"
 #include "vehicle/personal.hpp"
+#include "vehicle/plate.hpp"
 #include "vehicle/stance.hpp"
 #include "vehicle/theft.hpp"
 #include "vehicle/tuning.hpp"
@@ -87,6 +89,9 @@ const Feature *const features[] = {
     &liveThemeFeature,
     &tagFeature,
     &rouletteFeature,
+    &performanceFeature,
+    &raceFeature,
+    &photoFeature,
     &selfFeature,
     &bodyFeature,
     &consumablesFeature,
@@ -115,6 +120,7 @@ const Feature *const features[] = {
     &handlingFeature,
     &stanceFeature,
     &personalFeature,
+    &plateFeature,
     &tuningFeature,
     &extrasFeature,
     &tyreSmokeFeature,

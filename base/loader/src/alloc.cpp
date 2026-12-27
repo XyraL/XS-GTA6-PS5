@@ -30,80 +30,88 @@ uint64_t findCave(const Game &game) {
     return place ? start + *place : 0;
 }
 
-/* Waits for the game's thread to store the address of the new memory at its start. */
-std::optional<uint64_t> waitForAddress(const Process &process, uint64_t hint) {
+/* Waits for the game's thread to store the address at the start of the memory. */
+bool waitForGame(const Process &process, const SharedMemory &memory, uint64_t place) {
     constexpr int mostTries = 500;
     constexpr useconds_t pause = 10'000;
     for (int i = 0; i < mostTries && !process.isGone(); i++) {
-        if (const uint64_t address = process.read<uint64_t>(hint).value_or(0)) {
-            return address;
+        if (memory.firstNumber() == place) {
+            return true;
         }
         usleep(pause);
     }
-    return std::nullopt;
+    return false;
 }
 
-/* Lets the game's thread run the stub once, in place of the call at the frame hook. */
-std::optional<uint64_t> runStub(const Process &process, uint64_t hook, const CallCode &original, uint64_t stub,
-                                uint64_t hint) {
+/* Lets the game's thread run the stub, in place of the call at the frame hook. */
+bool runStub(const Process &process, uint64_t hook, const CallCode &original, uint64_t stub, const SharedMemory &memory,
+             uint64_t place) {
     if (!process.patch(hook, encodeCall(hook, stub))) {
         log("alloc: could not patch the frame hook site");
-        return std::nullopt;
+        return false;
     }
-    const std::optional<uint64_t> address = waitForAddress(process, hint);
+    const bool isMapped = waitForGame(process, memory, place);
     if (!process.patch(hook, original)) {
         log("alloc: could not restore the frame hook site ", Hex{hook});
     }
-    if (!address) {
-        log("alloc: timed out waiting for the game thread to run mmap");
-        return std::nullopt;
+    if (!isMapped) {
+        log("alloc: the game did not open the shared memory");
     }
-    if (*address % Process::pageSize != 0 || !isReachable(hook, *address)) {
-        log("alloc: mmap returned ", Hex{*address}, ", not a page-aligned near address");
-        return std::nullopt;
-    }
-    return address;
+    return isMapped;
 }
 
-} // namespace
+std::optional<uint64_t> choosePlace(const Game &game, size_t size) {
+    const std::vector<MemoryRange> used = game.process.memory();
+    if (!isInside(used, game.base)) {
+        log("alloc: cannot tell what memory pid ", game.process.id(), " uses, trying ", Hex{usualRegion});
+    }
+    const std::optional<uint64_t> place = chooseRegion(game.base, size, used);
+    if (!place) {
+        log("alloc: no free place near the game at ", Hex{game.base});
+    }
+    return place;
+}
 
-std::optional<uint64_t> allocateInGame(const Game &game, uint64_t hint, size_t size) {
+bool mapAt(const Game &game, const SharedMemory &memory, uint64_t place) {
     const Process &process = game.process;
     const uint64_t hook = game.address(addresses::frameHook);
     const uint64_t lockAcquire = game.address(addresses::lockAcquire);
     const uint64_t cave = findCave(game);
     if (cave == 0) {
         log("alloc: no unused room after the game's code at ", Hex{game.address(addresses::codeEnd)});
-        return std::nullopt;
+        return false;
     }
     if (!isReachable(hook, cave)) {
         log("alloc: cave ", Hex{cave}, " is out of reach of ", Hex{hook});
-        return std::nullopt;
+        return false;
     }
 
-    uint64_t mmap = process.systemFunction("mmap");
-    if (mmap == 0) {
-        mmap = process.systemFunction("sceKernelMmap");
-    }
-    if (mmap == 0) {
-        log("alloc: could not find mmap in pid ", process.id());
-        return std::nullopt;
+    const SharedMemoryCalls calls = {
+        .open = process.systemFunction("shm_open"),
+        .map = process.systemFunction("mmap"),
+        .close = process.systemFunction("close"),
+    };
+    if (calls.open == 0 || calls.map == 0 || calls.close == 0) {
+        log("alloc: could not find shm_open, mmap or close in pid ", process.id());
+        return false;
     }
 
     const auto original = process.read<CallCode>(hook);
     if (!original || !isCall(*original, hook, lockAcquire)) {
         log("alloc: frame hook site ", Hex{hook}, " is not the expected lock call");
-        return std::nullopt;
+        return false;
     }
-    const MachineCode stub = allocationStub(mmap, hint, size, lockAcquire);
+    const size_t size = memory.bytes().size();
+    const MachineCode stub =
+        sharedMemoryStub(calls, SharedMemory::name, place, static_cast<uint32_t>(size), lockAcquire);
     if (stub.size() > sizeof(Cave)) {
         log("alloc: stub does not fit in the code cave");
-        return std::nullopt;
+        return false;
     }
 
-    std::optional<uint64_t> address;
+    bool isMapped = false;
     if (process.patch(cave, stub)) {
-        address = runStub(process, hook, *original, cave, hint);
+        isMapped = runStub(process, hook, *original, cave, memory, place);
     } else {
         log("alloc: could not write the stub");
     }
@@ -112,10 +120,17 @@ std::optional<uint64_t> allocateInGame(const Game &game, uint64_t hint, size_t s
     if (!process.patch(cave, Cave{})) {
         log("alloc: could not clear the code cave at ", Hex{cave});
     }
-    if (address) {
-        log("alloc: mapped ", Hex{size}, " bytes at ", Hex{*address});
+    if (isMapped) {
+        log("alloc: shared ", Hex{size}, " bytes at ", Hex{place});
     }
-    return address;
+    return isMapped;
+}
+
+} // namespace
+
+std::optional<uint64_t> mapNearCode(const Game &game, const SharedMemory &memory) {
+    const std::optional<uint64_t> place = choosePlace(game, memory.bytes().size());
+    return place && mapAt(game, memory, *place) ? place : std::nullopt;
 }
 
 } // namespace ol::loader

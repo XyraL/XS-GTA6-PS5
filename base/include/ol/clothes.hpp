@@ -165,6 +165,9 @@ class Clothes {
     /* All of it, with what is not for sale. */
     List<ClothesPiece> pieces(List<ClothesPiece> room) const;
 
+    /* What they wear that is a garment or an accessory, without hair, make-up, tattoos and so on. */
+    List<ClothesPiece> garments(List<ClothesPiece> room) const;
+
     /* Whether they wear clothes for men or for women. */
     [[nodiscard]] MadeFor madeFor() const;
 
@@ -175,6 +178,9 @@ class Clothes {
 
     bool putOn(const ClothesPiece &piece) const { return change({&piece, 1}, {}); }
     bool takeOff(ClothesSlot slot) const { return change({}, {&slot, 1}); }
+
+    /* Takes off all clothes and accessories, without putting anything back on. */
+    bool strip() const;
 
     /* Whether the last change of anybody's clothes is still on its way. */
     static bool isChanging();

@@ -27,6 +27,10 @@ void CodeHooks::poll() const {
 }
 
 bool CodeHooks::install(const CodeHookBox::Request &request, uint64_t trampoline) const {
+    if (process_.hidesCode()) {
+        log("hooks: this copy of the game does not let its code at ", Hex{request.place}, " be changed");
+        return false;
+    }
     const Bytes expected(request.code, std::min<size_t>(request.codeSize, CodeHookBox::mostCode));
     std::vector<uint8_t> now(expected.size());
     if (expected.size() < sizeof(CallCode) || !process_.readBytes(request.place, now) ||

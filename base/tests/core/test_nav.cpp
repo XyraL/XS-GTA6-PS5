@@ -259,6 +259,61 @@ TEST(aHeldDirectionRepeats) {
     CHECK_EQUAL(menu.cursor(), 4);
 }
 
+TEST(aDirectionThatIsHeldLongerGoesFaster) {
+    static Item items[300];
+    static Page page = {.title = "Hundreds"};
+    items[0] = Section("Heading");
+    for (int32_t i = 1; i < 300; i++) {
+        items[i] = Info("Row", nullptr);
+    }
+    page.items = items;
+    Menu menu(page);
+    const auto hold = [&menu](uint32_t button, int32_t frames) {
+        for (int32_t i = 0; i < frames; i++) {
+            menu.step(button);
+        }
+    };
+    menu.step(buttons::padDown, buttons::padDown);
+    hold(buttons::padDown, 59);
+    CHECK_EQUAL(menu.cursor(), 18); /* 16 repeats */
+    hold(buttons::padDown, 60);
+    CHECK_EQUAL(menu.cursor(), 78);
+    hold(buttons::padDown, 10);
+    CHECK_EQUAL(menu.cursor(), 108);
+
+    /* It stops at both ends, and the next press goes on at the other one. */
+    hold(buttons::padDown, 100);
+    CHECK_EQUAL(menu.cursor(), 299);
+    menu.step(0);
+    menu.tap(buttons::padDown);
+    CHECK_EQUAL(menu.cursor(), 1);
+    menu.tap(buttons::padDown);
+    menu.step(buttons::padUp, buttons::padUp);
+    CHECK_EQUAL(menu.cursor(), 1);
+    menu.step(buttons::padUp);
+    menu.step(0);
+    menu.tap(buttons::padDown, 40);
+    menu.step(buttons::padUp, buttons::padUp);
+    hold(buttons::padUp, 200);
+    CHECK_EQUAL(menu.cursor(), 1);
+}
+
+TEST(aValueChangesByOneStepAtATime) {
+    static constexpr IntRange wide = {.min = 0, .max = 1000, .step = 1, .initial = 0};
+    static constexpr Item items[] = {Number("Number", number, wide)};
+    static constexpr Page page = {.title = "Wide", .items = items};
+    Menu menu(page);
+    menu.step(buttons::padRight, buttons::padRight);
+    for (int32_t i = 0; i < 119; i++) {
+        menu.step(buttons::padRight);
+    }
+    const int32_t before = number;
+    for (int32_t i = 0; i < 50; i++) {
+        menu.step(buttons::padRight);
+    }
+    CHECK_EQUAL(number, before + 50);
+}
+
 TEST(theViewFollowsTheCursor) {
     Menu menu(longPage);
     menu.tap(buttons::padDown, 5);
@@ -328,6 +383,58 @@ TEST(crossConfirmsAValue) {
     menu.tap(buttons::cross);
     CHECK_EQUAL(actions, 2);
     CHECK_EQUAL(number, 0);
+}
+
+TEST(crossOnANumberAsksForOne) {
+    static constexpr Item items[] = {
+        Number("Number", number, range).onChange(change),
+        Number("Boost", number, range).onConfirm(act),
+        Toggle("Toggle", toggle),
+    };
+    static constexpr Page page = {.title = "Page", .items = items};
+    Menu menu(page);
+    CHECK(!menu.tap(buttons::cross).typed);
+    menu.navigation.setTyping(true);
+    CHECK(menu.step(buttons::cross, buttons::cross).typed == &items[0]);
+    CHECK_EQUAL(changes, 0);
+    menu.step(0);
+    menu.tap(buttons::padDown);
+    CHECK(menu.step(buttons::cross, buttons::cross).acted);
+    menu.step(0);
+    menu.tap(buttons::padDown);
+    CHECK(menu.step(buttons::cross, buttons::cross).changed);
+}
+
+TEST(aTypedNumberComesIntoItsRange) {
+    static float size;
+    static constexpr FloatRange sizes = {.min = -1.0F, .max = 2.0F, .step = 0.25F, .initial = 1.0F, .decimals = 2};
+    static constexpr Item whole = Number("Number", number, range).onChange(change);
+    static constexpr Item decimal = Number("Size", size, sizes);
+    changes = 0;
+    CHECK(setTyped(whole, " 2 "));
+    CHECK_EQUAL(number, 2);
+    CHECK_EQUAL(changes, 1);
+    CHECK(setTyped(whole, "999999999999999999"));
+    CHECK_EQUAL(number, 3);
+    CHECK(setTyped(whole, "-5"));
+    CHECK_EQUAL(number, 0);
+    for (const char *text : {"", " ", "abc", "1.5", "1x", "18000000000000000000"}) {
+        CHECK(!setTyped(whole, text));
+    }
+    CHECK_EQUAL(number, 0);
+    CHECK_EQUAL(changes, 3);
+
+    CHECK(setTyped(decimal, "1,3"));
+    CHECK_EQUAL(size, 1.3F);
+    CHECK(setTyped(decimal, "-.5"));
+    CHECK_EQUAL(size, -0.5F);
+    CHECK(setTyped(decimal, "7"));
+    CHECK_EQUAL(size, 2.0F);
+    CHECK(!setTyped(decimal, "1.2.3"));
+    char text[16];
+    TextWriter out(text);
+    writeTyped(decimal, out);
+    CHECK_EQUAL(out.text(), "2.00");
 }
 
 TEST(aPageCanChangeItsItems) {

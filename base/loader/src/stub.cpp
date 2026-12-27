@@ -1,5 +1,6 @@
 #include "ol_loader/stub.hpp"
 
+#include <bit>
 #include <initializer_list>
 #include <utility>
 
@@ -39,6 +40,11 @@ class CodeWriter {
 
     Jump jumpIfNotZero() {
         bytes({0x75, 0x00});
+        return {.end = code_.size()};
+    }
+
+    Jump jumpIfNegative() {
+        bytes({0x78, 0x00});
         return {.end = code_.size()};
     }
 
@@ -203,23 +209,42 @@ MachineCode codeTrampoline(uint64_t routine, std::span<const uint8_t> replaced, 
     return code.take();
 }
 
-MachineCode allocationStub(uint64_t mmap, uint64_t hint, size_t size, uint64_t lockAcquire) {
-    constexpr uint32_t readWriteExecute = 7;
-    constexpr uint32_t privateAnonymous = 0x1002;
+MachineCode sharedMemoryStub(const SharedMemoryCalls &calls, const SharedMemoryName &name, uint64_t place,
+                             uint32_t size, uint64_t lockAcquire) {
+    constexpr uint32_t openReadWrite = 2;
+    constexpr uint32_t mapReadWrite = 3;
+    constexpr uint32_t sharedAtFreePlace = 0x91; /* MAP_SHARED | MAP_FIXED | MAP_NO_OVERWRITE */
     constexpr uint32_t errorsStart = 0xfffff000; /* mmap returns -1 to -4095 when it fails */
     CodeWriter code;
-    code.bytes({0x57});              /* push rdi (the lock; also aligns the stack for the call) */
-    code.with64({0x48, 0xbf}, hint); /* mov rdi, hint */
-    code.with64({0x48, 0xbe}, size); /* mov rsi, size */
-    code.with32({0xba}, readWriteExecute);
-    code.with32({0xb9}, privateAnonymous);
-    code.with32({0x49, 0xc7, 0xc0}, 0xffffffff); /* mov r8, -1 */
-    code.bytes({0x45, 0x31, 0xc9});              /* xor r9d, r9d */
-    code.call(mmap);
+    code.bytes({0x53}); /* push rbx */
+    code.bytes({0x57}); /* push rdi (the lock) */
+    code.loadRax(std::bit_cast<uint64_t>(name));
+    code.bytes({0x50});             /* push rax (this also aligns the stack for the calls) */
+    code.bytes({0x48, 0x89, 0xe7}); /* mov rdi, rsp */
+    code.with32({0xbe}, openReadWrite);
+    code.bytes({0x31, 0xd2}); /* xor edx, edx */
+    code.call(calls.open);
+    code.bytes({0x85, 0xc0}); /* test eax, eax */
+    const CodeWriter::Jump failed = code.jumpIfNegative();
+
+    code.bytes({0x89, 0xc3});         /* mov ebx, eax (the file) */
+    code.with64({0x48, 0xbf}, place); /* mov rdi, place */
+    code.with32({0xbe}, size);
+    code.with32({0xba}, mapReadWrite);
+    code.with32({0xb9}, sharedAtFreePlace);
+    code.bytes({0x41, 0x89, 0xd8}); /* mov r8d, ebx */
+    code.bytes({0x45, 0x31, 0xc9}); /* xor r9d, r9d */
+    code.call(calls.map);
     code.with32({0x48, 0x3d}, errorsStart); /* cmp rax, -4096 */
     code.bytes({0x73, 0x03});               /* jae over the next instruction */
     code.bytes({0x48, 0x89, 0x00});         /* mov [rax], rax */
-    code.bytes({0x5f});                     /* pop rdi */
+    code.bytes({0x89, 0xdf});               /* mov edi, ebx */
+    code.call(calls.close);
+
+    code.land(failed);
+    code.bytes({0x48, 0x83, 0xc4, 0x08}); /* add rsp, 8 */
+    code.bytes({0x5f});                   /* pop rdi */
+    code.bytes({0x5b});                   /* pop rbx */
     code.loadRax(lockAcquire);
     code.bytes({0xff, 0xe0}); /* jmp rax */
     return code.take();

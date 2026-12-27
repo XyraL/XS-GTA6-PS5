@@ -37,7 +37,11 @@ struct GameCheck {
  * code. Only reads. */
 GameCheck checkGame();
 
-/* Logs the natives that are not where the offsets say. */
+/* Whether a slot in the game's data holds the game's own routine, or one that another tool put there and that a hook
+ * will call in turn. */
+bool isExpectedIn(const Game &game, uint64_t slotValue, AddressId routine);
+
+/* Logs what is not where the offsets say. */
 void logMismatches(const Game &game);
 
 } // namespace ol::loader

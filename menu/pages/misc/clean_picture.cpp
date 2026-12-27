@@ -1,3 +1,4 @@
+#include "common/performance.hpp"
 #include "common/picture_change.hpp"
 #include "misc/misc.hpp"
 
@@ -62,13 +63,14 @@ void setDepthOfField(bool on) {
 struct Switch {
     const bool &on;
     ShownChange change;
+    bool costsTime = false; /* so performance mode does it too */
 };
 
 Switch switches[] = {
     {.on = noVignette, .change = ShownChange(borrowedChange)},
     {.on = noDarkEdges, .change = ShownChange(0xa24fd678)},
-    {.on = noLensFlare, .change = ShownChange(0x17e9ad94)},
-    {.on = noBloom, .change = ShownChange(0x45a1580f)},
+    {.on = noLensFlare, .change = ShownChange(0x17e9ad94), .costsTime = true},
+    {.on = noBloom, .change = ShownChange(0x45a1580f), .costsTime = true},
 };
 
 void init() {
@@ -81,11 +83,11 @@ void frame() {
     if (areKnown(needs<shownChangeNeeds>)) {
         aimAtVignette(noVignette);
         for (Switch &each : switches) {
-            each.change.update(each.on);
+            each.change.update(each.on || (each.costsTime && performanceMode));
         }
     }
-    setMotionBlur(!noMotionBlur);
-    setDepthOfField(!noDepthOfField);
+    setMotionBlur(!noMotionBlur && !performanceMode);
+    setDepthOfField(!noDepthOfField && !performanceMode);
 }
 
 constexpr Setting settings[] = {

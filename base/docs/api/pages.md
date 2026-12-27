@@ -95,14 +95,17 @@ void findCars(const Page & /*page*/) {
 Page carsPage = {.title = "Cars nearby", .opened = findCars};
 ```
 
+Cross on a number opens the console's keyboard to type one, which is brought into the range. A number with `onConfirm`
+keeps Cross for that.
+
 Square gives a number or a choice its normal value, when its variable is in a table of settings. A dot after the label
 shows that the value is not the normal one.
 
 R3 searches the shown page and the ones below it. It leaves out pages with an `opened` function, unless they say with
-`keepsRows` that their rows work without being on the screen.
+`keepsRows` that it fills them with the same rows each time, such as those of a catalog, or with `hasFixedRows` that it
+only looks up the values of rows that are always there. Both are called again before a found row is used.
 
-The [quick wheel](quick-wheel.md) leaves them out as well, unless they say with `hasFixedRows` that they always have the
-same rows.
+The [quick wheel](quick-wheel.md) only takes rows of pages without that function, or with `hasFixedRows`.
 
 ## Pictures
 

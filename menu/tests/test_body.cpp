@@ -1,4 +1,7 @@
 #include "check.hpp"
+#include "common/parts_abi.hpp"
+#include "core/outfit_abi.hpp"
+#include "fake_keyboard.hpp"
 #include "fake_natives.hpp"
 #include "fake_shapes.hpp"
 #include "recorded.hpp"
@@ -94,8 +97,8 @@ void addPart(uint32_t id, uint32_t group, const Property *property = nullptr) {
     part.propertyCount = property ? 1 : 0;
 }
 
-uintptr_t findPart(const PartTable *in, uint32_t id) {
-    CHECK(in == &table);
+uintptr_t findPart(uintptr_t in, uint32_t id) {
+    CHECK(in == reinterpret_cast<uintptr_t>(&table));
     const Part *const end = parts + partCount;
     const Part *const part =
         std::find_if(static_cast<const Part *>(parts), end, [id](const Part &each) { return each.id == id; });
@@ -201,7 +204,7 @@ void removeFromList(NativeContext *context) {
     }
 }
 
-bool loadList(uint32_t number, int32_t flags) {
+bool loadList(uint32_t number, int32_t flags, menu::abi::PartListLoadOptions) {
     CHECK_EQUAL(flags, 6);
     PartListData &list = lists[number & 1U];
     list.outfit = loadedOutfit;
@@ -241,7 +244,6 @@ using Wear = test::Recorded<natives::pedWear>;
 using SaveParts = test::Recorded<menu::natives::characterSaveParts>;
 
 void openBody() {
-    constexpr auto nothing = [] {};
     test::start();
     makeParts();
     makePerson();
@@ -252,9 +254,9 @@ void openBody() {
     Wear::use();
     SaveParts::use();
     test::put(natives::outfitLoaded, +[](NativeContext *context) { context->result[0].u = canLoad ? 1 : 0; });
-    test::put(addresses::outfitFind, +nothing);
-    test::put(addresses::outfitLoad, +nothing);
-    test::put(addresses::outfitRelease, +nothing);
+    test::put(addresses::outfitFind, +[](uint64_t, uint32_t) { return detail::GameOutfit{}; });
+    test::put(addresses::outfitLoad, +[](const detail::GameOutfit *, int32_t, void *, detail::OutfitLoadOptions) {});
+    test::put(addresses::outfitRelease, +[](const detail::GameOutfit *) {});
     test::put(menu::natives::partListOpen, openList);
     test::put(menu::natives::partListClose, closeList);
     test::put(menu::natives::partListCopyWorn, copyWorn);
@@ -387,4 +389,91 @@ TEST(findsAPartBehindManyOthers) {
     CHECK(test::choose("Body shape"));
     change("Muscle", buttons::padRight);
     CHECK(wears(firstMuscle + 2) && !wears(firstMuscle + 1)); /* it was at 2 */
+}
+
+/* The first press only asks. */
+static void clearSlot() {
+    CHECK(test::choose("Clear this slot"));
+    CHECK(test::game.help.find("Press again to clear") != std::string::npos);
+    CHECK(test::choose("Clear this slot"));
+    CHECK_EQUAL(test::game.help, "The slot is empty now.");
+}
+
+TEST(savesABodyAndUsesItAgain) {
+    openBody();
+    CHECK(test::select("In this slot"));
+    test::frame();
+    CHECK(test::shows("Empty"));
+    CHECK(test::choose("Use saved body"));
+    CHECK_EQUAL(test::game.help, "This slot is empty.");
+
+    change("Muscle", buttons::padRight);
+    change("Biceps", buttons::padRight, 4);
+    change("Body size (%)", buttons::padRight, 2);
+    CHECK(test::choose("Save current body here"));
+    test::frame();
+    CHECK(test::shows("For women"));
+    CHECK(test::choose("Reset body"));
+    test::frames(3);
+    CHECK(!wears(firstMuscle));
+    CHECK_EQUAL(shapes[biceps], 0.25F);
+
+    CHECK(test::choose("Use saved body"));
+    test::frames(3);
+    CHECK(wears(firstMuscle) && wears(wideBuild) && wears(shirt));
+    CHECK_EQUAL(shapes[biceps], 0.45F);
+    CHECK_EQUAL(bodySize(), 0.1F);
+
+    CHECK(test::choose("Save current body here"));
+    CHECK(test::game.help.find("Press again to replace") != std::string::npos);
+    clearSlot();
+    test::frame();
+    CHECK(test::shows("Empty"));
+    CHECK(test::choose("Clear this slot"));
+    CHECK_EQUAL(test::game.help, "This slot is empty.");
+    CHECK(test::choose("Reset body"));
+    test::frames(3);
+}
+
+TEST(namesASavedBody) {
+    openBody();
+    fake::Keyboard::use();
+    CHECK(test::choose("Save current body here"));
+    CHECK(test::choose("Name this slot"));
+    fake::Keyboard::confirm("Summer");
+    CHECK(test::shows(">Summer<"));
+    clearSlot();
+    CHECK(test::choose("Save current body here"));
+    test::frame();
+    CHECK(test::shows("For women"));
+    clearSlot();
+}
+
+TEST(keepsNegativeSlidersInASavedBody) {
+    openBody();
+    change("Controls", buttons::padRight);
+    change("Belly fat (%)", buttons::padLeft, 2);
+    CHECK(test::choose("Save current body here"));
+    CHECK(test::choose("Reset body"));
+    test::frames(3);
+    CHECK_EQUAL(shapes[thinBelly], 0.0F);
+    CHECK(test::choose("Use saved body"));
+    test::frames(3);
+    CHECK_EQUAL(shapes[thinBelly], 0.1F);
+    clearSlot();
+    CHECK(test::choose("Reset body"));
+    change("Controls", buttons::padLeft);
+}
+
+TEST(aSavedBodyIsForOneCharacter) {
+    openBody();
+    CHECK(test::choose("Save current body here"));
+    test::press(buttons::circle);
+    makePerson(FakeShapes::jason);
+    CHECK(test::choose("Body shape"));
+    CHECK(test::choose("Use saved body"));
+    test::frames(3);
+    CHECK_EQUAL(test::game.help, "This body does not fit this character.");
+    CHECK_EQUAL(Wear::count, 0);
+    clearSlot();
 }

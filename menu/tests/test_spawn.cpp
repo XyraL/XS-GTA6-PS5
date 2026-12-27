@@ -1,4 +1,6 @@
+#include "core/spawn_abi.hpp"
 #include "groups.hpp"
+#include "vehicle/personal.hpp"
 
 #include "check.hpp"
 #include "fake_entities.hpp"
@@ -40,13 +42,13 @@ uint64_t requested;
 Vec3 requestedPlace;
 uintptr_t deleted;
 
-int32_t create(const void *options, const void * /*extras*/, int32_t *answer) {
+int32_t create(const detail::VehicleOptions *options, const void * /*extras*/, detail::VehicleAnswer *answer) {
     requests++;
     constexpr size_t placeField = 0x20;
     std::memcpy(&requested, options, sizeof requested);
-    std::memcpy(&requestedPlace, static_cast<const uint8_t *>(options) + placeField, sizeof requestedPlace);
+    std::memcpy(&requestedPlace, reinterpret_cast<const uint8_t *>(options) + placeField, sizeof requestedPlace);
     std::memcpy(archetype + modelField, options, sizeof requested);
-    *answer = queued;
+    *answer = static_cast<detail::VehicleAnswer>(queued);
     return 9;
 }
 
@@ -159,9 +161,33 @@ TEST(spawnsASavedCar) {
     CHECK_EQUAL(requested, 0x100000005);
 
     CHECK(test::choose("Clear this slot"));
+    CHECK(test::choose("Clear this slot")); /* the first time only asks */
     CHECK(test::choose("Spawn saved car"));
     CHECK_EQUAL(test::game.help, "This slot is empty.");
     CHECK_EQUAL(requests, 1);
+}
+
+TEST(bringsThePersonalVehicleAfterARestart) {
+    using AddMark = test::Recorded<menu::natives::markAddFor>;
+    openVehicles("personal_vehicle=000005000001\n");
+    AddMark::use();
+    AddMark::result = 7;
+    test::putRest(needs<personalNeeds, Vehicle::partNeeds, natives::entityMove>);
+    CHECK(test::choose("Bring my personal vehicle"));
+    waitForVehicle(101);
+    CHECK_EQUAL(requested, 0x100000005);
+    CHECK_EQUAL(IntoVehicle::count, 0);
+    CHECK_EQUAL(AddMark::count, 1);
+    CHECK_EQUAL(AddMark::args[1].u, Vehicles::handle(spawned).lo);
+    CHECK(test::choose("Bring my personal vehicle")); /* it is there now */
+    test::frames(5);
+    CHECK_EQUAL(requests, 1);
+
+    CHECK(test::choose("Forget my personal vehicle"));
+    CHECK(test::choose("Bring my personal vehicle"));
+    CHECK_EQUAL(test::game.help, "You have no personal vehicle.");
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("personal_vehicle=\n") != std::string::npos);
 }
 
 TEST(leavesThePlayerOutOfATrailer) {

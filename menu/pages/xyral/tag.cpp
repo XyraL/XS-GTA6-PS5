@@ -1,3 +1,4 @@
+#include "misc/photo.hpp"
 #include "vehicle/vehicle.hpp"
 #include "xyral/xyral.hpp"
 
@@ -13,7 +14,7 @@ void frame() {
     constexpr uint32_t pink = 0xFF5FB4;
     constexpr uint32_t gray = 0xC8D2DC;
     /* The menu is on the right side at first, so the tag would be on top of it. */
-    if (!showsTag || isMenuOpen()) {
+    if (!showsTag || photoMode || isMenuOpen()) {
         return;
     }
     char text[48];

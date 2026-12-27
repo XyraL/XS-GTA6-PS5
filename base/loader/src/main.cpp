@@ -5,13 +5,18 @@
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <sys/file.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
+#include <ps5/kernel.h>
+
+#include "ol_build.hpp"
 #include "ol_loader/code_hooks.hpp"
 #include "ol_loader/files.hpp"
 #include "ol_loader/inject.hpp"
 #include "ol_loader/log.hpp"
 #include "ol_loader/music_player.hpp"
+#include "ol_loader/remote.hpp"
 #include "ol_loader/verify.hpp"
 #include "ol_loader/wait.hpp"
 #include "ol_version.hpp"
@@ -135,23 +140,59 @@ class CoreMailbox {
 /* A waiting loader is easy to send twice, and two of them would both patch the game. The lock goes
  * away with the process that holds it. */
 bool isOnlyLoader() {
+    mkdir(files::folder, 0777);
     const int file = open(files::lock, O_CREAT | O_RDWR, 0666);
     return file < 0 || flock(file, LOCK_EX | LOCK_NB) == 0;
+}
+
+/* It may still be starting when the loader is sent. */
+bool waitForRemoteCalls(const Process &process) {
+    constexpr int mostSeconds = 20;
+    for (int i = 0; i < mostSeconds; i++) {
+        if (remote::isAvailable(process.id())) {
+            return true;
+        }
+        if (i == 0) {
+            log("wait: the game hides its code, and kstuff does not answer yet");
+        }
+        sleep(1);
+    }
+    return false;
+}
+
+std::optional<LoadedCore> inject(Game &game) {
+    const bool isHidden = game.process.hidesCode();
+    std::optional<LoadedCore> core = loadCore(game);
+    if (core && !(isHidden ? installDataHooks(game, *core) : installHooks(game, *core))) {
+        core.reset();
+    }
+    return core;
 }
 
 } // namespace
 
 int main() {
-    log(version::menuName, " ", version::menu, " (base ", version::base, ")");
-    if (!isOnlyLoader()) {
+    const bool isOnly = isOnlyLoader();
+    /* Otherwise the log is still in use by the other loader. */
+    if (isOnly) {
+        startNewLog();
+    }
+    log(version::menuName, " ", version::menu, " (base ", version::base, "), Build ID ", version::build, ", firmware ",
+        Hex{kernel_get_fw_version()});
+    if (!isOnly) {
         log("another loader is already running; exiting");
         notify("Already running.");
         return 0;
     }
 
-    const std::optional<Game> game = waitForGame();
+    std::optional<Game> game = waitForGame();
     if (!game) {
         return 0;
+    }
+    if (game->process.hidesCode() && !waitForRemoteCalls(game->process)) {
+        log("wait: no answer from kstuff; nothing was written");
+        notify("This copy of the game needs kstuff. Load it, then send the menu again.");
+        return 1;
     }
     if (!waitForStoryMode(*game)) {
         log("wait: never reached story mode; nothing was written");
@@ -159,8 +200,8 @@ int main() {
         return 0;
     }
 
-    const std::optional<LoadedCore> core = loadCore(*game);
-    if (!core || !installHooks(*game, *core)) {
+    const std::optional<LoadedCore> core = inject(*game);
+    if (!core) {
         notify("The menu could not be loaded. See loader.log.");
         return 1;
     }

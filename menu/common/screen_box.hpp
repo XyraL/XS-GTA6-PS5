@@ -29,6 +29,9 @@ struct ScreenBox {
     bool include(const ol::Vec3 &place);
 };
 
+/* `alpha` is from 0 to 255. */
+void fillBox(const ScreenBox &box, uint32_t color, int32_t alpha);
+
 void drawOutline(const ScreenBox &box, uint32_t color, float line = 4.0F);
 
 /* A filled bar on its left side, from the bottom up. `part` is from 0 to 1. */

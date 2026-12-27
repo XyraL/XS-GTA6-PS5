@@ -7,6 +7,11 @@ SECTIONS {
     . = 0;
 
     .text : { *(.text .text.*) }
+    ol_code_end = .;
+
+    /* The console protects memory in pages of this size. In a game that hides its code, only the core's code can be run,
+     * and only the rest can be written. */
+    . = ALIGN(0x4000);
     .rodata : { *(.rodata .rodata.*) }
     .data.rel.ro : { *(.data.rel.ro .data.rel.ro.*) }
     .data : { *(.data .data.*) }

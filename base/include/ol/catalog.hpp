@@ -22,11 +22,13 @@ struct CatalogGroup {
 struct Catalog {
     static constexpr int32_t mostGroups = 51;
     static constexpr int32_t mostEntries = 400; /* in one group */
+    static constexpr int32_t mostExtra = 4;     /* more items above the groups */
 
     List<const CatalogGroup> groups;
     void (*choose)(const CatalogEntry &entry) = nullptr;
     const OffsetId *needs = nullptr;
     const Item *above = nullptr; /* one more item, above the groups */
+    List<const Item> extra;      /* more items above the groups, after `above` */
 
     /* The game's own name for an entry in the player's language, or nullptr to show the name in the list. A note at
      * the end of that name, such as "(old)", stays behind the game's name. */

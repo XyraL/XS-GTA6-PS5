@@ -208,7 +208,8 @@ void start(const char *settings) {
     std::memset(pages, 0, (offsetCount + 2) * page);
     for (uint32_t i = 0; i < offsetCount; i++) {
         const loader::OffsetKind kind = loader::offsetEntries[i].kind;
-        if (test::game.host.offsets[i] != unknownOffset || kind == loader::OffsetKind::Value)
+        if (test::game.host.offsets[i] != unknownOffset || kind == loader::OffsetKind::Value ||
+            i == addresses::codeEnd.index) /* a wrong end of the code makes the movies look broken */
             continue;
         uint8_t *const place = pages + ((i + 1) * page);
         *place = 0xC3; /* ret */

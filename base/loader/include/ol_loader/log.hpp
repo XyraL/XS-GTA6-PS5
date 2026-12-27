@@ -21,6 +21,9 @@ void showNotification(const char *message);
 
 } // namespace detail
 
+/* Starts an empty loader.log. The one of the last run stays as loader.prev.log. */
+void startNewLog();
+
 /*
  * Writes a line to klog and to loader.log in the menu's data folder. The loader has no console, so
  * the log file is read back over FTP or the payload manager when testing.

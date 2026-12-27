@@ -1,4 +1,6 @@
+#include "common/real_time.hpp"
 #include "misc/misc.hpp"
+#include "misc/photo.hpp"
 
 using namespace ol;
 
@@ -36,9 +38,9 @@ class ScriptCamera {
 
     void setPosition(const Vec3 &position) const { menu::natives::cameraSetPosition.call(number_, position, 0); }
 
-    void setRotation(float pitch, float yaw) const {
+    void setRotation(float pitch, float yaw, float roll = 0.0F) const {
         constexpr int32_t turnOrder = 2;
-        menu::natives::cameraSetRotation.call(number_, Vec3{.x = pitch, .z = yaw}, turnOrder, 0);
+        menu::natives::cameraSetRotation.call(number_, Vec3{.x = pitch, .y = roll, .z = yaw}, turnOrder, 0);
     }
 
     /* These follow the player by themselves. */
@@ -65,7 +67,7 @@ float tilt(int32_t stick) {
 /* Shows one of the views at a time. */
 class ViewChanger {
   public:
-    enum class View : uint8_t { None, Free, TopDown, Orbit, Wardrobe };
+    enum class View : uint8_t { None, Free, TopDown, Orbit, Wardrobe, Photo };
 
     void update(View wanted) {
         if (wanted != shown_) {
@@ -75,8 +77,12 @@ class ViewChanger {
         if (shown_ != View::None) {
             stayAwake();
         }
+        const float passed = realTime_.passed();
         if (shown_ == View::Free) {
-            fly();
+            fly(freeSpeed, frameSeconds());
+            landOnSquare();
+        } else if (shown_ == View::Photo) {
+            fly(static_cast<float>(photoSpeed), passed);
         } else if (shown_ == View::Orbit) {
             circle();
         } else if (shown_ == View::Wardrobe) {
@@ -152,13 +158,15 @@ class ViewChanger {
         shown_ = View::None;
     }
 
-    void fly() {
-        constexpr float speed = 12.0F; /* metres per second */
+    /* The seconds are real ones when the game itself nearly stands still. */
+    void fly(float speed, float seconds) {
         constexpr float fast = 6.0F;
         constexpr float turnSpeed = 120.0F * degree; /* per second */
         constexpr float steepest = 85.0F * degree;
         const Input &input = padInput();
-        const float turn = turnSpeed * frameSeconds();
+        const float zoomed =
+            shown_ == View::Photo && photoZoom < normalZoom ? static_cast<float>(photoZoom) / normalZoom : 1.0F;
+        const float turn = turnSpeed * zoomed * seconds;
         yaw_ = withinTurn(yaw_ - (tilt(input.rightStick.x) * turn));
         pitch_ = clamp(pitch_ - (tilt(input.rightStick.y) * turn), -steepest, steepest);
 
@@ -167,13 +175,16 @@ class ViewChanger {
         Vec3 direction = (forward * -tilt(input.leftStick.y)) + (right * tilt(input.leftStick.x));
         direction.z += input.isHeld(buttons::r1) ? 1.0F : 0.0F;
         direction.z -= input.isHeld(buttons::l1) ? 1.0F : 0.0F;
-        place_ += direction * (speed * (input.isHeld(buttons::l3) ? fast : 1.0F) * frameSeconds());
+        place_ += direction * (speed * (input.isHeld(buttons::l3) ? fast : 1.0F) * seconds);
 
         camera_.setPosition(place_);
-        camera_.setRotation(pitch_, yaw_);
+        camera_.setRotation(pitch_, yaw_, shown_ == View::Photo ? static_cast<float>(photoTilt) * degree : 0.0F);
         /* The world is only loaded around the point the game thinks the player looks from. */
         natives::sceneFocus.call(place_, Vec3{});
-        if (input.isPressed(buttons::square)) {
+    }
+
+    void landOnSquare() {
+        if (padInput().isPressed(buttons::square)) {
             freeCam = false;
             close();
             Player::teleport(place_);
@@ -232,10 +243,13 @@ class ViewChanger {
         camera_.lookAt(player, height);
     }
 
+    static constexpr float freeSpeed = 12.0F; /* metres per second */
+    static constexpr float normalZoom = 100.0F;
     static constexpr float farthest = 2.6F; /* metres from the player in the wardrobe */
     static constexpr float nearest = 0.7F;
 
     ScriptCamera camera_;
+    RealTime realTime_;
     Vec3 place_;
     float pitch_ = 0.0F;
     float yaw_ = 0.0F;
@@ -250,6 +264,9 @@ ViewChanger::View wantedView() {
     using enum ViewChanger::View;
     if (!Player::current()) {
         return None;
+    }
+    if (photoMode) {
+        return Photo;
     }
     if (freeCam) {
         return Free;
@@ -297,7 +314,7 @@ constexpr Item items[] = {
 bool wardrobeCam;
 
 void chooseView(const Item &item) {
-    bool *const views[] = {&freeCam, &topDown, &orbit, &wardrobeCam};
+    bool *const views[] = {&freeCam, &topDown, &orbit, &wardrobeCam, &photoMode};
     for (bool *view : views) {
         if (view != &item.toggle()) {
             *view = false;

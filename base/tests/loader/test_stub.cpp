@@ -78,11 +78,17 @@ TEST(theCodeTrampoline) {
                     "00ffeeddccbbaa99");
 }
 
-TEST(theAllocationStub) {
-    CHECK_EQUAL(hex(allocationStub(first, 0x10000000, 0x18a000, second)),
-                "5748bf000000100000000048be00a0180000000000ba07000000b90210000049c7c0ffffffff4531c948b8"
-                "8877665544332211"
-                "ffd0483d00f0ffff73034889005f48b8"
-                "00ffeeddccbbaa99"
-                "ffe0");
+TEST(theSharedMemoryStub) {
+    constexpr SharedMemoryCalls calls = {.open = first, .map = second, .close = 0x0102030405060708};
+    CHECK_EQUAL(hex(sharedMemoryStub(calls, {"/ol_mem"}, 0x14000000, 0x18a000, second)),
+                "5357"
+                "48b82f6f6c5f6d656d00504889e7be0200000031d2"
+                "48b88877665544332211ffd0"
+                "85c07846"
+                "89c348bf0000001400000000be00a01800ba03000000b9910000004189d84531c9"
+                "48b800ffeeddccbbaa99ffd0"
+                "483d00f0ffff7303488900"
+                "89df48b80807060504030201ffd0"
+                "4883c4085f5b"
+                "48b800ffeeddccbbaa99ffe0");
 }

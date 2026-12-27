@@ -4,6 +4,7 @@
 
 /* What only this menu has. */
 extern const ol::Page xyralPage;
+extern const ol::Feature performanceFeature;
 
 /* Live theme: the colors of the menu move. */
 extern const ol::Feature liveThemeFeature;
@@ -28,6 +29,10 @@ extern const ol::Page modesPage;
 extern const ol::Page roulettePage;
 extern const ol::Feature rouletteFeature;
 void spinRoulette();
+
+/* Race & Stunt Maker: tracks of gates and ramps that the player builds, and races on them. */
+extern const ol::Page racePage;
+extern const ol::Feature raceFeature;
 
 /* One of the fast cars, in front of the player. */
 void spawnFastCar();

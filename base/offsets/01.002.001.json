@@ -128,6 +128,8 @@
     "pad_stub":           { "address": "0x9367390", "note": "jump through pad_slot" },
     "acquire_slot":       { "address": "0xa6caff0", "note": "render context vtable, Acquire" },
     "acquire_routine":    "0x1b53b30",
+    "script_slot":        { "address": "0xa7b0aa0", "note": "vtable of a script, runs it for one frame" },
+    "script_routine":     "0x71f5100",
     "image_slot":         { "address": "0xa7df5a0", "note": "ImageCreator vtable, LoadProtocolImage" },
     "image_routine":      "0x90f0c10",
     "sound_slot":         { "address": "0xa795598", "note": "vtable of a playing sound, the next 256 samples" },

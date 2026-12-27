@@ -43,6 +43,7 @@ def main() -> None:
         "/* On the console. */\n"
         f'inline constexpr char folder[] = "/data/{args.id}";\n'
         f'inline constexpr char log[] = "/data/{args.id}/loader.log";\n'
+        f'inline constexpr char previousLog[] = "/data/{args.id}/loader.prev.log";\n'
         f'inline constexpr char settings[] = "/data/{args.id}/settings.ini";\n'
         f'inline constexpr char lock[] = "/data/{args.id}/loader.lock";\n'
         f'inline constexpr char music[] = "/data/{args.id}/music";\n\n'

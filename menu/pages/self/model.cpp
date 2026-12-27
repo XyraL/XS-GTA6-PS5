@@ -13,7 +13,7 @@ using namespace ol;
 
 namespace {
 
-/* The body of an animal does not fit the player. */
+/* The body of an animal does not fit the player, so they get a whole animal instead: see playAsAnimal. */
 constexpr int32_t modelGroups = peopleGroup::firstAnimals;
 
 bool keepWeapons;
@@ -105,6 +105,63 @@ uint32_t changedAt; /* the last change by this page, or 0 */
 bool isReturning;
 Task dressing;
 
+/* The game draws a new body some frames after it is put on, and what nobody holds may be gone by then: legs, arms or
+ * the head stay away. So the last two bodies stay loaded, the one that is worn and the one that may still show. */
+class HeldBodies {
+  public:
+    void hold(const Outfit &outfit) {
+        if (before_) {
+            before_.release();
+        }
+        before_ = now_;
+        now_ = outfit;
+    }
+
+    [[nodiscard]] const Outfit &now() const { return now_; }
+
+    void forget() { *this = {}; }
+
+  private:
+    Outfit now_;
+    Outfit before_;
+};
+
+HeldBodies held;
+Task secondTime;
+bool hasShown; /* the game said that the player has the new model */
+
+bool hasNewModel(const Player &player) {
+    return worn.model != 0 && player.model() == worn.model;
+}
+
+/* Everything is there now, so this fills in what was missing. Not when the game gave the player somebody else's body
+ * in the meantime. */
+void wearAgain() {
+    const Player player = Player::current();
+    const bool isSameBody = !hasShown || hasNewModel(player);
+    if (held.now() && !loading && isSameBody && player.isAlive() && !isInAnotherBody() && !Clothes::isChanging()) {
+        player.wear(held.now());
+    }
+}
+
+Task report;
+
+/* For the log, to see afterwards which body lost something. */
+void logBody() {
+    static ClothesPiece room[mostClothesOnPerson];
+    if (!areKnown(needs<Clothes::needs>)) {
+        return;
+    }
+    char line[96];
+    TextWriter(line)
+        .append("model: ")
+        .append(Hex{held.now().id})
+        .append(" wears ")
+        .append(Player::current().clothes().pieces(room).size())
+        .append(" pieces");
+    log(line);
+}
+
 /* The game goes on calling the player by their own model in most other bodies. */
 uint64_t visibleModel() {
     const uint64_t model = Player::current().model();
@@ -122,6 +179,10 @@ void noticeCharacter() {
 
 /* Returns false when it cannot start now. */
 bool wear(uint64_t model, uint32_t variant) {
+    if (isPlayingAsAnimal()) {
+        showHelp("You are an animal. Choose \"Back to my character\" first.");
+        return false;
+    }
     if (loading) {
         showHelp("Wait for the last one to load.");
         return false;
@@ -144,6 +205,9 @@ void wearLoaded() {
         return;
     }
     if (loading.isLoaded()) {
+        if (Clothes::isChanging()) {
+            return; /* those clothes are for the body from before, and would end up on the new one */
+        }
         const bool isNewBody = wanted.model != visibleModel();
         if (keepWeapons) {
             weaponKeeper.remember();
@@ -155,16 +219,24 @@ void wearLoaded() {
         allowNewOutfit();
         worn = isReturning ? Look() : wanted;
         changedAt = frameNumber();
+        held.hold(loading);
+        loading = {};
+        hasShown = false;
+        secondTime.cancel();
+        secondTime = Scheduler::later({.frames = 20}, wearAgain);
+        report.cancel();
+        report = Scheduler::later({.frames = 150}, logBody);
         dressing.cancel();
         if (isReturning) {
             chosen::put(characterOf(ownModel), {});
-            dressing = Scheduler::later({.frames = 31}, wearRememberedClothes);
+            dressing = Scheduler::later({.frames = 45}, wearRememberedClothes);
         }
-    } else if (frameNumber() - loadStart < mostLoadFrames) {
         return;
-    } else {
-        showHelp("It did not load. Try again.");
     }
+    if (frameNumber() - loadStart < mostLoadFrames) {
+        return;
+    }
+    showHelp("It did not load. Try again.");
     loading.release();
     loading = {};
 }
@@ -275,6 +347,7 @@ class ModelKeeper {
 ModelKeeper modelKeeper;
 
 void frame() {
+    hasShown = hasShown || hasNewModel(Player::current());
     wearLoaded();
     weaponKeeper.update();
     returnAfterDeath();
@@ -286,6 +359,7 @@ void reset() {
     ownModel = 0;
     worn = {};
     changedAt = 0;
+    held.forget();
     weaponKeeper.forget();
     modelKeeper.reset();
 }
@@ -296,18 +370,35 @@ void chooseRandom() {
 
 /* --- Model Changer --------------------------------------------------------------------------- */
 
+void choose(const CatalogEntry &entry) {
+    if (isAnimalModel(entry.id)) {
+        playAsAnimal(entry.id);
+    } else {
+        wear(entry.id, 0);
+    }
+}
+
+void goBack() {
+    if (isPlayingAsAnimal()) {
+        endPlayingAsAnimal();
+    } else {
+        restore();
+    }
+}
+
 extern Page modelsPage;
 
 void openModels(const Page & /*page*/) {
     static Catalog models;
     models = {
-        .groups = {peopleGroups.begin(), modelGroups},
-        .choose = [](const CatalogEntry &entry) { wear(entry.id, 0); },
+        .groups = {peopleGroups.begin(), areKnown(playAsAnimalNeeds) ? peopleGroups.size() : modelGroups},
+        .choose = choose,
+        .gameNameOf = guideNameOf,
     };
     models.open(modelsPage);
 }
 
-Page modelsPage = {.title = "Model Changer", .opened = openModels};
+Page modelsPage = {.title = "Model Changer", .opened = openModels, .keepsRows = true};
 
 /* --- Favourites ------------------------------------------------------------------------------ */
 
@@ -398,7 +489,7 @@ void openFavourites(const Page & /*page*/) {
     group.entries = {entries, size};
     catalog = {
         .groups = {&group, 1},
-        .choose = [](const CatalogEntry &entry) { wear(entry.id, 0); },
+        .choose = choose,
     };
     catalog.openGroup(favouritesPage, 0);
     if (size == 0) {
@@ -453,14 +544,16 @@ constexpr Item items[] = {
         .about("Complete outfits that the game has for your model"),
     Action("Reset my outfit", [] { wear(visibleModel(), 0); })
         .needs(modelNeeds)
-        .about("Puts on the first outfit of your model"),
+        .about("Puts on the first outfit of your model. Try this when a part of your body is missing"),
     Submenu("Body shape", bodyShapePage),
     Section("Character"),
-    Submenu("Model Changer", modelsPage).needs(modelNeeds).about("Play as other people in the game"),
+    Submenu("Model Changer", modelsPage)
+        .needs(modelNeeds)
+        .about("Play as other people in the game, or as an animal while your own body stays where it is"),
     Submenu("Favourite models", favouritesPage).needs(modelNeeds),
     Action("Add or remove my model as favourite", changeFavourite),
     Action("Random model", chooseRandom).needs(modelNeeds),
-    Action("Back to my character", restore)
+    Action("Back to my character", goBack)
         .needs(modelNeeds)
         .about("Also gives back the clothes you wore before the change"),
     Toggle("Keep my weapons in a new body", keepWeapons)
