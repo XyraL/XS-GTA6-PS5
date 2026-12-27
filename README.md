@@ -35,7 +35,7 @@ and most of the features. The look and the XyraL Menu are new.
 > stats, change things that the game saves.
 
 > [!NOTE]
-> **v0.2 is the first public release.** It has run on my PS5, and a player confirmed it on a second setup. Both are in the table below. There are hundreds of
+> **v0.2 is the first public release.** It has run on my PS5, and [zodyking](https://github.com/zodyking) confirmed it on a second setup. Both are in the table below. There are hundreds of
 > options and not every one has been tried, so please [report](https://github.com/XyraL/XS-GTA6-PS5/issues) what does not work.
 
 ## What it supports
@@ -43,7 +43,7 @@ and most of the features. The look and the XyraL Menu are new.
 | Title ID | Game version | PS5 firmware | Status |
 |---|---|---|---|
 | `PPSA01547` | `01.003.001` | 14.40 | Works, tested by me |
-| `PPSA38500` | `01.002.001` | 14.40 | Works, confirmed by a player |
+| `PPSA38500` | `01.002.001` | 14.40 | Works, tested by [zodyking](https://github.com/zodyking) |
 
 The menu leaves other game versions alone, and other firmware is untested.
 
