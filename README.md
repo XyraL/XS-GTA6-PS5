@@ -43,7 +43,7 @@ and most of the features. The look and the XyraL Menu are new.
 | Title ID | Game version | PS5 firmware | Status |
 |---|---|---|---|
 | `PPSA01547` | `01.003.001` | 14.40 | Works, tested by me |
-| `PPSA38500` | `01.002.001` | 14.40 | Works, tested by [zodyking](https://github.com/zodyking) |
+| `PPSA38500` | `01.002.001` | 14.42  | Works, tested by [zodyking](https://github.com/zodyking) |
 
 The menu leaves other game versions alone, and other firmware is untested.
 
