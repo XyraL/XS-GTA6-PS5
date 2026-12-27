@@ -8,6 +8,7 @@
   <a href="https://github.com/XyraL/XS-GTA6-PS5/releases"><img src="https://img.shields.io/github/v/release/XyraL/XS-GTA6-PS5?include_prereleases&style=flat-square&color=ff5fa8&label=release" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/PS5%20firmware-14.40-55dcff?style=flat-square" alt="PS5 firmware 14.40">
   <img src="https://img.shields.io/badge/GTA%206-PPSA01547%20%7C%2001.003.001-a889ff?style=flat-square" alt="GTA 6 PPSA01547 version 01.003.001">
+  <img src="https://img.shields.io/badge/GTA%206-PPSA38500%20%7C%2001.002.001-a889ff?style=flat-square" alt="GTA 6 PPSA38500 version 01.002.001">
   <img src="https://img.shields.io/badge/mode-story%20only-30d158?style=flat-square" alt="Story mode only">
   <a href="https://discord.gg/XRURAw4TM2"><img src="https://img.shields.io/badge/support-discord-5865F2?style=flat-square" alt="Support on Discord"></a>
 </p>
@@ -34,16 +35,20 @@ and most of the features. The look and the XyraL Menu are new.
 > stats, change things that the game saves.
 
 > [!NOTE]
-> **v0.2 is the first public release.** It has run on one PS5, with the setup in the table below. There are hundreds of
+> **v0.2 is the first public release.** It has run on my PS5, and a player confirmed it on a second setup. Both are in the table below. There are hundreds of
 > options and not every one has been tried, so please [report](https://github.com/XyraL/XS-GTA6-PS5/issues) what does not work.
 
 ## What it supports
 
+| Title ID | Game version | PS5 firmware | Status |
+|---|---|---|---|
+| `PPSA01547` | `01.003.001` | 14.40 | Works, tested by me |
+| `PPSA38500` | `01.002.001` | 14.40 | Works, confirmed by a player |
+
+The menu leaves other game versions alone, and other firmware is untested.
+
 | | Supported | Notes |
 |---|---|---|
-| **PS5 firmware** | 14.40 | The only one this menu has been tested on |
-| **Title ID** | `PPSA01547` | `PPSA38500` is known to the menu, but untested |
-| **Game version** | `01.003.001` | `01.002.001` is known to the menu, but untested. It leaves other versions alone |
 | **Your copy** | One whose code the menu can read | On firmware 14.40 and newer, many copies hide their code. The menu then stops before it changes anything |
 | **Mode** | Story mode | Not online |
 
