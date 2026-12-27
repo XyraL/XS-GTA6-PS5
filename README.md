@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/XyraL/XS-GTA6-PS5/releases"><img src="https://img.shields.io/github/v/release/XyraL/XS-GTA6-PS5?include_prereleases&style=flat-square&color=ff5fa8&label=release" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/PS5%20firmware-14.40-55dcff?style=flat-square" alt="PS5 firmware 14.40">
+  <img src="https://img.shields.io/badge/PS5%20firmware-14.40%20%7C%2014.42-55dcff?style=flat-square" alt="PS5 firmware 14.40 and 14.42">
   <img src="https://img.shields.io/badge/GTA%206-PPSA01547%20%7C%2001.003.001-a889ff?style=flat-square" alt="GTA 6 PPSA01547 version 01.003.001">
   <img src="https://img.shields.io/badge/GTA%206-PPSA38500%20%7C%2001.002.001-a889ff?style=flat-square" alt="GTA 6 PPSA38500 version 01.002.001">
   <img src="https://img.shields.io/badge/mode-story%20only-30d158?style=flat-square" alt="Story mode only">
@@ -43,7 +43,7 @@ and most of the features. The look and the XyraL Menu are new.
 | Title ID | Game version | PS5 firmware | Status |
 |---|---|---|---|
 | `PPSA01547` | `01.003.001` | 14.40 | Works, tested by me |
-| `PPSA38500` | `01.002.001` | 14.42  | Works, tested by [zodyking](https://github.com/zodyking) |
+| `PPSA38500` | `01.002.001` | 14.42 | Works, tested by [zodyking](https://github.com/zodyking) |
 
 The menu leaves other game versions alone, and other firmware is untested.
 
