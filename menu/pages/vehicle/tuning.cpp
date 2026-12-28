@@ -161,6 +161,15 @@ void paintRandomly(const Vehicle &vehicle) {
     fitAll(vehicle, paintLayers, paintColours[randomBelow(paintColours.size())].parts);
 }
 
+void paintChrome(const Vehicle &vehicle, const char *colour) {
+    for (const PaintColour &each : paintColours) {
+        if (sameText(each.name, colour)) {
+            fitAll(vehicle, paintLayers, each.parts);
+        }
+    }
+    fitAll(vehicle, finishLayers, paintFinishes[PaintFinish::chrome].parts);
+}
+
 void customise(const Vehicle &vehicle) {
     const List<const VehiclePart> fitting = vehicle.fittingParts(partRoom);
     for (const PartSlot slot : styleSlots) {

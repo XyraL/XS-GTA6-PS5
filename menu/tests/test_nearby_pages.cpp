@@ -43,7 +43,7 @@ template <typename Fill> void openPage(const char *page, Fill fill) {
               natives::pedStopTasks, menu::natives::pedCombatFlag, menu::natives::pedCombatMovement>);
     fill();
     test::openMenu();
-    CHECK(test::choose("Misc Menu"));
+    CHECK(test::choose("HUD & Camera Menu"));
     CHECK(test::choose("Inspector Menu"));
     CHECK(test::choose(page));
 }

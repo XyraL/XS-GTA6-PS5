@@ -2,6 +2,7 @@
 
 #include "common/performance.hpp"
 #include "misc/photo.hpp"
+#include "originals/originals.hpp"
 #include "settings/settings.hpp"
 
 using namespace ol;
@@ -29,7 +30,12 @@ constexpr Setting performanceSettings[] = {
 };
 
 constexpr Item items[] = {
-    Submenu("One-tap modes", modesPage).icon(icons::bolt).about("Switch on several mods at once"),
+    Submenu("Vexx Originals", originalsPage)
+        .icon(icons::trophy)
+        .about("Speed Bomb, Heat Check, Drift Points, Repo Man, Ride Swap, Midas Touch and Money Rain"),
+    Submenu("One-tap modes", modesPage)
+        .icon(icons::bolt)
+        .about("Switch on several mods at once, or make your own mode"),
     Submenu("Chaos Roulette", roulettePage)
         .icon(icons::cards)
         .about("A countdown, then something random happens: good, bad or just loud"),
@@ -48,14 +54,6 @@ constexpr Item items[] = {
     Action("Fireworks finale", [] { startFireworks(finaleRockets); })
         .needs(needs<natives::explosion>)
         .about("A show in the sky around you; it hurts nobody"),
-    Section("Look"),
-    Submenu("Menu looks", menuLooksPage).icon(icons::screen).about("Another layout, colours and fonts in one press"),
-    Choice("Live theme", liveTheme, liveThemeNames)
-        .icon(icons::brush)
-        .about("Moves the colours of the menu; your own colours come back with Still"),
-    Toggle("XyraL tag", showsTag)
-        .icon(icons::clock)
-        .about("The menu's name on the screen, with the time and your speed"),
     Section("Reset"),
     Action("Everything off", switchAllOff).icon(icons::cross).about("Switches off every mod, also the one-tap modes"),
 };
@@ -64,4 +62,4 @@ constexpr Item items[] = {
 
 const Feature performanceFeature = {.settings = performanceSettings};
 
-const Page xyralPage = {.title = "XyraL Menu", .items = items};
+const Page xyralPage = {.title = "Vexx Menu", .items = items};

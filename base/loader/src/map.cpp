@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <iterator>
 #include <memory>
 #include <utility>
 
@@ -18,6 +19,8 @@
 namespace ol::loader {
 
 namespace {
+
+static_assert(std::size(artwork::headers) <= Host::mostHeaders, "menu/assets/headers has too many pictures");
 
 /* Gives out parts of the region one after the other. */
 class RegionPlan {
@@ -53,7 +56,7 @@ struct Layout {
     size_t title;
     size_t settings;
     size_t shared;
-    size_t header;
+    size_t headers[std::size(artwork::headers)];
     size_t footer;
     size_t size;
 
@@ -69,7 +72,9 @@ struct Layout {
         at.title = plan.reserve(game.title.size() + 1);
         at.settings = plan.reserve(settingsSize);
         at.shared = plan.reserve(sizeof(SharedBlock));
-        at.header = plan.reserve(sizeof artwork::headerData);
+        for (size_t i = 0; i < std::size(at.headers); i++) {
+            at.headers[i] = plan.reserve(artwork::headers[i].size());
+        }
         at.footer = plan.reserve(sizeof artwork::footerData);
         plan.startPage();
         at.size = plan.size();
@@ -112,8 +117,11 @@ void putHost(const Game &game, const std::string &settings, const SharedMemory &
     /* These are addresses in the game, not here. */
     host->imageBase = game.base;
     host->clock = reinterpret_cast<uint64_t (*)()>(clock);
-    host->header = artwork::header;
-    host->header.data = reinterpret_cast<const uint8_t *>(region + at.header);
+    host->headerCount = static_cast<int32_t>(std::size(at.headers));
+    for (size_t i = 0; i < std::size(at.headers); i++) {
+        host->headers[i] = artwork::headers[i];
+        host->headers[i].data = reinterpret_cast<const uint8_t *>(region + at.headers[i]);
+    }
     host->footer = artwork::footer;
     host->footer.data = reinterpret_cast<const uint8_t *>(region + at.footer);
     host->gameVersion = reinterpret_cast<const char *>(region + at.version);
@@ -131,7 +139,9 @@ void putHost(const Game &game, const std::string &settings, const SharedMemory &
     put(memory, at.title, bytesOfText(game.title.c_str()));
     put(memory, at.shared, bytesOf(*shared));
     put(memory, at.settings, {reinterpret_cast<const uint8_t *>(settings.data()), settings.size()});
-    put(memory, at.header, artwork::headerData);
+    for (size_t i = 0; i < std::size(at.headers); i++) {
+        put(memory, at.headers[i], {artwork::headers[i].data, artwork::headers[i].size()});
+    }
     put(memory, at.footer, artwork::footerData);
     put(memory, at.host, bytesOf(*host));
 }

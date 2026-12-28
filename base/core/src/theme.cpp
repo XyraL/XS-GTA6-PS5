@@ -77,6 +77,7 @@ constexpr Setting settings[] = {
     {"open_right", config.openRight, openRightNames, 0},
     {"search_r3", config.search, true},
     {"accent", config.theme.accent, accentNames, 0},
+    {"header_picture", config.theme.picture, headerNames, 0},
     {"menu_style", config.theme.style, menuStyleNames, 0},
     {"row_style", config.theme.rowStyle, rowStyleNames, 0},
     {"menu_scale", config.theme.scale, layout::scale},
@@ -145,6 +146,7 @@ void resetColorsAndFonts() {
     for (uint32_t &color : config.theme.colors) {
         color = noColor;
     }
+    config.theme.picture = 0;
     config.theme.barOpacity = layout::barOpacity.initial;
     config.theme.backgroundOpacity = layout::backgroundOpacity.initial;
     config.theme.titleFont = static_cast<int32_t>(TextFont::Condensed);
@@ -158,6 +160,7 @@ uint32_t colorOf(const Theme &theme, ColoredPart part) {
         return own;
     }
     const Accent &accent = accents[theme.accent];
+    const auto orElse = [](uint32_t color, uint32_t other) { return color == noColor ? other : color; };
     switch (part) {
     case ColoredPart::TitleBarLeft:
     case ColoredPart::SelectionLeft:
@@ -169,11 +172,19 @@ uint32_t colorOf(const Theme &theme, ColoredPart part) {
         return accent.right;
     case ColoredPart::Background:
         return accent.background;
+    case ColoredPart::HeadingText:
+        return orElse(accent.heading, accent.text);
+    case ColoredPart::ValueText:
+        return orElse(accent.value, accent.text);
     case ColoredPart::Icons:
-        return white;
+        return orElse(accent.icon, white);
     default:
         return accent.text;
     }
+}
+
+int32_t headerPicture(const Theme &theme) {
+    return theme.picture > 0 ? theme.picture - 1 : accents[theme.accent].picture;
 }
 
 uint32_t searchButton() {

@@ -1,5 +1,6 @@
 #include "common/fixed_list.hpp"
 #include "settings/settings.hpp"
+#include "style/style.hpp"
 
 using namespace ol;
 
@@ -90,7 +91,8 @@ template <typename Function> void eachRow(const Page &page, int32_t level, Funct
     }
     for (const Item &item : page.items) {
         const bool isPage = item.kind() == ItemKind::Submenu;
-        if (isPage && &item.page() != &settingsPage && level < mostLevels) { /* those are no mods */
+        const bool hasMods = isPage && &item.page() != &settingsPage && &item.page() != &customizeMenuPage;
+        if (hasMods && level < mostLevels) {
             eachRow(item.page(), level + 1, function);
         }
     }

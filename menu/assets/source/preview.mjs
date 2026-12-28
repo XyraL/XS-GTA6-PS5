@@ -1,6 +1,6 @@
 // Draws menu/docs/*.png from what the menu's own code draws. The fonts and icons are stand-ins, as the game has its own.
-// Usage: node menu/assets/source/preview.mjs <frames.json> <out folder>   or   --widths <file>, before preview.cxx runs
-import { writeFileSync, rmSync, mkdtempSync, readFileSync } from 'node:fs';
+// Usage: node menu/assets/source/preview.mjs <frames.json> <out folder> [scene]   or   --widths <file>, before preview.cxx runs
+import { writeFileSync, rmSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -15,7 +15,8 @@ if (process.argv[2] === '--widths') {
   writeFileSync(process.argv[3], run('--dump-dom', pathToFileURL(`${tmp}/w.html`).href).match(/<pre>([^<]*)/)[1]);
 } else {
   const image = name => `data:image/png;base64,${readFileSync(file(`../${name}.png`)).toString('base64')}`;
-  const pictures = { 'img://0/1869375489': image('header'), 'img://0/1869375490': image('footer') };
+  const headers = readdirSync(file('../headers')).filter(f => f.endsWith('.png')).sort();
+  const pictures = { 'img://0/1869375490': image('footer'), ...Object.fromEntries(headers.map((f, i) => [`img://0/${1869375460 + i}`, image(`headers/${f.slice(0, -4)}`)])) };
   const icons = Object.fromEntries([...readFileSync(file('../../../base/include/ol/icons.hpp'), 'utf8').matchAll(/uint32_t (\w+) = 0x([0-9a-f]{8});/g)].map(m => [parseInt(m[2], 16) | 0, m[1]]));
   const glyph = { bolt: '⚡', heart: '♥', weights: '🏋', star: '★', car: '🚘', pin: '📍', gun: '🔫', umbrella: '☂', backpack: '🎒', people: '👥', personSitting: '🧘', bomb: '💣', joystick: '🕹', toolbox: '🧰', starWrench: '✪', cards: '🂡', brush: '🖌', screen: '🖥', clock: '🕒', cross: '✖', carSport: '🏎', laptop: '💻' };
   const button = { 9: '◂▸', 30: '✕', 31: '○', 32: '□', 33: '△', 34: 'L1', 36: 'R1', 25: 'R3' };
@@ -66,12 +67,13 @@ if (process.argv[2] === '--widths') {
     return o.class === 'flash.display.Sprite' && o.x ? `<g transform="translate(${o.x} 0)">${out}</g>` : out;
   };
   // A pretend evening at the beach behind the menu; it is not a picture of the game
-  const scene = `<rect width="3840" height="2160" fill="url(#sky)"/><circle cx="2700" cy="1180" r="330" fill="#ffd9a0" opacity=".9"/><rect y="1330" width="3840" height="830" fill="url(#sea)"/>${Array.from({ length: 46 }, (_, i) => { const h = 90 + (i * 7919 % 420); return `<rect x="${i * 86 - 20}" y="${1335 - h}" width="${60 + i * 31 % 40}" height="${h}" fill="#3a1650"/>`; }).join('')}`;
+  const scene = process.env.BACK ? `<image filter="url(#bk)" x="-500" y="-160" href="${pathToFileURL(process.env.BACK).href}" width="4600" height="2588"/>` : `<rect width="3840" height="2160" fill="url(#sky)"/><circle cx="2700" cy="1180" r="330" fill="#ffd9a0" opacity=".9"/><rect y="1330" width="3840" height="830" fill="url(#sea)"/>${Array.from({ length: 46 }, (_, i) => { const h = 90 + (i * 7919 % 420); return `<rect x="${i * 86 - 20}" y="${1335 - h}" width="${60 + i * 31 % 40}" height="${h}" fill="#3a1650"/>`; }).join('')}`;
   for (const { name, root } of JSON.parse(readFileSync(process.argv[2], 'utf8'))) {
-    defs = `<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#2b1055"/><stop offset=".4" stop-color="#b0317f"/><stop offset=".62" stop-color="#ff8a5c"/></linearGradient><linearGradient id="sea" x2="0" y2="1"><stop stop-color="#c84a86"/><stop offset="1" stop-color="#1d0d40"/></linearGradient><filter id="blur"><feGaussianBlur stdDeviation="40"/></filter><filter id="ts" x="-5%" y="-20%" width="110%" height="150%"><feDropShadow dx="2" dy="2" stdDeviation="3" flood-opacity=".75"/></filter>`;
+    if (process.argv[4] && name !== process.argv[4]) continue;
+    defs = `<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#2b1055"/><stop offset=".4" stop-color="#b0317f"/><stop offset=".62" stop-color="#ff8a5c"/></linearGradient><linearGradient id="sea" x2="0" y2="1"><stop stop-color="#c84a86"/><stop offset="1" stop-color="#1d0d40"/></linearGradient><filter id="bk"><feGaussianBlur stdDeviation="16"/></filter><filter id="blur"><feGaussianBlur stdDeviation="40"/></filter><filter id="ts" x="-5%" y="-20%" width="110%" height="150%"><feDropShadow dx="2" dy="2" stdDeviation="3" flood-opacity=".75"/></filter>`;
     const body = scene + draw(root, new Set(), scene);
     writeFileSync(`${tmp}/p.html`, `<!doctype html><meta charset="utf-8"><body style="margin:0;background:#000"><svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 3840 2160"><defs>${defs}</defs>${body}</svg>`);
-    run('--window-size=1920,1080', `--screenshot=${process.argv[3]}/${name}.png`, pathToFileURL(`${tmp}/p.html`).href);
+    run('--window-size=1920,1080', `--force-device-scale-factor=${process.env.SCALE ?? 1}`, `--screenshot=${process.argv[3]}/${name}.png`, pathToFileURL(`${tmp}/p.html`).href);
   }
 }
 rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });

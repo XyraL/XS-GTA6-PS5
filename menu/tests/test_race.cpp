@@ -30,7 +30,7 @@ void placePlayer();
 
 void open(const char *page) {
     test::openMenu();
-    CHECK(test::choose("XyraL Menu"));
+    CHECK(test::choose("Vexx Menu"));
     CHECK(test::choose(page));
 }
 
@@ -318,7 +318,7 @@ TEST(performanceModeThinsTheStreets) {
     test::put(menu::addresses::trafficScale, &scale);
     test::put(menu::addresses::motionBlurOn, &blur);
     test::openMenu();
-    CHECK(test::choose("XyraL Menu"));
+    CHECK(test::choose("Vexx Menu"));
     CHECK(test::choose("Performance mode"));
     test::frames(2);
     CHECK(Traffic::args[0].f > 0.39F && Traffic::args[0].f < 0.41F);

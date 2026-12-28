@@ -13,7 +13,8 @@ using namespace ol;
 
 namespace {
 
-constexpr const char *lookNames[] = {"Vice Dock", "Neon Night", "Stealth", "Two panels", "One panel", "First version"};
+constexpr const char *lookNames[] = {"Iced Out", "Vice Dock", "Neon Night", "Stealth",
+                                     "Two panels", "One panel", "First version"};
 
 /* From an open menu of any look, back to its first page or section. */
 void use(const char *look) {
@@ -22,9 +23,9 @@ void use(const char *look) {
     test::press(buttons::circle);
 }
 
-void openXyral() {
+void openCustomize() {
     test::openMenu();
-    CHECK(test::choose("XyraL Menu"));
+    CHECK(test::choose("Customize Menu"));
 }
 
 bool isStyle(MenuStyle style, RowStyle rows) {
@@ -43,7 +44,7 @@ TEST(theNewLookComesOnceAndThenStaysAsItIs) {
     CHECK_EQUAL(liveTheme, 0);
     test::openMenu();
     test::press(test::openCombo);
-    CHECK(test::game.saved.find("look_version=1\n") != std::string::npos);
+    CHECK(test::game.saved.find("look_version=2\n") != std::string::npos);
 
     const std::string changed = test::game.saved + "menu_style=0\nmenu_scale=90\n";
     test::start(changed.c_str());
@@ -54,7 +55,7 @@ TEST(theNewLookComesOnceAndThenStaysAsItIs) {
 
 TEST(everyLookCanBeChosen) {
     test::start();
-    openXyral();
+    openCustomize();
     for (const char *look : lookNames) {
         use(look);
         CHECK(test::shows("Menu looks"));
@@ -65,9 +66,9 @@ TEST(everyLookCanBeChosen) {
 TEST(theDockGoesThroughTheSections) {
     test::start("look_version=0\n");
     test::openMenu();
-    CHECK(test::shows(">XyraL<"));
+    CHECK(test::shows(">Vexx<"));
     test::press(buttons::r1);
-    CHECK(test::shows(">Self<"));
+    CHECK(test::shows(">Customize<"));
     test::press(buttons::l1);
     test::press(buttons::l1);
     CHECK(test::shows(">About<"));
@@ -88,7 +89,7 @@ TEST(resetGoesToTheNewLook) {
 TEST(everySectionIsDrawnInEveryLook) {
     for (const char *look : lookNames) {
         test::start();
-        openXyral();
+        openCustomize();
         use(look);
         for (int32_t section = 0; section < 15; section++) {
             for (int32_t row = 0; row < 32; row++) {

@@ -6,11 +6,11 @@ using namespace ol;
 int32_t liveTheme;
 
 /* The first is not "Off", as that would make it a mod, which "Disable all mods" changes. */
-const char *const liveThemeNames[] = {"Still", "Vice sunset", "RGB", "Pulse", "Police", nullptr};
+const char *const liveThemeNames[] = {"Still", "Vice sunset", "RGB", "Pulse", "Police", "Shine", nullptr};
 
 namespace {
 
-enum class Live : int32_t { Still, Wave, Rgb, Pulse, Police };
+enum class Live : int32_t { Still, Wave, Rgb, Pulse, Police, Shine };
 
 /* The bars and controls, each with a left and a right end. They are the first ones of ColoredPart. */
 constexpr int32_t ends = static_cast<int32_t>(ColoredPart::ControlsRight) + 1;
@@ -58,6 +58,7 @@ Bar barNow() {
     constexpr uint32_t dark = 0x0A0A14;
     constexpr uint32_t red = 0xFF1428;
     constexpr uint32_t blue = 0x1446FF;
+    constexpr uint32_t white = 0xFFFFFF;
     constexpr float dimmest = 0.35F;
     const Accent &accent = accents[config.theme.accent];
     switch (static_cast<Live>(liveTheme)) {
@@ -74,6 +75,20 @@ Bar barNow() {
     case Live::Police: {
         const float side = swing(12, 0);
         return {.left = mix(red, dark, side), .right = mix(dark, blue, side)};
+    }
+    case Live::Shine: { /* a glint that runs over the bar, and then a pause */
+        constexpr uint32_t frames = 26;
+        constexpr uint32_t pause = 130;
+        const uint32_t place = frameNumber() % (pause + (3 * frames));
+        const auto glint = [place](uint32_t from) {
+            constexpr float brightest = 0.75F;
+            if (place < from || place >= from + (2 * frames)) {
+                return 0.0F;
+            }
+            const float way = static_cast<float>(place - from) / static_cast<float>(frames);
+            return brightest * (way > 1.0F ? 2.0F - way : way);
+        };
+        return {.left = mix(accent.left, white, glint(0)), .right = mix(accent.right, white, glint(frames))};
     }
     default:
         return {.left = accent.left, .right = accent.right};
@@ -120,6 +135,10 @@ constexpr Setting settings[] = {
 };
 
 } // namespace
+
+uint32_t colorBehindLiveTheme(int32_t part) {
+    return isKept() && part < ends ? kept[part] : config.theme.colors[part];
+}
 
 void stopLiveTheme() {
     liveTheme = 0;

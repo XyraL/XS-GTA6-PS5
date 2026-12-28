@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.4
+
+The menu has a name now: **Vexx**. Settings, outfits and saved cars stay as they are.
+
+- New look *Iced Out*, and ten new themes with a 3D header of their own
+- Customize: themes, header, looks, colours, fonts, layout, live themes, three looks of your own and the name tag on one page. The look you had before the update is on *My looks 3*
+- Vexx Originals: Speed Bomb, Heat Check, Drift Points, Repo Man, Ride Swap, Midas Touch and Money Rain
+- One-tap modes: Ghost, Stunt driver, and My mode for the mods you like
+- Chaos Roulette: New ride, Gold rush and Cash rain
+- Sorted pages: HUD & Camera, Missions & Radio, a tidier Vehicle Menu, and particles under World. The rows on your quick wheel moved with them
+
 ## v0.3
 
 For GTA 6 V2 (`01.002.001`) and V3 (`01.003.001`) on PS5 firmware 14.40 to 14.42, PKG and retail.

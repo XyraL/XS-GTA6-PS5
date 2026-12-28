@@ -59,7 +59,7 @@ TEST(removesOnlyTheMarksOfTheMenu) {
     start();
     FakeMarks::put(1, markStyles::objective, 0, fake::playerPosition);
     FakeMarks::put(2, ours, 0, fake::playerPosition);
-    CHECK(test::choose("Misc Menu"));
+    CHECK(test::choose("HUD & Camera Menu"));
     CHECK(test::choose("Map Menu"));
     CHECK(test::choose("Remove marks left by the menu"));
     CHECK_EQUAL(removals, 1);

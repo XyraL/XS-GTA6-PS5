@@ -112,7 +112,7 @@ struct RadioPage {
 
     static void open() {
         test::openMenu();
-        CHECK(test::choose("Misc Menu"));
+        CHECK(test::choose("Missions & Radio Menu"));
         CHECK(test::choose("Radio Menu"));
     }
 };

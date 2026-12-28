@@ -78,7 +78,7 @@ struct FakePicture {
 void openCleanPicture() {
     FakePicture::use();
     test::openMenu();
-    CHECK(test::choose("Misc Menu"));
+    CHECK(test::choose("HUD & Camera Menu"));
     CHECK(test::choose("Clean Picture"));
 }
 
@@ -225,7 +225,7 @@ TEST(givesTheCameraBack) {
     test::start("field_of_view=150");
     FakeCamera &camera = FakeCamera::use();
     test::openMenu();
-    CHECK(test::choose("Misc Menu"));
+    CHECK(test::choose("HUD & Camera Menu"));
     CHECK(test::choose("View & Camera"));
     CHECK(test::choose("Player Camera"));
     CHECK(!camera.isNormal());
@@ -286,7 +286,7 @@ TEST(revealsTheMapAfterASecondPress) {
     test::start();
     MapReveal::use();
     test::openMenu();
-    CHECK(test::choose("Misc Menu"));
+    CHECK(test::choose("HUD & Camera Menu"));
     CHECK(test::choose("Map Menu"));
     CHECK(test::choose("Reveal the whole map (for good)"));
     test::frames(5);

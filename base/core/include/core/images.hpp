@@ -9,7 +9,6 @@ namespace ol {
 
 namespace urls {
 
-inline constexpr char header[] = "img://0/1869375489";
 inline constexpr char footer[] = "img://0/1869375490";
 inline constexpr char blur[] = "img://0/1869375491"; /* the blurred scene */
 
@@ -25,6 +24,9 @@ class NumberedUrl {
   private:
     char text_[48];
 };
+
+/* One of the pictures for the top of the menu. A number without a picture stands for the first one. */
+NumberedUrl headerUrl(int32_t number);
 
 /* A texture from the game's own icons. */
 NumberedUrl iconUrl(uint32_t icon);

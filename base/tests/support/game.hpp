@@ -9,7 +9,7 @@
  *
  *     test::start();
  *     test::openMenu();
- *     test::choose("Misc Menu");
+ *     test::choose("HUD & Camera Menu");
  *     CHECK(test::shows("Overlay Menu"));
  */
 

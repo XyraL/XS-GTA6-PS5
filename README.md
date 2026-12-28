@@ -1,20 +1,21 @@
-<p align="center"><img src="menu/docs/card.jpg" alt="Grand Theft Auto VI story mode mod menu for PS5 by XyraLScripts" width="100%"></p>
+<p align="center"><img src="menu/docs/card.jpg" alt="Vexx, a GTA 6 mod menu for PS5 by XyraLScripts" width="100%"></p>
 
-<h1 align="center">XS-GTA6-PS5</h1>
+<h1 align="center">Vexx GTA 6 Mod Menu for PS5</h1>
 
-<p align="center">A <strong>GTA 6 story mode</strong> mod menu for jailbroken <strong>PS5</strong> consoles. Load into story mode, send one file from your PC with NetCat GUI, open the menu. For <strong>V2 and V3</strong> on firmware <strong>14.40 to 14.42</strong>, <strong>PKG and retail</strong>.</p>
+<p align="center"><strong>Vexx</strong> by XyraLScripts is a free <strong>GTA 6 mod menu</strong> for jailbroken <strong>PS5</strong> consoles. Load into the game, send one file from your PC, open the menu. For <strong>V2 and V3</strong> on firmware <strong>14.40 to 14.42</strong>, <strong>PKG and retail</strong>.</p>
 
 <p align="center">
-  <a href="https://github.com/XyraL/XS-GTA6-PS5/releases"><img src="https://img.shields.io/github/v/release/XyraL/XS-GTA6-PS5?include_prereleases&style=flat-square&color=ff5fa8&label=release" alt="Latest release"></a>
+  <a href="https://github.com/XyraL/XS-GTA6-PS5/releases"><img src="https://img.shields.io/github/v/release/XyraL/XS-GTA6-PS5?include_prereleases&style=flat-square&color=e8a92a&label=release" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/PS5%20firmware-14.40%20%7C%2014.42-55dcff?style=flat-square" alt="PS5 firmware 14.40 and 14.42">
   <img src="https://img.shields.io/badge/GTA%206-V2%20%7C%20V3-a889ff?style=flat-square" alt="GTA 6 V2 and V3">
   <img src="https://img.shields.io/badge/copy-PKG%20%2B%20retail-ff9a5f?style=flat-square" alt="PKG and retail copies">
-  <img src="https://img.shields.io/badge/mode-story%20only-30d158?style=flat-square" alt="Story mode only">
+  <img src="https://img.shields.io/badge/price-free-30d158?style=flat-square" alt="Free">
   <a href="https://discord.gg/XRURAw4TM2"><img src="https://img.shields.io/badge/support-discord-5865F2?style=flat-square" alt="Support on Discord"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/XyraL/XS-GTA6-PS5/releases">Download</a> &nbsp;·&nbsp;
+  <a href="https://xyralscripts.dev/xs-gta6-ps5">Website</a> &nbsp;·&nbsp;
   <a href="#how-to-inject-it">How to inject it</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="#problems">Problems</a> &nbsp;·&nbsp;
@@ -24,19 +25,20 @@
 ---
 
 It is built on [OpenLeonidaMenu](https://github.com/jamesst20/OpenLeonidaMenu) by James St-Pierre, which does the hard part
-and most of the features. The look and the XyraL Menu are new.
+and many of the features. The looks, the Customize page and the Vexx mods are ours.
 
-![A drawing of the XyraL Menu and the layout settings in the Vice Dock look, and of the Vehicle Menu in the Neon Night look](menu/docs/menu.png)
+![Drawings of the Vexx GTA 6 mod menu on PS5 in the themes Iced Out, Neon Sign, Deep Freeze and Redline](menu/docs/menu.png)
 
 <sub>This is a drawing of the menu, not a screenshot. In the game it uses the game's own fonts and icons.</sub>
 
 > [!WARNING]
-> **Story mode and offline only**, on your own console. Back up your story save first: some options, such as cash and
+> **Offline only**, on your own console. Back up your save first: some options, such as cash and
 > stats, change things that the game saves.
 
 > [!NOTE]
-> **New in v0.3: retail copies.** Support for them is new, so if you have one, please
-> [tell me](https://github.com/XyraL/XS-GTA6-PS5/issues) how it goes. There are hundreds of options and not every one has been tried.
+> **v0.4: XyraL Menu is now Vexx.** Your settings, outfits and saved cars stay. The look you had is under
+> *Customize > My looks > Use look 3*. If something does not work for you, please
+> [tell me](https://github.com/XyraL/XS-GTA6-PS5/issues).
 
 ## What it supports
 
@@ -50,7 +52,6 @@ and most of the features. The look and the XyraL Menu are new.
 
 - On retail copies, *Shoot anywhere* and *Hurt protected people* do nothing. Those two need to change code that a retail copy locks.
 - The menu leaves other game versions alone. Other firmware is untested.
-- Story mode only, not online.
 
 To check your game version, highlight the game on the PS5 home screen, press **Options** and choose **Information**.
 
@@ -65,8 +66,8 @@ To check your game version, highlight the game on the PS5 home screen, press **O
 
 ## How to inject it
 
-1. Back up your story save.
-2. Download `xyral-gta6-v0.3.elf` from [Releases](https://github.com/XyraL/XS-GTA6-PS5/releases).
+1. Back up your save.
+2. Download `vexx-gta6-v0.4.elf` from [Releases](https://github.com/XyraL/XS-GTA6-PS5/releases).
 3. Jailbreak your PS5 and make sure your ELF loader is running. With a retail copy, load kstuff now.
 4. Open GTA 6 and load all the way into **story mode**. If another menu is already loaded, close the game and open it again first.
 5. In NetCat GUI, enter your PS5's IP address and port `9021`, drag the file in, and click **Inject Payload**.
@@ -75,21 +76,44 @@ To check your game version, highlight the game on the PS5 home screen, press **O
 
 Nothing is installed and your game files are not changed. Send it again each time you start the game.
 
-## Only in this menu
+## Vexx Originals
+
+Mods that only this menu has. Your records are kept.
 
 | | What it does |
 |---|---|
-| One-tap modes | *Untouchable*, *Gun show*, *Street racer* and *Superhero* each switch on several mods at once |
-| Chaos Roulette | A countdown on the screen, then something random: a free car, fireworks, flying cars, slow motion, three stars and more |
-| Your own roulette | *Good only*, *Nothing bad*, *Bad only*, or three lists you put together yourself |
+| Speed Bomb | Get your car up to speed and stay above it, or it blows up. Getting out counts as too slow |
+| Heat Check | The stars never go away. How long do you last? If you like, every minute pays |
+| Drift Points | Points while you slide, up to five times as much for a long one. A crash takes it all |
+| Repo Man | Find the marked car, steal it and get it 250 m away. Each one in a row pays more |
+| Ride Swap | Your car turns into another one every few seconds, at full speed |
+| Midas Touch | Every car you get into turns to gold, silver, bronze, hot pink, purple, blue or black. Cars near you too, if you like |
+| Money Rain | Bags of cash appear around you |
+
+## Also only in Vexx
+
+| | What it does |
+|---|---|
+| One-tap modes | *Untouchable*, *Gun show*, *Street racer*, *Superhero*, *Ghost* and *Stunt driver*, and *My mode*: keep the mods that are on now, and switch them all on again later |
+| Chaos Roulette | A countdown on the screen, then something random: a free car, fireworks, flying cars, a new ride, cash rain, three stars and more. With ready-made lists and three of your own |
 | Race & Stunt Maker | Drive around and drop gates, place ramps, containers and hay bales, then race in laps or one way against your best time. Five tracks are kept |
 | Photo Mode | The world stands still while you fly around with a camera: zoom, tilt, filters, cinema bars, and your character hidden if you like |
 | Performance mode | Fewer cars and people, no blur or glow, and the frame rate on the screen |
 | Surprise me, Fast car, Fireworks finale | One press, and it happens |
-| Menu looks | Layout, colours and fonts in one press: *Vice Dock* (the new one), *Neon Night*, *Stealth*, *Two panels*, *One panel* and *First version* |
-| Live themes | Menu colours that move: *Vice sunset*, *RGB*, *Pulse* and *Police* |
-| Eight new themes | *XyraL*, *XyraL Blue*, *Neon Night*, *Toxic*, *Blood Moon*, *Gold Rush*, *Ice* and *Vaporwave* |
-| XyraL tag | The name of the menu in a corner, with the time and your speed |
+
+## Make it yours
+
+Everything about how the menu looks is on one page, **Customize**:
+
+| | What it does |
+|---|---|
+| 30 themes | The first ten have a 3D header of their own: *Iced Out*, *Chrome Sunset*, *Neon Sign*, *Candy*, *Deep Freeze*, *Blackout*, *Redline*, *Ultraviolet*, *Platinum* and *Rose Gold* |
+| Header | The one of the theme, or always the same |
+| Menu looks | Layout, colours and fonts in one press, from *Iced Out* to the *First version* |
+| Live themes | Menu colours that move: *Vice sunset*, *RGB*, *Pulse*, *Police* and *Shine* |
+| Colours, fonts and layout | A colour for each part, the fonts, the size, the place and what is shown |
+| My looks | Keep up to three looks you made |
+| Name tag | Your own text in a corner, with the time and your speed |
 
 ## Everything else
 
@@ -99,14 +123,15 @@ Nothing is installed and your game files are not changed. Send it again each tim
 | Stats | Cash, bank, relationship, and the profile and fitness of Jason and Lucia |
 | Wanted Level | Set, clear or freeze the wanted level, and what the police do |
 | Vehicle | Spawn vehicles, also with the game's ready-made looks; customize them like in a garage, with the parts that fit, and save them; paint, your own license plate, handling, driving, protection, towing |
-| Teleport | The waypoint, many places, hidden maps, and your own saved locations |
 | Weapon | Give weapons, ammo, aimbot, special bullets and fun guns |
-| World | Weather, time, gravity, traffic, chaos and zombies |
-| Object Spooner | Place objects, people and animals |
+| Teleport | The waypoint, many places, hidden maps, and your own saved locations |
+| World | Weather, time, gravity, traffic, chaos and zombies, smoke and other effects |
 | Bodyguard | Guards with formations and weapons, attackers and pets |
-| Animations, Particles | Play animations and effects |
-| Misc | HUD, camera and screen effects |
-| Settings | Themes, own colours and fonts, size and position of the menu, what it shows, hotkeys, the quick wheel, all active mods in one list, and the buttons that open it |
+| Object Spooner | Place objects, people and animals |
+| Animations | Play animations |
+| HUD & Camera | The map, the frame rate on the screen, ESP, camera and screen effects |
+| Missions & Radio | Missions, help with button scenes, the radio and your own music |
+| Settings | Hotkeys, the quick wheel, all active mods in one list, everything off at once, and the buttons that open the menu |
 
 Long lists such as vehicles and weapons show a picture of what you are about to choose.
 
@@ -135,7 +160,7 @@ The game keeps the sticks and all other buttons, so you can walk and drive while
 | "Story mode did not start. Send the menu again." | Load into story mode, then send the file again |
 | "This copy of the game needs kstuff." | You have a retail copy. Load kstuff, then send the menu again. |
 | "The menu could not be loaded. See loader.log." | Your game version or copy is probably not supported. The log says why. |
-| You liked the old look more | *XyraL Menu > Menu looks > First version* |
+| You liked the old look more | *Customize > My looks > Use look 3*, or *Customize > Menu looks > First version* |
 | Anything else | [Open an issue](https://github.com/XyraL/XS-GTA6-PS5/issues) with your firmware, game version and `/data/xyralscripts/loader.log` |
 
 ## Build
@@ -176,9 +201,9 @@ unless changed in the settings. The log and settings are in `/data/xyralscripts/
 - **James St-Pierre (jamesst20)**: OpenLeonidaMenu, which this menu is built on, and the way it loads into retail copies
 - **ziernaht, ReSo72 and toshixxxx**: their work on OpenLeonidaMenu v0.5, which v0.3 includes
 - **[zodyking](https://github.com/zodyking)**: testing
-- **XyraLScripts**: the look, the themes and the XyraL Menu
+- **XyraLScripts**: the looks, the themes and the Vexx mods
 
-MIT, see [LICENSE](LICENSE). The logo uses the font Yellowtail (Apache 2.0).
+MIT, see [LICENSE](LICENSE).
 
 Unofficial fan project, not affiliated with Rockstar Games, Take-Two or Sony. Grand Theft Auto artwork and logos belong to
 Rockstar Games and are not covered by the license. Use it at your own risk.

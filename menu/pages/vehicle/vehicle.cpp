@@ -44,22 +44,35 @@ void setDirt() {
 constexpr IntRange dirtRange = {.min = 0, .max = 100, .step = 10, .initial = 0};
 
 constexpr Item items[] = {
+    Section("Get a vehicle"),
     Submenu("Spawn Vehicle", spawnPage).icon(icons::carSport),
     Submenu("Game Ready Vehicles", looksPage)
         .icon(icons::carSport)
         .about("Vehicles with the colours and parts that the game gives them"),
     Submenu("Spawn Options Menu", spawnOptionsPage).icon(icons::toolbox),
     Submenu("Garage Menu", garagePage).icon(icons::carSide),
+    Section("Looks"),
     Submenu("Customize", customizePage).icon(icons::wrench),
     Submenu("Paint", paintPage).icon(icons::toolbox),
     Submenu("Stance & Wheels", stancePage),
+    Choice("Plate text", plate::choice, plate::texts)
+        .onConfirm(plate::useChoice)
+        .needs(needs<plateNeeds>)
+        .about("Cross puts it on the plates of your vehicle"),
+    Action("Write my own plate", plate::typeOwn)
+        .needs(needs<plateNeeds, typingNeeds>)
+        .about("Up to 8 letters and digits, for the vehicle you used last"),
+    Action("Random plate", plate::useRandom).needs(needs<menu::natives::vehicleRandomPlate>),
+    Section("Driving"),
+    Submenu("Driving", drivingPage),
     Submenu("Handling", handlingPage),
     Submenu("Vehicle Controls", controlsPage),
-    Submenu("Driving", drivingPage),
+    Toggle("Max performance", maxPerformance)
+        .needs(needs<Vehicle::partNeeds>)
+        .about("The best brakes, gearbox and turbo while you drive; then it gets its own back"),
+    Submenu("Engine sound", engineSoundPage).about("Your vehicle sounds like another one"),
+    Section("Repair & protect"),
     Submenu("Protection", protectionPage).icon(icons::truck),
-    Submenu("Extras", extrasPage),
-    Submenu("Towing", towingPage),
-    Section("Quick fixes"),
     Action("Repair vehicle", repair).needs(needs<Vehicle::repairNeeds>),
     Action("Fix engine", [] { vehicleToFix().repairEngine(); })
         .needs(needs<Vehicle::engineNeeds>)
@@ -80,29 +93,16 @@ constexpr Item items[] = {
     Action("Forget my personal vehicle", personal::forget)
         .needs(needs<personalNeeds>)
         .about("Removes the mark; the vehicle stays where it is"),
-    Section("License plate"),
-    Choice("Plate text", plate::choice, plate::texts)
-        .onConfirm(plate::useChoice)
-        .needs(needs<plateNeeds>)
-        .about("Cross puts it on the plates of your vehicle"),
-    Action("Write my own plate", plate::typeOwn)
-        .needs(needs<plateNeeds, typingNeeds>)
-        .about("Up to 8 letters and digits, for the vehicle you used last"),
-    Action("Random plate", plate::useRandom).needs(needs<menu::natives::vehicleRandomPlate>),
-    Section("Tuning & look"),
-    Toggle("Max performance", maxPerformance)
-        .needs(needs<Vehicle::partNeeds>)
-        .about("The best brakes, gearbox and turbo while you drive; then it gets its own back"),
-    Submenu("Engine sound", engineSoundPage).about("Your vehicle sounds like another one"),
+    Section("More"),
+    Submenu("Extras", extrasPage),
+    Submenu("Towing", towingPage),
     Action("Max out nearby cars (chrome)", maxOutNearby)
         .needs(needs<Vehicle::partNeeds, nearbyNeeds>)
         .about("The best parts and chrome for all other vehicles within 40 m"),
-    Section("Something else to fly"),
     Toggle("Fly a UFO", ufoOn)
         .onChange(switchUfo)
         .needs(needs<ufoNeeds>)
         .about("A helicopter that looks like a UFO; Off takes it away unless you are in it"),
-    Section("Something else to drive"),
     Choice("Disguise my vehicle", disguise::choice, disguise::names)
         .needs(needs<disguise::needs>)
         .about("It looks like this object, but drives as always"),

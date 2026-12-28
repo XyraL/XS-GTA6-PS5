@@ -11,6 +11,9 @@ extern bool maxPerformance;
 
 void paintRandomly(const ol::Vehicle &vehicle);
 
+/* A colour by its name in paints.cpp, with the finish of polished metal. */
+void paintChrome(const ol::Vehicle &vehicle, const char *colour);
+
 /* One colour of the rainbow after the other, for steps that count up. */
 void paintRainbow(const ol::Vehicle &vehicle, uint32_t step);
 

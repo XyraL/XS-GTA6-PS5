@@ -47,8 +47,10 @@ bool isUsable(const Picture &picture) {
 
 /* One of our own that the loader brought, or an empty one. */
 Picture pictureAt(const char *url) {
-    if (sameText(url, urls::header)) {
-        return host()->header;
+    for (int32_t i = 0; i < host()->headerCount; i++) {
+        if (sameText(url, headerUrl(i).text())) {
+            return host()->headers[i];
+        }
     }
     return sameText(url, urls::footer) ? host()->footer : Picture{};
 }
@@ -103,8 +105,9 @@ NumberedUrl::NumberedUrl(const char *start, int32_t number) {
     TextWriter(text_).append(start, number);
 }
 
-NumberedUrl accentUrl(int32_t accent) {
-    return {"img://0/186937550", accent};
+NumberedUrl headerUrl(int32_t number) {
+    constexpr int32_t first = 60; /* the last two digits */
+    return {"img://0/18693754", first + (number < host()->headerCount ? number : 0)};
 }
 
 /* The dictionary of the game's map icons, and in it a texture as a signed 32-bit number. */

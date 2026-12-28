@@ -16,7 +16,7 @@ namespace {
 
 void openLayout() {
     test::openMenu();
-    CHECK(test::choose("Settings Menu"));
+    CHECK(test::choose("Customize Menu"));
     CHECK(test::choose("Layout"));
 }
 
@@ -44,9 +44,13 @@ TEST(resetLayoutRestoresIt) {
 }
 
 TEST(colorsOfAPartCanBeChanged) {
-    test::start("accent=4\n");
+    test::start();
+    config.theme.accent = 0;
+    while (!sameText(accentNames[config.theme.accent], "Crimson")) {
+        config.theme.accent++;
+    }
     test::openMenu();
-    CHECK(test::choose("Settings Menu"));
+    CHECK(test::choose("Customize Menu"));
     CHECK(test::choose("Colours & Fonts"));
     CHECK(test::choose("Own colours"));
     CHECK(test::shows(">of the theme<"));
@@ -113,7 +117,9 @@ TEST(disablingAllModsCanBeUndone) {
     CHECK(test::choose("Undo: disable all mods"));
     CHECK_EQUAL(test::game.help, "There is nothing to undo.");
     test::press(test::openCombo);
-    test::openMenu();
+    test::openMenu(); /* so that there is something to save */
+    test::press(buttons::circle);
+    CHECK(test::choose("Customize Menu"));
     CHECK(test::select("Theme"));
     test::press(buttons::padRight);
     test::press(test::openCombo);

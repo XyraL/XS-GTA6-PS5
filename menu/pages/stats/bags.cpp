@@ -17,10 +17,13 @@ struct Bag {
 
 FixedList<Bag, 8> dropped;
 int32_t nextCash; /* in the bag that still loads */
+bool isQuiet;     /* nobody asked for that one */
 
 void appeared(const Entity &prop) {
     if (!prop) {
-        showHelp("The bag did not load. Try again.");
+        if (!isQuiet) {
+            showHelp("The bag did not load. Try again.");
+        }
         return;
     }
     natives::entityKeep.call(prop, true, 0);
@@ -55,6 +58,30 @@ void drop(int32_t cash) {
         return;
     }
     nextCash = cash;
+    isQuiet = false;
+}
+
+bool dropAround(int32_t cash) {
+    constexpr float nearest = 4.0F; /* metres */
+    constexpr float farthest = 14.0F;
+    constexpr Vec3 above = {.z = 0.3F};
+    for (int32_t i = dropped.size() - 1; i >= 0; i--) {
+        if (!dropped[i].prop) {
+            dropped.remove(i); /* the game took it away */
+        }
+    }
+    const Player player = Player::current();
+    if (dropped.isFull() || player.vehicle()) {
+        return false; /* nobody picks up a bag from a car */
+    }
+    const Vec3 way = randomAround({}, nearest, farthest).horizontal();
+    const Vec3 place = alongGround(player.position(), way) + above;
+    if (!requestProp({.model = duffelBag, .position = place, .forward = player.forward().horizontal()}, appeared)) {
+        return false;
+    }
+    nextCash = cash;
+    isQuiet = true;
+    return true;
 }
 
 int32_t pickUp() {

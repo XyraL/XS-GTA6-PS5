@@ -374,20 +374,23 @@ struct PanelArt {
     gfx::Shape bars; /* behind the title and the selected row */
     gfx::Image header;
     gfx::Image footer;
+    bool wasLoaded = false; /* a new header takes some frames, and the menu stays */
 
     bool create(const gfx::Object &menu) {
         if (!layer.create(menu) || !bars.create(layer) || !header.create(layer) || !footer.create(layer)) {
             return false;
         }
-        header.show(urls::header);
         footer.show(urls::footer);
         return true;
     }
 
+    void showHeader(int32_t picture) { header.show(headerUrl(picture).text(), static_cast<uint32_t>(picture)); }
+
     bool load() {
         header.poll();
         footer.poll();
-        return header.isLoaded() && footer.isLoaded();
+        wasLoaded = wasLoaded || (header.isLoaded() && footer.isLoaded());
+        return wasLoaded;
     }
 };
 
@@ -443,7 +446,7 @@ class MenuObjects {
     void forget() { __builtin_memset(static_cast<void *>(this), 0, sizeof *this); }
 
     /* Loads what is not there yet. Returns whether the menu can be shown. */
-    bool loadImages();
+    bool loadImages(const Theme &theme);
 
     void updateOverlay(const Overlay &overlay);
     void updateMenu(const View &view);
@@ -604,7 +607,9 @@ bool MenuObjects::buildCard() {
            cardTexts_[1].create(menu_, textShadow_);
 }
 
-bool MenuObjects::loadImages() {
+bool MenuObjects::loadImages(const Theme &theme) {
+    art_.showHeader(headerPicture(theme));
+    categoriesArt_.showHeader(headerPicture(theme));
     const bool hasArt = art_.load();
     const bool hasCategoriesArt = categoriesArt_.load();
     blur_.poll();
@@ -1090,7 +1095,7 @@ void renderMenu(const void *holder) {
     renderFeatures();
     /* The game clears its GFx display list every frame, so everything is set again on every render,
      * not only when it changes. Otherwise it flashes for a single frame and disappears. */
-    const bool loaded = objects.loadImages();
+    const bool loaded = objects.loadImages(view.theme);
     if (loaded) {
         lastRender.store(frameNumber());
         if (!complete.exchange(true)) {

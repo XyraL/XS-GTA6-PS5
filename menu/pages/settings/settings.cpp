@@ -1,15 +1,10 @@
 #include "settings/settings.hpp"
-#include "xyral/xyral.hpp"
 
 using namespace ol;
 
 namespace {
 
 constexpr Item items[] = {
-    Submenu("Menu looks", menuLooksPage).icon(icons::screen).about("Another layout, colours and fonts in one press"),
-    Choice("Theme", config.theme.accent, accentNames).icon(icons::brush),
-    Submenu("Colours & Fonts", colorsPage).icon(icons::brush),
-    Submenu("Layout", layoutPage).icon(icons::laptop),
     Submenu("Hotkeys", hotkeysPage).about("Hold R3 and press another button, without opening the menu"),
     Submenu("Quick wheel", quickWheelPage)
         .about("Up to eight rows of the menu at hand while you play; Triangle on a row puts it there"),

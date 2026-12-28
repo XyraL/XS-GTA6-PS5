@@ -123,9 +123,11 @@ image: $(BUILD)/core.img
 $(GENERATED)/core_image.hpp: $(BUILD)/core.img $(BUILD)/core.sym base/tools/embed_core.py
 	$(Q)$(PY) base/tools/embed_core.py --image $(BUILD)/core.img --symbols $(BUILD)/core.sym --out $@
 
-$(GENERATED)/ui_images.hpp: menu/assets/header.png menu/assets/footer.png base/tools/embed_images.py
+HEADERS := $(sort $(wildcard menu/assets/headers/*.png))
+
+$(GENERATED)/ui_images.hpp: $(HEADERS) menu/assets/footer.png base/tools/embed_images.py
 	$(call say,GEN   images)
-	$(Q)$(PY) base/tools/embed_images.py --header menu/assets/header.png \
+	$(Q)$(PY) base/tools/embed_images.py --headers $(HEADERS) \
 	    --footer menu/assets/footer.png --out $@
 
 PAYLOAD_PARTS := $(GENERATED_HDR) $(GENERATED)/core_image.hpp $(GENERATED)/ui_images.hpp

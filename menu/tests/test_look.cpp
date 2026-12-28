@@ -108,7 +108,7 @@ TEST(changesTheColours) {
     CHECK_EQUAL(FakeChange::valueOf(colours + 0x13), -1.0F); /* left to its own slider */
 
     test::openMenu();
-    CHECK(test::choose("Misc Menu"));
+    CHECK(test::choose("HUD & Camera Menu"));
     CHECK(test::choose("Effects Menu"));
     CHECK(test::choose("Colours"));
     CHECK(test::select("Look"));
@@ -155,7 +155,7 @@ TEST(drawsTheWorldAsLines) {
     CHECK_EQUAL(selected, 0);
 
     test::openMenu();
-    CHECK(test::choose("Misc Menu"));
+    CHECK(test::choose("HUD & Camera Menu"));
     CHECK(test::choose("Screen Effects"));
     CHECK(test::choose("Wireframe"));
     test::frame();
@@ -213,7 +213,7 @@ TEST(slowsTheGameDownWhileTheMenuIsOpen) {
     test::start();
     TimeScale::use();
     test::openMenu();
-    CHECK(test::choose("Misc Menu"));
+    CHECK(test::choose("HUD & Camera Menu"));
     CHECK(test::select("Slow motion while menu is open"));
     test::frames(2);
     CHECK_EQUAL(TimeScale::count, 0);
@@ -238,7 +238,7 @@ TEST(leavesOutTheCameraOfCrashes) {
     CHECK_EQUAL(FakeCameras::flagsOf(2), 0x10);
 
     test::openMenu();
-    CHECK(test::choose("Misc Menu"));
+    CHECK(test::choose("HUD & Camera Menu"));
     CHECK(test::choose("View & Camera"));
     CHECK(test::choose("Player Camera"));
     CHECK(test::choose("No slow-motion camera in crashes"));
@@ -259,7 +259,7 @@ bool listsMissions(int32_t effects) {
     const std::string label = "Missions & games (" + std::to_string(effects) + ")";
     test::putRest(needs<effectNeeds>);
     test::openMenu();
-    CHECK(test::choose("Misc Menu"));
+    CHECK(test::choose("HUD & Camera Menu"));
     CHECK(test::choose("Screen Effects"));
     CHECK(test::choose("All screen effects"));
     return test::choose(label.c_str());
@@ -324,7 +324,7 @@ TEST(wearsGogglesForNightVision) {
     Town town;
     town.wardrobe.wear({Tee, Shades, Chinos, Sneakers});
     test::openMenu();
-    CHECK(test::choose("Misc Menu"));
+    CHECK(test::choose("HUD & Camera Menu"));
     CHECK(test::choose("Screen Effects"));
     CHECK(test::choose("Night vision goggles"));
     test::frames(enoughToDress);

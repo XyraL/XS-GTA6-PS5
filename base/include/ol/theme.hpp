@@ -58,6 +58,7 @@ struct Theme {
     int32_t offsetX;
     int32_t offsetY;
     int32_t accent;                    /* index into accents */
+    int32_t picture;                   /* index into headerNames: at first the one of the accent */
     uint32_t colors[coloredPartCount]; /* by ColoredPart, or noColor for the one of the accent */
     int32_t barOpacity;                /* percent, like the other */
     int32_t backgroundOpacity;
@@ -120,16 +121,26 @@ void resetColorsAndFonts();
 uint32_t colorOf(const Theme &theme, ColoredPart part);
 
 /* The colors of a theme (0xRRGGBB): of the bars and controls at their left and right edges, of the background, and of
- * all texts. */
+ * all texts. Headings and values are like the other texts, and icons are white, unless they have a color here. */
 struct Accent {
     uint32_t left = 0;
     uint32_t right = 0;
     uint32_t background = 0x0A0A0A;
     uint32_t text = 0xFFFFFF;
+    uint32_t heading = noColor;
+    uint32_t value = noColor;
+    uint32_t icon = noColor;
+    int32_t picture = 0; /* at the top of the menu: a place in menu/assets/headers */
 };
 
 /* Provided by menu/theme.cpp: the color themes to choose from, in the same order. The names end with nullptr. */
 extern const Accent accents[];
 extern const char *const accentNames[];
+
+/* Also there: "the one of the theme", and then a name for each picture in menu/assets/headers. */
+extern const char *const headerNames[];
+
+/* The place of the picture at the top of the menu now. */
+int32_t headerPicture(const Theme &theme);
 
 } // namespace ol

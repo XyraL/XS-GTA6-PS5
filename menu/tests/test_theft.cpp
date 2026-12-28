@@ -128,6 +128,7 @@ TEST(leavesAStolenCarOpen) {
     CHECK(test::choose("Steal locked cars"));
     test::frames(20);
     CHECK_EQUAL(Lock::args[2].u, 1);
+    setData<uint32_t>(lockField, 1); /* as the game has it then */
 
     test::put(
         natives::pedVehicle, +[](NativeContext *context) {

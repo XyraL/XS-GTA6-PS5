@@ -1,6 +1,7 @@
 #include "world/world.hpp"
 
 #include "common/picture_change.hpp"
+#include "particles/particles.hpp"
 #include "world/density.hpp"
 
 using namespace ol;
@@ -134,6 +135,9 @@ constexpr Item items[] = {
     Submenu("Doors & safes", locksPage),
     Section("Special events"),
     Submenu("Chaos & Zombies", chaosPage),
+    Submenu("Particles Menu", particlesPage)
+        .icon(icons::bomb)
+        .about("Smoke, fire, sparks and more, where you want them"),
 };
 
 } // namespace

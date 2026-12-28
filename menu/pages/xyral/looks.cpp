@@ -1,5 +1,7 @@
 #include "xyral/xyral.hpp"
 
+#include "style/style.hpp"
+
 using namespace ol;
 
 namespace {
@@ -24,8 +26,24 @@ struct Look {
 
 constexpr Look looks[] = {
     {
+        .name = "Iced Out",
+        .about = "The look of Vexx: gold and diamonds, icons at the side, L1 and R1 go through them",
+        .style = MenuStyle::Dock,
+        .rowStyle = RowStyle::Cards,
+        .accent = "Iced Out",
+        .scale = 115,
+        .rows = 13,
+        .row = 56,
+        .radius = 24,
+        .titleFont = TextFont::Bold,
+        .barOpacity = 95,
+        .backgroundOpacity = 74,
+        .showsHeader = true,
+        .moves = true,
+    },
+    {
         .name = "Vice Dock",
-        .about = "The look of XyraLScripts: icons at the side, L1 and R1 go through them",
+        .about = "Pink and violet, the look before the menu was called Vexx",
         .style = MenuStyle::Dock,
         .rowStyle = RowStyle::Cards,
         .accent = "XyraL",
@@ -44,7 +62,7 @@ constexpr Look looks[] = {
         .about = "Pink and blue light, with titles in handwriting",
         .style = MenuStyle::Dock,
         .rowStyle = RowStyle::Cards,
-        .accent = "Neon Night",
+        .accent = "Neon Sign",
         .scale = 115,
         .rows = 13,
         .row = 58,
@@ -76,7 +94,7 @@ constexpr Look looks[] = {
         .about = "The names of all menus at the left, and their rows beside them",
         .style = MenuStyle::Categories,
         .rowStyle = RowStyle::Cards,
-        .accent = "Vaporwave",
+        .accent = "Ultraviolet",
         .scale = 110,
         .rows = mostRows,
         .row = 56,
@@ -92,7 +110,7 @@ constexpr Look looks[] = {
         .about = "Cards in one panel, which starts with the main menu",
         .style = MenuStyle::Classic,
         .rowStyle = RowStyle::Cards,
-        .accent = "XyraL",
+        .accent = "Chrome Sunset",
         .scale = 115,
         .rows = 15,
         .row = 56,
@@ -122,7 +140,7 @@ constexpr Look looks[] = {
 };
 
 /* Goes up when the menu gets a new look, which then replaces the one in an older settings file once. */
-constexpr int32_t newest = 1;
+constexpr int32_t newest = 2;
 constexpr IntRange versions = {.min = 0, .max = newest, .step = 1, .initial = 0};
 int32_t seenVersion;
 
@@ -172,11 +190,30 @@ template <int32_t index> constexpr Item rowOf() {
     return Action(looks[index].name, [] { use(looks[index]); }).icon(icons::brush).about(looks[index].about);
 }
 
-constexpr Item items[] = {rowOf<0>(), rowOf<1>(), rowOf<2>(), rowOf<3>(), rowOf<4>(), rowOf<5>()};
+constexpr Item items[] = {rowOf<0>(), rowOf<1>(), rowOf<2>(), rowOf<3>(),
+                          rowOf<4>(), rowOf<5>(), rowOf<6>()};
 static_assert(count(items) == count(looks), "one row for each look");
+
+/* The themes before the menu was called Vexx, in their order. Two of them have a new one in their place. */
+constexpr const char *formerAccents[] = {
+    "XyraL",      "XyraL Blue", "Coral Bay",  "Ocean",    "Crimson",     "Lime",     "Amber", "Violet",
+    "Flamingo",   "Lagoon",     "Graphite",   "Midnight", "Mint",        "Copper",   "Rose",  "Sand",
+    "Neon Night", "Toxic",      "Blood Moon", "Iced Out", "Deep Freeze", "Vaporwave",
+};
+
+/* What the player had goes to My looks, so that nobody loses it. */
+void keepFormerLook() {
+    constexpr int32_t beforeVexx = 1;
+    if (seenVersion == beforeVexx) {
+        const int32_t accent = clamp(config.theme.accent, 0, count(formerAccents) - 1);
+        config.theme.accent = accentNamed(formerAccents[accent]);
+        keepLook(myLooks - 1);
+    }
+}
 
 void init() {
     if (seenVersion < newest) {
+        keepFormerLook();
         use(looks[0]);
         seenVersion = newest;
     }

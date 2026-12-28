@@ -1,6 +1,8 @@
 #include "common/real_time.hpp"
 #include "common/slow_motion.hpp"
 #include "misc/photo.hpp"
+#include "originals/originals.hpp"
+#include "stats/bags.hpp"
 #include "vehicle/vehicle.hpp"
 #include "world/world.hpp"
 #include "xyral/xyral.hpp"
@@ -90,6 +92,9 @@ constexpr Event events[] = {
     {"FULL STOP", bad, [] { Player::current().vehicle().setVelocity({}); }, needs<natives::entitySetVelocity>, true},
     {"BOOM TOWN", bad, [] { aroundPlayer(ExplosionKind::Grenade, 1.0F); }, needs<natives::explosion>},
     {"FIVE STARS", bad, [] { Player::current().setWantedLevel(5); }, needs<Player::wantedNeeds>},
+    {"NEW RIDE", odd, rideSwap::swapNow, needs<rideNeeds>, true},
+    {"GOLD RUSH", good, midas::touchNearby, needs<nearbyNeeds, Vehicle::partNeeds>},
+    {"CASH RAIN", good, [] { moneyRain::start(8); }, needs<Player::moneyNeeds, bagNeeds>},
 };
 
 /* --- Which of them can happen ---------------------------------------------------------------- */

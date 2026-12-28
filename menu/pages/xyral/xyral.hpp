@@ -12,18 +12,27 @@ extern int32_t liveTheme;
 extern const char *const liveThemeNames[];
 void stopLiveTheme(); /* the colors stay as they are */
 
+/* What the player chose for a part, by ColoredPart, while the live theme moves it. */
+uint32_t colorBehindLiveTheme(int32_t part);
+
 /* Menu looks: layout, colors and fonts in one press. The first one is how the menu starts. */
 extern const ol::Page menuLooksPage;
 extern const ol::Feature looksFeature;
 void resetLookLayout();
 void resetLookColors();
 
-/* The name of the menu in a corner of the screen, with the time and the speed. */
+/* The name of the menu or a text of the player in a corner of the screen, with the time and the speed. */
 extern const ol::Feature tagFeature;
 extern bool showsTag;
+extern bool tagHasTime;
+extern bool tagHasSpeed;
+extern int32_t tagCorner;
+extern const char *const tagCornerNames[];
+void typeTagText();
 
 /* One-tap modes: each switches on several mods. */
 extern const ol::Page modesPage;
+extern const ol::Feature modesFeature;
 
 /* Chaos Roulette: something random happens again and again, after a countdown. */
 extern const ol::Page roulettePage;

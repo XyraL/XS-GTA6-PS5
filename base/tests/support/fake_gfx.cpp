@@ -302,8 +302,10 @@ void installFakeGfx(Host &host) {
     test::put(addresses::gfxInvokeMember, invokeMember);
     test::put(addresses::gfxRelease, release);
     putLayout();
-    host.header = {.data = data, .width = 2, .height = 2};
-    host.footer = host.header;
+    host.headerCount = 2;
+    host.headers[0] = {.data = data, .width = 2, .height = 2};
+    host.headers[1] = host.headers[0];
+    host.footer = host.headers[0];
 }
 
 } // namespace ol

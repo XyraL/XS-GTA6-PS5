@@ -28,7 +28,7 @@ void start() {
 
 void openGroup(const char *name) {
     test::openMenu();
-    CHECK(test::choose("Misc Menu"));
+    CHECK(test::choose("Missions & Radio Menu"));
     CHECK(test::choose("Missions"));
     CHECK(test::choose(name));
 }
@@ -274,7 +274,7 @@ TEST(undoneMissionCanBePutBackAfterARestart) {
     test::putRest(needs<Player::teleportNeeds>);
     useReplayNatives(missions);
     test::openMenu();
-    CHECK(test::choose("Misc Menu"));
+    CHECK(test::choose("Missions & Radio Menu"));
     CHECK(test::choose("Missions"));
     CHECK(test::choose("Put it back as it was"));
     CHECK_EQUAL(missions.flags(mission), FakeMissions::open);

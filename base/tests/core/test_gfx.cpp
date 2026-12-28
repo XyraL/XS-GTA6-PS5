@@ -226,6 +226,32 @@ TEST(reloadsAnIconOnlyWhenItChanges) {
     CHECK_EQUAL(fakeGfx.unloads, 1);
 }
 
+/* The menu stays as it is while the game loads the other picture. */
+TEST(anotherThemeBringsItsOwnHeader) {
+    static constexpr Item items[] = {Info("A", nullptr)};
+    static constexpr Page page = {.title = "One", .items = items};
+    test::startWithoutHud();
+    config.theme.accent = 0;
+    show(page);
+    FakeMovie hud = makeHud();
+    hud.render(ready + 15);
+    const int32_t before = fakeGfx.loads;
+    hud.render(5);
+    CHECK_EQUAL(fakeGfx.loads, before);
+
+    config.theme.accent = 2; /* the one with a picture of its own */
+    show(page);
+    hud.render(5);
+    CHECK_EQUAL(fakeGfx.loads, before + 2); /* one for each panel */
+    CHECK_EQUAL(fakeGfx.url, "img://0/1869375461");
+
+    config.theme.picture = 1; /* always the first */
+    show(page);
+    hud.render(5);
+    CHECK_EQUAL(fakeGfx.loads, before + 4);
+    CHECK_EQUAL(fakeGfx.url, "img://0/1869375460");
+}
+
 TEST(anIconCanHaveAColor) {
     static constexpr Item colored[] = {Info("A", nullptr).icon(0x030615b8, 0xff0033)};
     static constexpr Item plain[] = {Info("B", nullptr).icon(0x030615b8)};
@@ -470,9 +496,12 @@ TEST(servesOnlyItsOwnImages) {
     test::startWithoutHud();
     test::put(addresses::gfxCreateImage, fakeCreateImage);
     CHECK(!requestImage("img://0/1936745588"));
-    CHECK(!requestImage("img://0/18693754890"));
+    CHECK(!requestImage("img://0/1869375489"));   /* there was one with this number once */
+    CHECK(!requestImage("img://0/18693754600"));
+    CHECK(!requestImage("img://0/1869375462"));   /* the menu of the tests has two headers */
 
-    CHECK(requestImage("img://0/1869375489"));
+    CHECK(requestImage("img://0/1869375461"));
+    CHECK(requestImage("img://0/1869375460"));
     CHECK_EQUAL(pixelAt(0, 1), 0x070809);
     CHECK_EQUAL(pixelAt(1, 1), 0x0A0B0C);
 }

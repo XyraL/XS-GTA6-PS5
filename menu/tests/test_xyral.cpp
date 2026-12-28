@@ -15,7 +15,7 @@ namespace {
 
 void open(const char *page) {
     test::openMenu();
-    CHECK(test::choose("XyraL Menu"));
+    CHECK(test::choose("Vexx Menu"));
     if (page) {
         CHECK(test::choose(page));
     }
@@ -43,10 +43,11 @@ const Setting *settingOf(const std::string &key) {
 } // namespace
 
 TEST(theMenuHasItsOwnName) {
-    CHECK_EQUAL(version::menuName, "XyraLScripts");
+    CHECK_EQUAL(version::menuName, "Vexx");
+    /* The same folder as before the menu had its name, so that everybody keeps their settings. */
     CHECK_EQUAL(files::folder, "/data/xyralscripts");
     test::start();
-    CHECK_EQUAL(accentNames[config.theme.accent], "XyraL");
+    CHECK_EQUAL(accentNames[config.theme.accent], "Iced Out");
     test::openMenu();
     CHECK(test::choose("About"));
     CHECK(test::shows("OpenLeonidaMenu"));
@@ -115,7 +116,8 @@ TEST(modesOnlyNameModsThatExist) {
          {"god_mode",   "vehicle_god_mode", "never_wanted",    "infinite_stamina", "infinite_breath",   "no_ragdoll",
           "seatbelt",   "infinite_ammo",    "no_reload",       "no_recoil",        "no_sway",           "rapid_fire",
           "nitro",      "endless_nitro",    "max_performance", "infinite_fuel",    "bulletproof_tyres", "auto_flip",
-          "super_jump", "super_run",        "super_punch"}) {
+          "super_jump", "super_run",        "super_punch",     "invisible",        "incognito",         "police_ignore",
+          "crimes_add_no_stars", "mute_pain", "vehicle_jump", "no_speed_cap"}) {
         const Setting *setting = settingOf(key);
         CHECK(setting && setting->toggle());
     }
@@ -165,8 +167,8 @@ TEST(fireworksEnd) {
 TEST(theTagHidesBehindTheMenu) {
     test::start("xyral_tag=1\n");
     test::frames(2);
-    CHECK(test::shows("Scripts"));
+    CHECK(test::shows("VEXX"));
     test::openMenu();
     test::frames(2);
-    CHECK(!test::shows("Scripts"));
+    CHECK(!test::shows("VEXX"));
 }

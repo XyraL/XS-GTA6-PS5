@@ -120,7 +120,7 @@ one side only.
 
 The game has only 3 to 4 MB left, so the menu does not use the game's memory. The loader creates shared memory, which the
 console counts as the loader's, and the game opens it. Gigabytes are free there: a menu of 131 MB loaded and ran next to
-the game. The console frees the memory when the game closes. The core with all its arrays, the two images and the shared
+the game. The console frees the memory when the game closes. The core with all its arrays, the images and the shared
 block are in it. The loader has the same memory, so it reads and writes there directly while the menu runs.
 
 Code in the game that asks the console for memory still gets it from those 3 to 4 MB. Use an array in the core instead.

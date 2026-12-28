@@ -8,6 +8,9 @@ namespace bags {
 /* Puts one in front of the player. */
 void drop(int32_t cash);
 
+/* Puts one somewhere around the player, without a word when that does not work. Returns whether one is on its way. */
+bool dropAround(int32_t cash);
+
 /* Takes a bag that the player stands at out of the world, and returns the cash in it, or 0. */
 int32_t pickUp();
 

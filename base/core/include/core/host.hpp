@@ -22,15 +22,23 @@ struct Picture {
     const uint8_t *data;
     int32_t width;
     int32_t height;
+
+    /* In bytes. */
+    [[nodiscard]] constexpr size_t size() const {
+        return (colors * 3) + (static_cast<size_t>(width) * static_cast<size_t>(height));
+    }
 };
 
 struct Host {
+    static constexpr int32_t mostHeaders = 12;
+
     uint64_t offsets[offsetCount]; /* live addresses and plain values, by OffsetId::index */
     uint64_t imageBase;
 
     uint64_t (*clock)(); /* microseconds; may be nullptr */
 
-    Picture header;
+    Picture headers[mostHeaders]; /* the ones after headerCount are empty */
+    int32_t headerCount;
     Picture footer;
 
     const char *gameVersion;

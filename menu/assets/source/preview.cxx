@@ -217,6 +217,13 @@ void start(const char *settings) {
                                          ? reinterpret_cast<uintptr_t>(+[](NativeContext *) {})
                                          : reinterpret_cast<uintptr_t>(place);
     }
+    /* Numbers are not filled in above, and without these the rows about cash would be grey. */
+    test::put(values::cashReward, 1);
+    test::put(values::bankReward, 1);
+    /* The pictures themselves are for preview.mjs. */
+    test::game.host.headerCount = Host::mostHeaders;
+    for (Picture &header : test::game.host.headers)
+        header = test::game.host.footer;
     test::game.hud = new FakeMovie(FakeMovie::hudPath, 10);
     test::game.isHudVisible = true;
     test::game.hud->render(FakeMovie::readyRenders);

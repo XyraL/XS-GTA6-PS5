@@ -2,7 +2,8 @@
 
 #include "ol/ol.hpp"
 
-extern const ol::Page miscPage;
+extern const ol::Page miscPage; /* HUD & Camera Menu */
+extern const ol::Page missionsRadioPage;
 extern const ol::Feature miscFeature;
 
 /* Missions: what the game says about each of them, and doing one again */

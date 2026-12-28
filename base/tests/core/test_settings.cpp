@@ -193,6 +193,32 @@ TEST(keepsColors) {
     CHECK_EQUAL(colors[static_cast<int32_t>(ColoredPart::Background)], 0x00000FU);
 }
 
+TEST(aThemeCanColorTheTextsToo) {
+    test::startWithoutHud();
+    config.theme.accent = 2;
+    CHECK_EQUAL(colorOf(config.theme, ColoredPart::HeadingText), accents[2].heading);
+    CHECK_EQUAL(colorOf(config.theme, ColoredPart::ValueText), accents[2].value);
+    CHECK_EQUAL(colorOf(config.theme, ColoredPart::Icons), accents[2].icon);
+    const uint32_t own = 0x445566;
+    config.theme.colors[static_cast<int32_t>(ColoredPart::ValueText)] = own;
+    CHECK_EQUAL(colorOf(config.theme, ColoredPart::ValueText), own);
+    config.theme.accent = 0;
+    CHECK(colorOf(config.theme, ColoredPart::HeadingText) != noColor);
+    CHECK(colorOf(config.theme, ColoredPart::Icons) != noColor);
+}
+
+TEST(theHeaderIsTheOneOfTheThemeOrAlwaysTheSame) {
+    test::startWithoutHud();
+    config.theme.accent = 2;
+    CHECK_EQUAL(headerPicture(config.theme), 1);
+    config.theme.picture = 1;
+    CHECK_EQUAL(headerPicture(config.theme), 0);
+    config.theme.picture = 2;
+    CHECK_EQUAL(headerPicture(config.theme), 1);
+    resetColorsAndFonts();
+    CHECK_EQUAL(config.theme.picture, 0);
+}
+
 TEST(aPartHasItsOwnColorOrTheOneOfTheTheme) {
     test::startWithoutHud();
     config.theme.accent = 1;

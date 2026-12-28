@@ -107,14 +107,6 @@ constexpr Setting settings[] = {
 };
 
 constexpr Item items[] = {
-    Choice("Slow motion while menu is open", slowMenu, slowMenuNames)
-        .needs(needs<menu::natives::timeScale>)
-        .about("The game runs slower as long as you see the menu"),
-    Toggle("QTE assist (buttons & sticks)", quickEventAssist)
-        .needs(needs<quickEventNeeds>)
-        .about("Presses the buttons for you when a scene asks for them"),
-    Submenu("Radio Menu", radioPage),
-    Submenu("Missions", missionsPage).icon(icons::trophy),
     Section("HUD & map"),
     Toggle("Always show HUD", alwaysHud)
         .needs(needs<menu::addresses::hudReasons, menu::addresses::hudAddReason, addresses::lockEnter,
@@ -132,10 +124,22 @@ constexpr Item items[] = {
     Submenu("Effects Menu", picturePage).about("Colours, light and sharpness of the picture"),
     Submenu("Clean Picture", cleanPicturePage).about("Takes away what the game puts over the picture"),
     Submenu("Screen Effects", effectsPage).icon(icons::screen),
+    Choice("Slow motion while menu is open", slowMenu, slowMenuNames)
+        .needs(needs<menu::natives::timeScale>)
+        .about("The game runs slower as long as you see the menu"),
+};
+
+constexpr Item missionItems[] = {
+    Toggle("QTE assist (buttons & sticks)", quickEventAssist)
+        .needs(needs<quickEventNeeds>)
+        .about("Presses the buttons for you when a scene asks for them"),
+    Submenu("Radio Menu", radioPage),
+    Submenu("Missions", missionsPage).icon(icons::trophy),
 };
 
 } // namespace
 
 const Feature miscFeature = {.settings = settings, .frame = frame};
 
-const Page miscPage = {.title = "Misc Menu", .items = items};
+const Page miscPage = {.title = "HUD & Camera Menu", .items = items};
+const Page missionsRadioPage = {.title = "Missions & Radio Menu", .items = missionItems};

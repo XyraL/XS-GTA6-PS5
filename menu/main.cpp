@@ -11,6 +11,7 @@
 #include "misc/night_goggles.hpp"
 #include "misc/photo.hpp"
 #include "misc/wireframe.hpp"
+#include "originals/originals.hpp"
 #include "particles/particles.hpp"
 #include "self/body_shape.hpp"
 #include "self/body_sliders.hpp"
@@ -53,6 +54,7 @@
 #include "world/snow.hpp"
 #include "world/world.hpp"
 #include "world/zombies.hpp"
+#include "style/style.hpp"
 #include "xyral/xyral.hpp"
 
 #include "ol/ol.hpp"
@@ -64,7 +66,8 @@ using namespace ol;
 namespace {
 
 constexpr Item items[] = {
-    Submenu("XyraL Menu", xyralPage).icon(icons::bolt),
+    Submenu("Vexx Menu", xyralPage).icon(icons::bolt),
+    Submenu("Customize Menu", customizeMenuPage).icon(icons::brush),
     Submenu("Self Menu", selfPage).icon(icons::heart),
     Submenu("Stats Menu", statsPage).icon(icons::weights),
     Submenu("Wanted Level Menu", wantedPage).icon(icons::star),
@@ -75,8 +78,8 @@ constexpr Item items[] = {
     Submenu("Object Spooner Menu", spoonerPage).icon(icons::backpack),
     Submenu("Bodyguard Menu", bodyguardPage).icon(icons::people),
     Submenu("Animations Menu", animationsPage).icon(icons::personSitting),
-    Submenu("Particles Menu", particlesPage).icon(icons::bomb),
-    Submenu("Misc Menu", miscPage).icon(icons::joystick),
+    Submenu("HUD & Camera Menu", miscPage).icon(icons::cctv),
+    Submenu("Missions & Radio Menu", missionsRadioPage).icon(icons::trophy),
     Submenu("Settings Menu", settingsPage).icon(icons::toolbox),
     Submenu("About", aboutPage).icon(icons::starWrench),
 };
@@ -86,9 +89,19 @@ constexpr Page mainPage = {.title = "Main Menu", .items = items};
 /* clang-format off */
 const Feature *const features[] = {
     &looksFeature,
+    &myLooksFeature,
+    &movedRowsFeature,
     &liveThemeFeature,
     &tagFeature,
     &rouletteFeature,
+    &modesFeature,
+    &speedBombFeature,
+    &heatCheckFeature,
+    &driftPointsFeature,
+    &repoManFeature,
+    &rideSwapFeature,
+    &midasFeature,
+    &moneyRainFeature,
     &performanceFeature,
     &raceFeature,
     &photoFeature,
