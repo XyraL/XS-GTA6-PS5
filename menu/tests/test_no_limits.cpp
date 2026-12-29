@@ -83,7 +83,7 @@ void openFunGuns() {
     test::put(menu::addresses::placeRules, &places[0]);
     test::put(menu::addresses::aimRules, &places[1]);
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
+    CHECK(test::choose("Weapons Menu"));
     CHECK(test::choose("Fun guns"));
 }
 

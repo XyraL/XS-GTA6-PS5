@@ -123,6 +123,7 @@ class Fight {
 };
 
 Fight fight;
+Chaos forNow = Chaos::Off; /* instead of the choice, in this frame */
 
 /* --- Guns ------------------------------------------------------------------------------------ */
 
@@ -145,7 +146,8 @@ void frame() {
         }
         armed.clear();
     }
-    fight.change(static_cast<Chaos>(choice));
+    fight.change(forNow != Chaos::Off ? forNow : static_cast<Chaos>(choice));
+    forNow = Chaos::Off;
     fight.update();
 }
 
@@ -159,6 +161,10 @@ void reset() {
 
 int32_t choice;
 const char *const names[] = {"Off", "Riot", "Aggressive", "Purge", nullptr};
+
+void purgeNow(bool againstPlayer) {
+    forNow = againstPlayer ? Chaos::Purge : Chaos::Riot;
+}
 
 void armNearby() {
     armed.clear();

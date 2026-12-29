@@ -94,7 +94,7 @@ void openSounds() {
     test::put(menu::values::audioSounds, 0x10);
     test::put(menu::values::modelSounds, offsetof(Model, sounds));
     test::openMenu();
-    CHECK(test::choose("Vehicle Menu"));
+    CHECK(test::choose("Vehicles Menu"));
     CHECK(test::choose("Engine sound"));
 }
 

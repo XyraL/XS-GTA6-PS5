@@ -93,7 +93,8 @@ void openVehicles() {
     vehiclesDeleted = 0;
     objectsDeleted = 0;
     test::openMenu();
-    CHECK(test::choose("Vehicle Menu"));
+    CHECK(test::choose("Vehicles Menu"));
+    CHECK(test::choose("Extras"));
 }
 
 } // namespace

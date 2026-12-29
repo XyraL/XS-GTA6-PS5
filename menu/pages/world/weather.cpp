@@ -1,4 +1,5 @@
 #include "common/picture_change.hpp"
+#include "world/disasters.hpp"
 #include "world/snow.hpp"
 #include "world/weather_table.hpp"
 #include "world/world.hpp"
@@ -99,9 +100,26 @@ static_assert(count(windNames) == count(winds) + 1, "one name for each");
 
 int32_t appliedWind;
 
+/* What a disaster wants in this frame. */
+float windNow;
+bool isWindWanted;
+
 /* The wind of the weather still counts when it is stronger. */
 void keepWind() {
     constexpr uint32_t applyFrames = 60;
+    static bool wasWanted;
+    if (isWindWanted) {
+        isWindWanted = false;
+        if (!wasWanted || frameNumber() % applyFrames == 0) {
+            menu::natives::windSet.call(windNow);
+        }
+        wasWanted = true;
+        return;
+    }
+    if (wasWanted) {
+        wasWanted = false;
+        appliedWind = unknown;
+    }
     const bool isTime = wind != 0 && frameNumber() % applyFrames == 0;
     if ((wind != appliedWind || isTime) && menu::natives::windSet.isKnown()) {
         menu::natives::windSet.call(winds[wind].speed);
@@ -194,6 +212,11 @@ constexpr Item items[] = {
 };
 
 } // namespace
+
+void windSpeed::useNow(float metresPerSecond) {
+    windNow = metresPerSecond;
+    isWindWanted = true;
+}
 
 const Feature weatherFeature = {
     .settings = settings,

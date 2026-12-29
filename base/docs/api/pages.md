@@ -48,6 +48,7 @@ Add to an item what it needs, in any order:
 | `.onChange(fn)` | after the user changes the value |
 | `.onConfirm(fn)` | when the user presses Cross on a value, which then does not change |
 | `.about("Cars drive over water")` | a sentence that is shown under the menu while the item is selected |
+| `.showing("text")` | for an `Info` without a function: a text that stays in memory |
 | `.with(&data)` | for the item's own functions, which get it back with `item.context<Data>()` |
 | `.needs(needs<...>)` | greys the item out in game versions without these: see [natives.md](natives.md) |
 

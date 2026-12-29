@@ -1,3 +1,4 @@
+#include "misc/bodycam.hpp"
 #include "misc/colours.hpp"
 #include "misc/misc.hpp"
 
@@ -19,24 +20,26 @@ class PictureEffect {
 
     void reset() { wanted_ = range_.initial; }
 
-    void update() {
+    /* Something else adds this to what the slider says. */
+    void update(int32_t added) {
         constexpr uint32_t checkFrames = 30;
         const int32_t normal = range_.initial;
+        const int32_t wanted = clamp(wanted_ + added, range_.min, range_.max);
         if (shown_ != normal && frameNumber() % checkFrames == 0 && !isOn()) {
             shown_ = normal;
         }
-        if (wanted_ == shown_) {
+        if (wanted == shown_) {
             return;
         }
-        if (wanted_ == normal) {
+        if (wanted == normal) {
             menu::natives::pictureEffectStop.call(name_);
         } else {
             if (shown_ == normal) {
                 menu::natives::pictureEffectStart.call(name_);
             }
-            setStrength(wanted_);
+            setStrength(wanted);
         }
-        shown_ = wanted_;
+        shown_ = wanted;
     }
 
     void forgetShown() { shown_ = range_.initial; }
@@ -84,9 +87,31 @@ constexpr PictureEffect *effects[] = {
     &temperature, &tint,     &gamma,      &lensFlare, &bloom,      &aberration,
 };
 
+/* What a cheap camera does to the picture. */
+struct Cheap {
+    const PictureEffect *effect;
+    int32_t added;
+};
+
+constexpr Cheap cheapLook[] = {
+    {.effect = &grain, .added = 30},       {.effect = &aberration, .added = 35}, {.effect = &sharpness, .added = 25},
+    {.effect = &saturation, .added = -12}, {.effect = &contrast, .added = 12},
+};
+
+int32_t addedTo(const PictureEffect *effect) {
+    if (bodycam::looksCheap()) {
+        for (const Cheap &part : cheapLook) {
+            if (part.effect == effect) {
+                return part.added;
+            }
+        }
+    }
+    return 0;
+}
+
 void frame() {
     for (PictureEffect *effect : effects) {
-        effect->update();
+        effect->update(addedTo(effect));
     }
 }
 

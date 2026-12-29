@@ -64,7 +64,7 @@ void openProtection() {
     Vehicles::set(0, kindField, EntityKind::Vehicle);
     Vehicles::set(0, placeField, fake::playerPosition);
     test::openMenu();
-    CHECK(test::choose("Vehicle Menu"));
+    CHECK(test::choose("Vehicles Menu"));
     CHECK(test::choose("Protection"));
 }
 

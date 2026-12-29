@@ -17,6 +17,7 @@
 #include "ol_loader/log.hpp"
 #include "ol_loader/music_player.hpp"
 #include "ol_loader/remote.hpp"
+#include "ol_loader/script_folder.hpp"
 #include "ol_loader/verify.hpp"
 #include "ol_loader/wait.hpp"
 #include "ol_version.hpp"
@@ -209,12 +210,14 @@ int main() {
     CoreMailbox mailbox(game->process, core->shared);
     const CodeHooks codeHooks(game->process, core->shared + offsetof(SharedBlock, codeHooks), core->codeHooks);
     MusicPlayer music(game->process, core->shared + offsetof(SharedBlock, music), files::music);
+    ScriptFolder scripts(game->process, core->shared + offsetof(SharedBlock, scripts), files::scripts);
     constexpr uint32_t stepsBetweenPolls = 5;
     for (uint32_t step = 0; !game->process.isGone(); step++) {
         const bool isPollDue = step % stepsBetweenPolls == 0;
         if (isPollDue) {
             mailbox.poll();
             codeHooks.poll();
+            scripts.poll();
         }
         if (isPollDue || music.isPlaying()) {
             music.poll();

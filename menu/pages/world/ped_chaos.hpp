@@ -8,6 +8,9 @@ namespace pedChaos {
 extern int32_t choice;
 extern const char *const names[];
 
+/* A purge in this frame, whatever the choice is. Every second one is against the player, or nobody is. */
+void purgeNow(bool againstPlayer);
+
 /* Gives everybody nearby a gun. */
 void armNearby();
 

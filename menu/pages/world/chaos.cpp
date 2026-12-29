@@ -1,9 +1,12 @@
 #include "common/fight.hpp"
 #include "common/slow_motion.hpp"
 #include "teleport/teleport.hpp"
+#include "weapon/weapon.hpp"
 #include "world/blood.hpp"
 #include "world/fans.hpp"
+#include "world/gore.hpp"
 #include "world/ped_chaos.hpp"
+#include "world/purge.hpp"
 #include "world/world.hpp"
 #include "world/zombies.hpp"
 
@@ -203,6 +206,19 @@ void frame() {
     }
 }
 
+/* There is no gore without blood. */
+void goreChanged() {
+    if (gore::isOn && blood::amount == blood::none) {
+        blood::amount = 0;
+    }
+}
+
+void bloodChanged() {
+    if (blood::amount == blood::none) {
+        gore::isOn = false;
+    }
+}
+
 constexpr IntRange chaosRange = {.min = 5, .max = 120, .step = 5, .initial = 20};
 
 constexpr Setting settings[] = {
@@ -213,7 +229,29 @@ constexpr auto launchNeeds = listOf<nearbyNeeds, Entity::velocityNeeds, natives:
 constexpr auto strikeNeeds = listOf<menu::natives::lightning, natives::explosion>;
 constexpr const OffsetId *waypointNeeds = needs<natives::explosion, menu::addresses::waypoint>;
 
+constexpr Item nightItems[] = {
+    Section("Purge night"),
+    Toggle("Purge night", purge::isOn)
+        .icon(icons::skull)
+        .needs(needs<purgeNeeds>)
+        .about("Sirens at 22:00, then everybody fights and nothing is a crime until 06:00"),
+    Toggle("They come for me too", purge::huntsPlayer).about("Every second one; otherwise they only fight each other"),
+    Toggle("They bring weapons", purge::armsPeople)
+        .needs(needs<Inventory::weaponNeeds>)
+        .about("Bats, knives and hammers, and now and then a gun"),
+    Toggle("The city goes dark", purge::cutsPower)
+        .needs(needs<menu::natives::lampsOut>)
+        .about("No street lights until the morning"),
+    Section("Zombies"),
+    Toggle("Zombie mode", zombies::isOn).needs(needs<zombieNeeds>).about("Zombies come from all sides and attack you"),
+    Number("Zombies", zombies::most, zombies::mostRange).about("How many there can be at the same time"),
+    Choice("Spawn speed", zombies::spawnSpeed, zombies::spawnSpeedNames),
+    Choice("Difficulty", zombies::difficulty, zombies::difficultyNames)
+        .about("Harder zombies have more health; Nightmare ones are also faster"),
+};
+
 constexpr Item items[] = {
+    Section("Chaos"),
     Toggle("Chaos mode", chaosOn)
         .needs(needs<launchNeeds, strikeNeeds, natives::vehicleStartEngine>)
         .about("Something bad happens again and again, such as lightning or explosions"),
@@ -224,7 +262,6 @@ constexpr Item items[] = {
     Action("Arm nearby peds", pedChaos::armNearby)
         .needs(needs<nearbyNeeds, Inventory::weaponNeeds>)
         .about("People on foot within 60 m get a gun"),
-    Choice("Blood", blood::amount, blood::names).needs(needs<bloodNeeds>),
     Toggle("Massacre", massacre)
         .needs(needs<nearbyNeeds, natives::entitySetHealth>)
         .about("People within 60 m die one after another, but not those close to you"),
@@ -248,16 +285,21 @@ constexpr Item items[] = {
     Toggle("Lightning storm", storm)
         .needs(needs<strikeNeeds, nearbyNeeds>)
         .about("Lightning hits people around you every 3 seconds"),
-    Section("Zombies"),
-    Toggle("Zombie mode", zombies::isOn).needs(needs<zombieNeeds>).about("Zombies come from all sides and attack you"),
-    Number("Zombies", zombies::most, zombies::mostRange).about("How many there can be at the same time"),
-    Choice("Spawn speed", zombies::spawnSpeed, zombies::spawnSpeedNames),
-    Choice("Difficulty", zombies::difficulty, zombies::difficultyNames)
-        .about("Harder zombies have more health; Nightmare ones are also faster"),
+    Section("Blood and gore"),
+    Choice("Blood", blood::amount, blood::names).onChange(bloodChanged).needs(needs<bloodNeeds>),
+    Toggle("More gore", gore::isOn)
+        .icon(icons::skull)
+        .onChange(goreChanged)
+        .needs(needs<bloodNeeds, goreNeeds, shotNeeds>)
+        .about("Hits burst where they land and go on bleeding, and those you kill are thrown back"),
+    Number("Throw the dead (0 = off)", gore::throwSpeed, gore::throwRange, " m/s")
+        .needs(needs<goreNeeds>)
+        .about("With More gore on"),
 };
 
 } // namespace
 
 const Feature chaosFeature = {.settings = settings, .frame = frame};
 
-const Page chaosPage = {.title = "Chaos & Zombies", .items = items};
+const Page chaosPage = {.title = "Chaos & Gore", .items = items};
+const Page nightsPage = {.title = "Zombies & Purge", .items = nightItems};

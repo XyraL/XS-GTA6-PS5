@@ -42,6 +42,7 @@ class FakeStreet {
         constexpr uint32_t human = 0xf6a70676;
         next = 0;
         carModels.clear();
+        lookModel = 0;
         std::memcpy(archetype, &human, sizeof human);
         positions.clear();
         seated.clear();
@@ -116,6 +117,12 @@ class FakeStreet {
         return person(slot);
     }
 
+    /* What all cars and people are. */
+    static void setModel(uint64_t model) { std::memcpy(archetype + modelField, &model, sizeof model); }
+
+    /* As somebody whom the menu made is a moment later. */
+    static void bringOut(int32_t slot) { Entities::set(slot, originField, uint32_t{0x4}); }
+
     static ol::Person person(int32_t slot) { return ol::Person(Entities::handle(slot)); }
 
     static void place(int32_t slot, const ol::Vec3 &position) {
@@ -141,6 +148,9 @@ class FakeStreet {
 
     /* Of the cars that the menu made, in turn. */
     static inline std::vector<uint64_t> carModels;
+
+    /* The menu asks for a look by the look's own number. This is the model that such a car has then, or 0. */
+    static inline uint64_t lookModel;
 
   private:
     static constexpr size_t archetypeField = 0x20;
@@ -210,6 +220,9 @@ class FakeStreet {
         constexpr int32_t queued = 5;
         ol::Vec3 position;
         std::memcpy(archetype + modelField, options, sizeof(uint64_t));
+        if (lookModel != 0) {
+            std::memcpy(archetype + modelField, &lookModel, sizeof lookModel);
+        }
         std::memcpy(&carModels.emplace_back(), options, sizeof(uint64_t));
         std::memcpy(&position, reinterpret_cast<const uint8_t *>(options) + 0x20, 3 * sizeof(float));
         addCar(position);

@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "fake_camera.hpp"
 #include "fake_entities.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
@@ -78,7 +79,7 @@ struct FakePicture {
 void openCleanPicture() {
     FakePicture::use();
     test::openMenu();
-    CHECK(test::choose("HUD & Camera Menu"));
+    CHECK(test::choose("Camera & HUD Menu"));
     CHECK(test::choose("Clean Picture"));
 }
 
@@ -158,62 +159,20 @@ TEST(stopsMotionBlur) {
 
 namespace {
 
-using FirstPersonSet = test::Recorded<menu::natives::firstPersonSet>;
-using FirstPersonOn = test::Recorded<menu::natives::firstPersonOn>;
-using GameCameraShown = test::Recorded<menu::natives::gameCameraShown>;
 using PedVehicle = test::Recorded<natives::pedVehicle>;
 using Entities = test::FakeEntities<4>;
 
-/* The camera of the game, which looks north and is widened by the menu. */
-struct FakeCamera {
-    using Finish = void(void *camera);
-
-    static constexpr size_t viewField = 0x20;
-    static constexpr float normalField = 50.0F;
-
-    const void *functions;
-    alignas(16) uint8_t unknown[viewField - 16];
-    Vec3 right, forward, up, position;
-    float unknown2[4];
-    float fieldOfView;
-
-    static void finish(void *camera) {
-        auto &self = *static_cast<FakeCamera *>(camera);
-        self.forward = {.y = 1.0F};
-        self.position = {.x = 5.0F, .y = 5.0F, .z = 5.0F};
-        self.fieldOfView = normalField;
-    }
-
-    /* As the game does in each frame. */
-    void update() { static_cast<Finish *const *>(functions)[14](this); }
-
-    [[nodiscard]] bool isNormal() const { return functions == normalTable + 2; }
-
-    static inline Finish *normalTable[26];
-
-    static FakeCamera &use() {
-        static FakeCamera camera;
-        static const FakeCamera *pointer = &camera;
-        normalTable[2 + 14] = finish;
-        camera.functions = normalTable + 2;
-        test::put(menu::addresses::gameCamera, &pointer);
-        test::put(menu::addresses::gameCameraClass, normalTable + 2);
-        test::put(menu::values::gameCameraView, viewField);
-        FirstPersonSet::use();
-        FirstPersonOn::use();
-        GameCameraShown::use();
-        GameCameraShown::result = 1;
-        PedVehicle::use();
-        Entities::use(EntityKind::Vehicle);
-        return camera;
-    }
-};
+FakeCamera &useCamera() {
+    PedVehicle::use();
+    Entities::use(EntityKind::Vehicle);
+    return FakeCamera::use();
+}
 
 } // namespace
 
 TEST(widensTheView) {
     test::start("field_of_view=150");
-    FakeCamera &camera = FakeCamera::use();
+    FakeCamera &camera = useCamera();
     test::frame();
     CHECK(!camera.isNormal());
     camera.update();
@@ -223,10 +182,9 @@ TEST(widensTheView) {
 
 TEST(givesTheCameraBack) {
     test::start("field_of_view=150");
-    FakeCamera &camera = FakeCamera::use();
+    FakeCamera &camera = useCamera();
     test::openMenu();
-    CHECK(test::choose("HUD & Camera Menu"));
-    CHECK(test::choose("View & Camera"));
+    CHECK(test::choose("Camera & HUD Menu"));
     CHECK(test::choose("Player Camera"));
     CHECK(!camera.isNormal());
     CHECK(test::choose("Reset field of view"));
@@ -236,7 +194,7 @@ TEST(givesTheCameraBack) {
 
 TEST(movesBackOnlyBehindVehicles) {
     test::start("driving_view=2");
-    FakeCamera &camera = FakeCamera::use();
+    FakeCamera &camera = useCamera();
     test::frame();
     CHECK(camera.isNormal());
 
@@ -256,7 +214,7 @@ TEST(movesBackOnlyBehindVehicles) {
 TEST(staysInFirstPersonOnFoot) {
     constexpr int32_t enough = 20;
     test::start("first_person_on_foot=1");
-    FakeCamera::use();
+    useCamera();
     test::frames(enough);
     CHECK(FirstPersonSet::count > 0);
     CHECK_EQUAL(FirstPersonSet::args[0].u, 1);
@@ -286,7 +244,7 @@ TEST(revealsTheMapAfterASecondPress) {
     test::start();
     MapReveal::use();
     test::openMenu();
-    CHECK(test::choose("HUD & Camera Menu"));
+    CHECK(test::choose("Camera & HUD Menu"));
     CHECK(test::choose("Map Menu"));
     CHECK(test::choose("Reveal the whole map (for good)"));
     test::frames(5);

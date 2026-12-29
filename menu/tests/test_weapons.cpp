@@ -127,7 +127,7 @@ void startGiving(const char *settings = nullptr) {
 void openGroup(WeaponKind kind) {
     startGiving();
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
+    CHECK(test::choose("Weapons Menu"));
     CHECK(test::choose("Give weapon"));
     CHECK(test::choose(labelOf(groupOf(kind)).c_str()));
 }
@@ -160,7 +160,7 @@ TEST(theListsAreComplete) {
 TEST(theLastVehicleOfEachGroupCanBeReached) {
     test::start();
     test::openMenu();
-    CHECK(test::choose("Vehicle Menu"));
+    CHECK(test::choose("Vehicles Menu"));
     CHECK(test::choose("Spawn Vehicle"));
     for (const CatalogGroup &group : vehicleGroups()) {
         CHECK(test::choose(labelOf(group).c_str()));
@@ -242,7 +242,7 @@ struct GunWithAmmo {
 
 void chooseAmmo(const char *label) {
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
+    CHECK(test::choose("Weapons Menu"));
     CHECK(test::choose(label));
     test::frames(15);
 }
@@ -398,7 +398,7 @@ TEST(storesTheOtherGuns) {
     carry(0, Weapon::KloseK17, carrier, 20);
     carry(1, Weapon::Duke556, carrier, 30);
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
+    CHECK(test::choose("Weapons Menu"));
     CHECK(test::choose("Inventory"));
     CHECK(test::choose("Put my other guns in storage"));
     test::frames(60);
@@ -422,7 +422,7 @@ TEST(restoresTheLoadoutWithTheSameGunInTheHands) {
             std::memcpy(context->args[2].p, &held, sizeof held);
         });
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
+    CHECK(test::choose("Weapons Menu"));
     CHECK(test::choose("Inventory"));
     CHECK(test::choose("Save loadout"));
     CHECK(test::choose("Restore loadout"));
@@ -443,7 +443,7 @@ TEST(restoresTheLoadoutAfterARestart) {
     startGiving();
     carry(0, Weapon::Duke1922, 1, 30);
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
+    CHECK(test::choose("Weapons Menu"));
     CHECK(test::choose("Inventory"));
     CHECK(test::choose("Save loadout"));
     bag.count = 0;
@@ -454,7 +454,7 @@ TEST(restoresTheLoadoutAfterARestart) {
 
     startGiving(saved.c_str());
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
+    CHECK(test::choose("Weapons Menu"));
     CHECK(test::choose("Inventory"));
     CHECK(test::choose("Restore loadout"));
     CHECK_EQUAL(adds, 1);
@@ -462,7 +462,7 @@ TEST(restoresTheLoadoutAfterARestart) {
 
     startGiving();
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
+    CHECK(test::choose("Weapons Menu"));
     CHECK(test::choose("Inventory"));
     CHECK(test::choose("Restore loadout"));
     CHECK_EQUAL(test::game.help, "Save a loadout first.");
@@ -514,7 +514,7 @@ void openSpecialPistols(test::FakeVariants &variants) {
     variants.add(nightHawk, Weapon::KloseK17, "Klose K17 Night Hawk");
     variants.add(0x600, Weapon::KloseK17, "Klose K17 Gold");
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
+    CHECK(test::choose("Weapons Menu"));
     CHECK(test::choose("Special weapons"));
     CHECK(test::choose("Pistols (2)"));
 }

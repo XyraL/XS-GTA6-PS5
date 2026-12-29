@@ -37,7 +37,7 @@ void openBullets() {
     test::put(menu::values::explosionShake, offsetof(Kind, shake));
     test::put(menu::values::explosionEffect, offsetof(Kind, effect));
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
+    CHECK(test::choose("Weapons Menu"));
     CHECK(test::choose("Bullets"));
 }
 

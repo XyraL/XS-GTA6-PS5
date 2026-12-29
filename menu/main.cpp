@@ -3,8 +3,10 @@
 #include "animations/behaviour.hpp"
 #include "animations/paired.hpp"
 #include "bodyguard/bodyguard.hpp"
+#include "misc/bodycam.hpp"
 #include "misc/colours.hpp"
 #include "misc/crash_camera.hpp"
+#include "misc/drone.hpp"
 #include "misc/minimap_shape.hpp"
 #include "misc/misc.hpp"
 #include "misc/nearby_pages.hpp"
@@ -13,6 +15,7 @@
 #include "misc/wireframe.hpp"
 #include "originals/originals.hpp"
 #include "particles/particles.hpp"
+#include "people/people.hpp"
 #include "self/body_shape.hpp"
 #include "self/body_sliders.hpp"
 #include "self/condition.hpp"
@@ -20,6 +23,7 @@
 #include "self/model.hpp"
 #include "self/self.hpp"
 #include "self/wardrobe.hpp"
+#include "scripts/scripts.hpp"
 #include "settings/settings.hpp"
 #include "spooner/around.hpp"
 #include "spooner/made.hpp"
@@ -27,6 +31,7 @@
 #include "spooner/spooner.hpp"
 #include "stats/character.hpp"
 #include "stats/stats.hpp"
+#include "teleport/collectibles.hpp"
 #include "teleport/teleport.hpp"
 #include "vehicle/disguise.hpp"
 #include "vehicle/garage.hpp"
@@ -49,12 +54,16 @@
 #include "weapon/weapon.hpp"
 #include "world/blood.hpp"
 #include "world/density.hpp"
+#include "world/disasters.hpp"
 #include "world/fans.hpp"
+#include "world/gore.hpp"
 #include "world/ped_chaos.hpp"
 #include "world/snow.hpp"
+#include "world/purge.hpp"
 #include "world/world.hpp"
 #include "world/zombies.hpp"
 #include "style/style.hpp"
+#include "xyral/powers.hpp"
 #include "xyral/xyral.hpp"
 
 #include "ol/ol.hpp"
@@ -67,21 +76,15 @@ namespace {
 
 constexpr Item items[] = {
     Submenu("Vexx Menu", xyralPage).icon(icons::bolt),
-    Submenu("Customize Menu", customizeMenuPage).icon(icons::brush),
     Submenu("Self Menu", selfPage).icon(icons::heart),
-    Submenu("Stats Menu", statsPage).icon(icons::weights),
-    Submenu("Wanted Level Menu", wantedPage).icon(icons::star),
-    Submenu("Vehicle Menu", vehiclePage).icon(icons::car),
-    Submenu("Teleport Menu", teleportPage).icon(icons::pin),
-    Submenu("Weapon Menu", weaponPage).icon(icons::gun),
+    Submenu("Vehicles Menu", vehiclePage).icon(icons::car),
+    Submenu("Weapons Menu", weaponPage).icon(icons::gun),
+    Submenu("Police Menu", wantedPage).icon(icons::policeStation),
+    Submenu("People & Objects Menu", peoplePage).icon(icons::people),
     Submenu("World Menu", worldPage).icon(icons::umbrella),
-    Submenu("Object Spooner Menu", spoonerPage).icon(icons::backpack),
-    Submenu("Bodyguard Menu", bodyguardPage).icon(icons::people),
-    Submenu("Animations Menu", animationsPage).icon(icons::personSitting),
-    Submenu("HUD & Camera Menu", miscPage).icon(icons::cctv),
-    Submenu("Missions & Radio Menu", missionsRadioPage).icon(icons::trophy),
+    Submenu("Teleport Menu", teleportPage).icon(icons::pin),
+    Submenu("Camera & HUD Menu", miscPage).icon(icons::cctv),
     Submenu("Settings Menu", settingsPage).icon(icons::toolbox),
-    Submenu("About", aboutPage).icon(icons::starWrench),
 };
 
 constexpr Page mainPage = {.title = "Main Menu", .items = items};
@@ -104,6 +107,9 @@ const Feature *const features[] = {
     &moneyRainFeature,
     &performanceFeature,
     &raceFeature,
+    &rewindFeature,
+    &stopTimeFeature,
+    &portalsFeature,
     &photoFeature,
     &selfFeature,
     &bodyFeature,
@@ -112,6 +118,7 @@ const Feature *const features[] = {
     &abilitiesFeature,
     &lookFeature,
     &possessFeature,
+    &rideFeature,
     &modelFeature,
     &wardrobeFeature,
     &bodyShapeFeature,
@@ -125,6 +132,7 @@ const Feature *const features[] = {
     &statsFeature,
     &characterFeature,
     &wantedFeature,
+    &scriptsFeature,
     &spawnFeature,
     &controlsFeature,
     &protectionFeature,
@@ -141,6 +149,7 @@ const Feature *const features[] = {
     &ufoFeature,
     &disguiseFeature,
     &teleportFeature,
+    &collectiblesFeature,
     &heightFeature,
     &toVehiclesFeature,
     &placesFeature,
@@ -162,6 +171,9 @@ const Feature *const features[] = {
     &shootFeature,
     &noLimitsFeature,
     &timeFeature,
+    &tornadoFeature,
+    &hurricaneFeature,
+    &earthquakeFeature, /* after the others, as it shakes the camera for them */
     &weatherFeature,
     &snowFeature,
     &waterFeature,
@@ -170,14 +182,18 @@ const Feature *const features[] = {
     &densityFeature,
     &clearFeature,
     &chaosFeature,
+    &goreFeature,
     &bloodFeature,
     &fansFeature,
+    &purgeFeature, /* before the fights and the lights */
     &pedChaosFeature,
     &pedGodFeature,
     &worldFeature,
     &locksFeature,
+    &bodycamFeature, /* before those that change the picture for it */
     &viewFeature,
     &cameraFeature,
+    &droneFeature,
     &playerCameraFeature,
     &effectsFeature,
     &cleanPictureFeature,
@@ -198,6 +214,7 @@ const Feature *const features[] = {
     &nearbyObjectsFeature,
     &missionsFeature,
     &quickEventsFeature,
+    &skipScenesFeature,
     &spoonerFeature,
     &aroundFeature,
     &madeFeature,

@@ -74,7 +74,7 @@ void openMenuInCar() {
     PedVehicle::result = Cars::handle(0).lo;
     test::putRest(needs<personalNeeds, noContactNeeds>);
     test::openMenu();
-    CHECK(test::choose("Vehicle Menu"));
+    CHECK(test::choose("Vehicles Menu"));
 }
 
 } // namespace
@@ -106,6 +106,7 @@ TEST(writesWhatThePlayerTypes) {
     };
     openMenuInCar();
     fake::Keyboard::use();
+    CHECK(test::choose("Plates"));
     CHECK(test::choose("Write my own plate"));
     CHECK(fake::Keyboard::title == u"License plate");
     fake::Keyboard::confirm("zi\u00e9-06 and more");
@@ -121,6 +122,7 @@ TEST(writesWhatThePlayerTypes) {
 TEST(marksThePersonalVehicle) {
     openMenuInCar();
     AddMark::result = 7;
+    CHECK(test::choose("Personal vehicle"));
     CHECK(test::choose("Make this my personal vehicle"));
     CHECK_EQUAL(AddMark::args[1].u, Cars::handle(0).lo);
     CHECK_EQUAL(RemoveMark::count, 0);

@@ -85,7 +85,7 @@ void openAimbot() {
         });
     test::putRest(needs<targetNeeds, Topple::needs>);
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
+    CHECK(test::choose("Weapons Menu"));
     CHECK(test::choose("Aimbot"));
 }
 

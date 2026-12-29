@@ -40,7 +40,7 @@ void openVehicleMenu(const std::vector<uint32_t> &worn) {
     Wake::use();
     test::putRest(needs<Vehicle::partNeeds>);
     test::openMenu();
-    CHECK(test::choose("Vehicle Menu"));
+    CHECK(test::choose("Vehicles Menu"));
 }
 
 } // namespace

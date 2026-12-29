@@ -226,4 +226,4 @@ void frame() {
 
 const Feature missionsFeature = {.settings = settings, .init = [] { wayToStart.reset(); }, .frame = frame};
 
-const Page missionsPage = {.title = "Missions", .items = groupItems, .opened = openGroups};
+const Page missionsPage = {.title = "All missions", .items = groupItems, .opened = openGroups};

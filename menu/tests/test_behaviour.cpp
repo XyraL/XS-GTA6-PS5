@@ -34,6 +34,7 @@ void openAnimations(const char *page) {
     std::memset(fake::playerObject + originField, 0xff, sizeof(uint32_t)); /* out in the world */
     test::putRest(needs<nearbyNeeds>);
     test::openMenu();
+    CHECK(test::choose("Self Menu"));
     CHECK(test::choose("Animations Menu"));
     CHECK(test::choose(page));
 }

@@ -4,6 +4,7 @@
 #include "common/people.hpp"
 #include "common/topple.hpp"
 #include "recorded.hpp"
+#include "self/self.hpp"
 
 #include <cstring>
 #include <string>
@@ -91,7 +92,10 @@ TEST(becomesTheNearestAnimal) {
 
 TEST(playsAsAnAnimalFromTheModelChanger) {
     static Handle body;
-    openPage([] { test::putRest(needs<outfitNeeds, personNeeds, Entity::removeNeeds>); });
+    openPage([] {
+        test::putRest(needs<outfitNeeds, personNeeds, Entity::removeNeeds>);
+        test::putRest(playAsAnimalNeeds);
+    });
     body = fake::player;
     test::put(
         menu::natives::playerBecome, +[](NativeContext *context) {

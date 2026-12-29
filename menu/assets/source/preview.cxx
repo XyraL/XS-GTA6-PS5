@@ -3,6 +3,9 @@
 #include "fake_gfx.hpp"
 #include "game.hpp"
 
+#include "scripts/script.hpp"
+#include "scripts/scripts.hpp"
+
 #include "ol_loader/builds.hpp"
 
 #include "ol/gfx.hpp"
@@ -217,9 +220,15 @@ void start(const char *settings) {
                                          ? reinterpret_cast<uintptr_t>(+[](NativeContext *) {})
                                          : reinterpret_cast<uintptr_t>(place);
     }
-    /* Numbers are not filled in above, and without these the rows about cash would be grey. */
+    /* Numbers are not filled in above, and without these a few rows would be grey, as those about cash and animals. */
     test::put(values::cashReward, 1);
     test::put(values::bankReward, 1);
+    test::put(values::archetypeSpecies, 0x264);
+    constexpr uint64_t anywhere = 0x100; /* nothing is switched on, so that they are never used */
+    for (const ValueId id : {menu::values::gameCameraView, menu::values::pictureGlow, menu::values::pictureLamps,
+                             menu::values::pictureLights}) {
+        test::put(id, anywhere);
+    }
     /* The pictures themselves are for preview.mjs. */
     test::game.host.headerCount = Host::mostHeaders;
     for (Picture &header : test::game.host.headers)
@@ -229,10 +238,33 @@ void start(const char *settings) {
     test::game.hud->render(FakeMovie::readyRenders);
 }
 
+/* A script as if it were in the folder, and switched on. */
+void giveScript(const std::string &path) {
+    std::ifstream file(path);
+    std::stringstream text;
+    text << file.rdbuf();
+    test::frame();
+    ScriptBox &box = test::game.host.shared->scripts;
+    ScriptBox::File &one = box.files[0];
+    one = {};
+    std::string name = path.substr(path.rfind('/') + 1);
+    name.resize(name.rfind('.'));
+    std::strcpy(one.name, name.c_str());
+    one.size = static_cast<uint32_t>(text.str().size());
+    std::memcpy(box.text, text.str().data(), one.size);
+    box.count = 1;
+    box.list = box.wanted;
+    test::frames(2);
+    scripts::setOn(scripts::all[0], true);
+    test::frames(5);
+}
+
 void step(const std::string &text) {
     static const std::map<std::string, uint32_t> buttonsOf = {
         {"up", buttons::padUp}, {"down", buttons::padDown}, {"left", buttons::padLeft}, {"right", buttons::padRight},
         {"l1", buttons::l1},    {"r1", buttons::r1},        {"x", buttons::cross},      {"o", buttons::circle}};
+    if (text.rfind("script:", 0) == 0)
+        return giveScript(text.substr(7));
     if (text == "open")
         return test::openMenu();
     if (text[0] == '+')

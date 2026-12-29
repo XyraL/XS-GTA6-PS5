@@ -32,6 +32,7 @@ Person meet(PersonGroup group) {
     test::put(menu::natives::pedGroup, answerGroup);
     test::putRest(needs<personNeeds, fightNeeds, friendNeeds, Person::followNeeds, natives::pedAccuracy>);
     test::openMenu();
+    CHECK(test::choose("People & Objects Menu"));
     CHECK(test::choose("Bodyguard Menu"));
     CHECK(test::choose("Spawn bodyguard(s)"));
     test::frames(10);
@@ -55,7 +56,9 @@ void nextChoice() {
 }
 
 void leave() {
+    CHECK(test::choose("Manage guards"));
     CHECK(test::choose("Delete all bodyguards"));
+    test::press(buttons::circle);
 }
 
 } // namespace

@@ -77,7 +77,7 @@ void openHandling() {
         Cars::set(static_cast<int32_t>(i), idField, i);
     }
     test::openMenu();
-    CHECK(test::choose("Vehicle Menu"));
+    CHECK(test::choose("Vehicles Menu"));
     CHECK(test::choose("Handling"));
     drive(0);
 }

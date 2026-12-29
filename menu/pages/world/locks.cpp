@@ -11,6 +11,8 @@ namespace {
 /* --- Doors ----------------------------------------------------------------------------------- */
 
 bool masterKey;
+bool openVaults;
+bool noVaultAlarm;
 
 using DoorId = uint64_t;
 
@@ -28,19 +30,55 @@ void setWish(DoorId door, bool decides, bool isLocked) {
     menu::natives::doorSetLocked.call(door, isImportant, decides, isLocked, !decides);
 }
 
+uintptr_t findDoor(DoorId id) {
+    auto *const find = menu::addresses::doorFind.function<uintptr_t(DoorId door)>();
+    return find && id != 0 ? find(id) : 0;
+}
+
+/* How far a door is held open, which also moves the heavy ones that nobody can push. From OpenLeonidaModified (MIT,
+ * 2026 VI Emotes Contributors). */
+namespace heldDoor {
+
+constexpr uintptr_t wishAt = 0xee; /* a half of a float */
+constexpr uintptr_t modeAt = 0x100;
+constexpr uint16_t allTheWay = 0x3c00; /* 1.0 */
+constexpr uint8_t held = 2;
+
+bool isOpen(uintptr_t door) {
+    return memory::read<uint8_t>(door + modeAt) == held && memory::read<uint16_t>(door + wishAt) == allTheWay;
+}
+
+void open(uintptr_t door) {
+    using SetOpen = void(uintptr_t door, bool evenIfLocked, bool holds, float ratio);
+    auto *const setOpen = menu::addresses::doorSetOpen.function<SetOpen>();
+    if (setOpen && door != 0 && !isOpen(door)) {
+        setOpen(door, true, true, 1.0F);
+    }
+}
+
+void letGo(uintptr_t door) {
+    if (door != 0 && isOpen(door)) {
+        memory::write<uint8_t>(door + modeAt, 0);
+    }
+}
+
+} // namespace heldDoor
+
 class UnlockedDoor {
   public:
     UnlockedDoor() = default;
     explicit UnlockedDoor(DoorId id) : id_(id) {
-        auto *const find = menu::addresses::doorFind.function<uintptr_t(DoorId door)>();
-        const uintptr_t door = find ? find(id) : 0;
+        const uintptr_t door = findDoor(id);
         before_ = door != 0 ? memory::read<DoorWish>(door + menu::values::doorWish.get()) : DoorWish{};
     }
 
     [[nodiscard]] DoorId id() const { return id_; }
 
     void open() const { setWish(id_, true, false); }
-    void giveBack() const { setWish(id_, before_.decidesLock(), before_.isLocked()); }
+    void giveBack() const {
+        heldDoor::letGo(findDoor(id_));
+        setWish(id_, before_.decidesLock(), before_.isLocked());
+    }
 
   private:
     DoorId id_ = 0;
@@ -91,12 +129,22 @@ void unlock(uintptr_t object) {
     door.open();
 }
 
+/* Only what was locked: the other doors stay as they are. */
+void openVault(uintptr_t object) {
+    unlock(object);
+    const DoorId id = doorIdOf(object);
+    if (id != 0 && isUnlocked(id)) {
+        heldDoor::open(findDoor(id));
+    }
+}
+
 void updateDoors() {
     constexpr uint32_t frames = 20;
-    constexpr float reach = 6.0F; /* metres */
-    if (masterKey) {
+    constexpr float reach = 6.0F;       /* metres */
+    constexpr float vaultReach = 12.0F; /* a vault is often behind bars */
+    if (masterKey || openVaults) {
         if (frameNumber() % frames == 0) {
-            eachObjectNear(EntityKind::Object, reach, unlock);
+            eachObjectNear(EntityKind::Object, openVaults ? vaultReach : reach, openVaults ? openVault : unlock);
         }
         return;
     }
@@ -104,6 +152,22 @@ void updateDoors() {
         door.giveBack();
     }
     unlockedDoors.clear();
+}
+
+/* --- The alarm ------------------------------------------------------------------------------- */
+
+void keepQuiet() {
+    constexpr uint32_t clearFrames = 15;
+    if (!noVaultAlarm) {
+        return;
+    }
+    /* Each of these counts for one frame. */
+    menu::natives::alarmsOff.call();
+    menu::natives::angerOff.call();
+    menu::natives::crimesIgnore.call(Player::current(), true);
+    if (frameNumber() % clearFrames == 0) {
+        menu::natives::alarmsClear.call(0);
+    }
 }
 
 /* --- Safes ----------------------------------------------------------------------------------- */
@@ -184,14 +248,29 @@ SafeCodes safeCodes;
 
 constexpr Setting settings[] = {
     {"master_key", masterKey, false},
+    {"open_vaults", openVaults, false},
+    {"no_vault_alarm", noVaultAlarm, false},
 };
+
+constexpr auto lockNeeds =
+    listOf<nearbyNeeds, menu::natives::doorLocked, menu::natives::doorSetLocked, menu::addresses::objectMapName,
+           menu::addresses::doorNumber, menu::addresses::doorFind, menu::values::doorWish>;
 
 constexpr Item items[] = {
     Toggle("Master key (opens locked doors)", masterKey)
-        .needs(
-            needs<nearbyNeeds, menu::natives::doorLocked, menu::natives::doorSetLocked, menu::addresses::objectMapName,
-                  menu::addresses::doorNumber, menu::addresses::doorFind, menu::values::doorWish>)
+        .needs(needs<lockNeeds>)
         .about("Unlocks doors within 6 m; switching it off locks them again"),
+    Section("Banks"),
+    Toggle("Open bank vaults", openVaults)
+        .icon(icons::moneyBox)
+        .needs(needs<lockNeeds, menu::addresses::doorSetOpen>)
+        .about("Vaults and other locked doors within 12 m open wide; off closes them again"),
+    Toggle("No alarm", noVaultAlarm)
+        .icon(icons::cctvOff)
+        .needs(needs<menu::natives::alarmsClear, menu::natives::alarmsOff, menu::natives::angerOff,
+                     menu::natives::crimesIgnore>)
+        .about("Nobody gets scared or angry, and what you do is no crime while this is on"),
+    Section("Safes"),
     Action("Learn all safe codes (for good)", [] { safeCodes.press(); })
         .needs(needs<menu::natives::safeCodeKnown, menu::natives::safeCodeLearn, menu::addresses::safeCodes>)
         .about("It stays in your save, so you have to press it twice"),
@@ -200,9 +279,7 @@ constexpr Item items[] = {
 } // namespace
 
 bool isDoor(uintptr_t object) {
-    auto *const find = menu::addresses::doorFind.function<uintptr_t(DoorId door)>();
-    const DoorId id = doorIdOf(object);
-    return find && id != 0 && find(id) != 0;
+    return findDoor(doorIdOf(object)) != 0;
 }
 
 const Feature locksFeature = {
@@ -210,6 +287,7 @@ const Feature locksFeature = {
     .frame =
         [] {
             updateDoors();
+            keepQuiet();
             safeCodes.update();
         },
 };

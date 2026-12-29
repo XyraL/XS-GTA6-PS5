@@ -78,6 +78,7 @@ void openPage() {
     rememberMade(Objects::entity(0));
     rememberMade(Objects::entity(1));
     test::openMenu();
+    CHECK(test::choose("People & Objects Menu"));
     CHECK(test::choose("Object Spooner Menu"));
 }
 

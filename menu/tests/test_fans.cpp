@@ -37,7 +37,7 @@ void openChaos() {
     test::putRest(needs<fansNeeds>);
     test::openMenu();
     CHECK(test::choose("World Menu"));
-    CHECK(test::choose("Chaos & Zombies"));
+    CHECK(test::choose("Chaos & Gore"));
 }
 
 } // namespace

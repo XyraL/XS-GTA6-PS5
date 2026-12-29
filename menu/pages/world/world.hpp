@@ -15,6 +15,9 @@ extern const ol::Feature waterFeature;
 extern const ol::Page timePage;
 extern const ol::Feature timeFeature;
 
+/* Sets the clock and lets it run from there, also when it stood still or followed the real time. */
+void pickHour(int32_t hour);
+
 extern const ol::Page trafficPage;
 extern const ol::Feature trafficFeature;
 
@@ -44,6 +47,7 @@ extern const ol::Feature pedGodFeature;
 
 /* Chaos */
 extern const ol::Page chaosPage;
+extern const ol::Page nightsPage; /* zombies and Purge night */
 extern const ol::Feature chaosFeature;
 
 /* Switches the engine of a vehicle off. */

@@ -2,6 +2,7 @@
 
 #include "common/fixed_list.hpp"
 #include "particles/particles.hpp"
+#include "world/gore.hpp"
 
 using namespace ol;
 
@@ -32,6 +33,9 @@ void spray(const Entity &person) {
     constexpr uint32_t chest = 0; /* the middle */
     constexpr float scales[] = {0.0F, 1.0F, 2.0F, 4.0F};
     static_assert(count(scales) == blood::none, "one scale for each amount");
+    if (blood::amount == 0 || !loadParticles(bloodMist.file)) {
+        return;
+    }
     burstParticle(bloodMist, person, chest, scales[blood::amount]);
 }
 
@@ -44,6 +48,7 @@ void watch(const Entity &person) {
     }
     if (health < seen->health) {
         spray(person);
+        gore::hurt(person.asPerson(), seen->health - health, health <= 0);
     }
     seen->health = health;
     seen->isNear = true;
@@ -53,11 +58,11 @@ constexpr float reach = 50.0F; /* metres */
 
 void addBlood() {
     constexpr uint32_t framesBetween = 4;
-    if (blood::amount == 0 || blood::amount == blood::none) {
+    if ((blood::amount == 0 && !gore::isOn) || blood::amount == blood::none) {
         people.clear();
         return;
     }
-    if (frameNumber() % framesBetween != 0 || !loadParticles(bloodMist.file)) {
+    if (frameNumber() % framesBetween != 0) {
         return;
     }
     for (Seen &seen : people) {

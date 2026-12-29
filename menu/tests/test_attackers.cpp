@@ -24,7 +24,7 @@ void openOtherPeds() {
               menu::natives::pedCombatMovement, menu::natives::pedGroup, menu::natives::pedIgnoreEvents>);
     Street::addCar(); /* so that new ones have a number other than 0 */
     test::openMenu();
-    CHECK(test::choose("Bodyguard Menu"));
+    CHECK(test::choose("People & Objects Menu"));
     CHECK(test::choose("Other peds"));
 }
 

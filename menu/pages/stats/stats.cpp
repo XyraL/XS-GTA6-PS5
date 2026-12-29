@@ -2,6 +2,7 @@
 
 #include "stats/bags.hpp"
 #include "stats/character.hpp"
+#include "stats/fitness.hpp"
 #include "stats/relationship.hpp"
 
 using namespace ol;
@@ -140,6 +141,10 @@ constexpr Item items[] = {
         .onChange(relationship::changePoints)
         .needs(needs<relationshipNeeds>)
         .about("The stage above follows the points"),
+    Toggle("Strength and cardio never drop", staysTrained)
+        .icon(icons::weights)
+        .needs(needs<fitnessNeeds>)
+        .about("Jason and Lucia keep what they have without training, and can still get stronger"),
     Section("Cash"),
     Choice("Add cash", amount, amountNames)
         .withoutPosition()

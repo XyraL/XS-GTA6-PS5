@@ -1,5 +1,6 @@
 #pragma once
 
+#include "common/topple.hpp"
 #include "ol/ol.hpp"
 
 extern const ol::Page selfPage;
@@ -67,3 +68,13 @@ void playAsAnimal(uint64_t model);
 bool isPlayingAsAnimal(); /* one of those */
 void endPlayingAsAnimal();
 extern const ol::OffsetId *const playAsAnimalNeeds;
+ol::Person bodyLeftBehind(); /* the player's own while they are somebody else, or empty */
+
+extern bool attacksAsAnimal; /* with R2 */
+inline constexpr auto animalAttackNeeds =
+    ol::listOf<ol::natives::pedAttack, ol::natives::pedWalkTo, ol::natives::pedStopTasks, ol::Person::healthNeeds,
+               Topple::needs, ol::nearbyNeeds, ol::values::archetypeSpecies>;
+
+/* Ride animals */
+extern const ol::Page ridePage;
+extern const ol::Feature rideFeature;

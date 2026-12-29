@@ -6,11 +6,12 @@
 
 using namespace ol;
 
+bool attacksAsAnimal;
+
 namespace {
 
 int32_t radius; /* metres */
 bool holdSquare;
-bool attacksAsAnimal;
 
 /* --- Possess --------------------------------------------------------------------------------- */
 
@@ -59,12 +60,23 @@ void removeLeftAnimal() {
     leftAnimal = {};
 }
 
+/* It has its own mind back, and a tiger bites whoever stands beside it. So it is gone for everybody at once, although
+ * the game needs a moment before it can really be taken away. */
+void makeHarmless(const Person &animal) {
+    menu::natives::pedIgnoreEvents.call(animal, true);
+    animal.stop();
+    animal.setFrozen(true);
+    animal.setVisible(false);
+    menu::natives::entityCollision.call(animal, false, 0, 1);
+}
+
 void leaveMadeAnimal() {
     constexpr uint32_t settleFrames = 30;
     removeLeftAnimal();
     isInMadeAnimal = false;
     leftAnimal = madeAnimal;
     madeAnimal = {};
+    makeHarmless(leftAnimal);
     Scheduler::later({.frames = settleFrames}, removeLeftAnimal);
 }
 
@@ -136,9 +148,6 @@ void animalAppeared(const Person &animal) {
  * them once it is close. */
 class AnimalAttack {
   public:
-    static constexpr auto needs = listOf<natives::pedAttack, natives::pedWalkTo, natives::pedStopTasks,
-                                         Person::healthNeeds, Topple::needs, nearbyNeeds, values::archetypeSpecies>;
-
     void update(const Player &player) {
         const bool isHeld = attacksAsAnimal && padInput().isHeld(buttons::r2);
         const bool isPressed = isHeld && !wasHeld_;
@@ -319,7 +328,7 @@ constexpr Item items[] = {
         .needs(possessNeeds)
         .about("Hold it for one second to become the nearest person or animal"),
     Toggle("Attack with R2 as an animal", attacksAsAnimal)
-        .needs(needs<AnimalAttack::needs>)
+        .needs(needs<animalAttackNeeds>)
         .about("Hold R2 to run at whoever is in front of you and bite them"),
     Section("Clone"),
     Action("Clone yourself", clone)
@@ -332,6 +341,10 @@ constexpr Item items[] = {
 
 bool isInAnotherBody() {
     return static_cast<bool>(own);
+}
+
+Person bodyLeftBehind() {
+    return own;
 }
 
 void playAsAnimal(uint64_t model) {
@@ -361,7 +374,9 @@ void endPlayingAsAnimal() {
 }
 
 const OffsetId *const playAsAnimalNeeds =
-    needs<menu::natives::playerBecome, natives::entityKeep, personNeeds, Entity::removeNeeds>;
+    needs<menu::natives::playerBecome, natives::entityKeep, personNeeds, Entity::removeNeeds, natives::pedStopTasks,
+          natives::entityFreeze, natives::entityVisible, menu::natives::entityCollision,
+          menu::natives::pedIgnoreEvents>;
 
 const Feature possessFeature = {.settings = settings, .init = reset, .frame = frame};
 

@@ -143,6 +143,7 @@ void openPage() {
     put(2, cone, 5.0F);
     put(3, unknown, 500.0F);
     test::openMenu();
+    CHECK(test::choose("People & Objects Menu"));
     CHECK(test::choose("Object Spooner Menu"));
 }
 

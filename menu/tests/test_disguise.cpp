@@ -119,7 +119,8 @@ void openVehicles() {
     objectsDeleted = 0;
     shown = 0;
     test::openMenu();
-    CHECK(test::choose("Vehicle Menu"));
+    CHECK(test::choose("Vehicles Menu"));
+    CHECK(test::choose("Extras"));
     CHECK(test::select("Disguise my vehicle"));
 }
 

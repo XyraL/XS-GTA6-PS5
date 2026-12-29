@@ -89,6 +89,7 @@ void openPaired() {
     played.clear();
     isBlocked = false;
     test::openMenu();
+    CHECK(test::choose("Self Menu"));
     CHECK(test::choose("Animations Menu"));
     CHECK(test::choose("Paired animations"));
 }

@@ -49,7 +49,7 @@ void openCompanions() {
                         Vehicle::seatNeeds, Entity::moveNeeds, natives::pedStopTasks, natives::pedAccuracy>);
     Street::addCar();
     test::openMenu();
-    CHECK(test::choose("Bodyguard Menu"));
+    CHECK(test::choose("People & Objects Menu"));
     CHECK(test::choose("Companions"));
 }
 

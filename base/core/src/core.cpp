@@ -10,6 +10,7 @@
 #include "core/play.hpp"
 #include "core/preview.hpp"
 #include "core/render.hpp"
+#include "core/script_files.hpp"
 #include "core/search.hpp"
 #include "core/spawn.hpp"
 #include "core/store.hpp"
@@ -384,6 +385,7 @@ void startCore(const Host *host) {
     resetHelp();
     resetKeyboard();
     resetMusic();
+    resetScriptFiles();
     forgetMade();
     resetPersonSpawning();
     resetClothes();

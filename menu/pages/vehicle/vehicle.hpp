@@ -33,6 +33,8 @@ extern const ol::Page drivingPage;
 extern const ol::Feature drivingFeature;
 
 extern const ol::Page extrasPage;
+extern const ol::Page stuntsPage;
+extern const ol::Page carDamagePage;
 extern const ol::Feature extrasFeature;
 
 extern const ol::Page towingPage;

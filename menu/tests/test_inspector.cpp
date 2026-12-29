@@ -68,7 +68,7 @@ void openInspector() {
     aimed = {};
     Health::result = 250;
     test::openMenu();
-    CHECK(test::choose("HUD & Camera Menu"));
+    CHECK(test::choose("People & Objects Menu"));
     CHECK(test::choose("Inspector Menu"));
 }
 

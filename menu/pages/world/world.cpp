@@ -1,8 +1,10 @@
 #include "world/world.hpp"
 
 #include "common/picture_change.hpp"
+#include "misc/misc.hpp"
 #include "particles/particles.hpp"
 #include "world/density.hpp"
+#include "world/disasters.hpp"
 
 using namespace ol;
 
@@ -39,6 +41,7 @@ void keepEmpty() {
 int32_t blackout;
 constexpr const char *blackoutNames[] = {"Off", "City", "Everything", nullptr};
 constexpr int32_t everything = 2;
+bool isPowerCut; /* by a disaster, in this frame */
 
 /* A test of the game that is never shown. Not all of them will do: some are switched off or have a low priority. */
 BorrowedChange darkness(0x68ce9624, 7);
@@ -62,12 +65,14 @@ constexpr const OffsetId *blackoutNeeds = needs<borrowedChangeNeeds, menu::nativ
                                                 menu::values::pictureLamps, menu::values::pictureLights>;
 
 void updateBlackout() {
+    const bool isOut = blackout != 0 || isPowerCut;
+    isPowerCut = false;
     if (!areKnown(blackoutNeeds)) {
         return;
     }
-    switchFarLights(blackout != 0);
+    switchFarLights(isOut);
     const auto glow = static_cast<uint32_t>(menu::values::pictureGlow.get());
-    if (blackout == 0) {
+    if (!isOut) {
         darkness.hide(pictureNumber(glow, 1.0F));
         return;
     }
@@ -134,16 +139,30 @@ constexpr Item items[] = {
     Submenu("Clear area", clearPage).about("Removes cars, people, animals or objects around you"),
     Submenu("Doors & safes", locksPage),
     Section("Special events"),
-    Submenu("Chaos & Zombies", chaosPage),
+    Submenu("Natural disasters", disastersPage)
+        .icon(icons::umbrella)
+        .about("Tornadoes, earthquakes, and a hurricane that floods the coast"),
+    Submenu("Zombies & Purge", nightsPage)
+        .icon(icons::skull)
+        .about("Zombies from all sides, or a night on which nothing is a crime"),
+    Submenu("Chaos & Gore", chaosPage).icon(icons::bolt),
     Submenu("Particles Menu", particlesPage)
         .icon(icons::bomb)
         .about("Smoke, fire, sparks and more, where you want them"),
+    Section("Story"),
+    Submenu("Missions Menu", missionsMenuPage)
+        .icon(icons::trophy)
+        .about("Go to missions, play them again, and skip cutscenes"),
 };
 
 } // namespace
 
 void cutEngine(const Entity &vehicle) {
     natives::vehicleStartEngine.call(vehicle, false, true, false);
+}
+
+void powerCut::useNow() {
+    isPowerCut = true;
 }
 
 const Feature worldFeature = {.init = init, .frame = frame};

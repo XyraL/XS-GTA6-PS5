@@ -1,8 +1,7 @@
 #include "world/world.hpp"
 
-#include "common/entity_data.hpp"
-#include "common/fixed_list.hpp"
 #include "particles/particles.hpp"
+#include "world/pulled_objects.hpp"
 
 using namespace ol;
 
@@ -80,97 +79,7 @@ void pullPerson(const Entity &person) {
     pull(person);
 }
 
-/* The objects in the pull of the hole. There can be more around than the game has handles for, so only some. */
-class PulledObjects {
-  public:
-    void update() {
-        constexpr uint32_t framesBetween = 15;
-        if (frameNumber() % framesBetween == 0) {
-            forgetGone();
-            nearest_.clear();
-            eachObjectNear(EntityKind::Object, reach, [](uintptr_t object) { pulled().consider(object); });
-            for (const Near &each : nearest_) {
-                add(each.object);
-            }
-        }
-        for (const Pulled &each : objects_) {
-            menu::natives::entityWake.call(each.entity); /* the game leaves them asleep until something touches them */
-            pull(each.entity);
-        }
-    }
-
-    void clear() { objects_.clear(); }
-
-    static PulledObjects &pulled() {
-        static PulledObjects objects;
-        return objects;
-    }
-
-  private:
-    struct Pulled {
-        Entity entity;
-        uintptr_t object = 0;
-    };
-
-    struct Near {
-        uintptr_t object = 0;
-        float distance = 0.0F;
-    };
-
-    /* What is far away makes room for others. */
-    void forgetGone() {
-        constexpr float far = 3.0F * reach;
-        const Vec3 center = Player::current().position();
-        for (int32_t i = objects_.size() - 1; i >= 0; i--) {
-            const bool isGone = objects_[i].entity.object() != objects_[i].object || isRemoved(objects_[i].object);
-            if (isGone || objects_[i].entity.distanceTo(center) > far) {
-                objects_.remove(i);
-            }
-        }
-    }
-
-    bool has(uintptr_t object) const {
-        // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
-        for (const Pulled &each : objects_) {
-            if (each.object == object) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /* What somebody holds stays with them. */
-    void consider(uintptr_t object) {
-        const float distance = objectPosition(object).distance(Player::current().position());
-        if ((nearest_.isFull() && distance >= nearest_[nearest_.size() - 1].distance) || isAttached(object) ||
-            has(object)) {
-            return;
-        }
-        int32_t place = nearest_.size();
-        while (place > 0 && nearest_[place - 1].distance > distance) {
-            place--;
-        }
-        if (nearest_.isFull()) {
-            nearest_.remove(nearest_.size() - 1);
-        }
-        nearest_.insert(place, {.object = object, .distance = distance});
-    }
-
-    void add(uintptr_t object) {
-        if (objects_.isFull()) {
-            return;
-        }
-        if (const Entity entity = Entity::of(object); entity.handle()) {
-            objects_.add({.entity = entity, .object = object});
-        }
-    }
-
-    static constexpr int32_t most = 128;
-    static constexpr float reach = 40.0F; /* metres */
-
-    FixedList<Pulled, most> objects_;
-    FixedList<Near, most> nearest_; /* those that are not pulled yet */
-};
+PulledObjects pulledObjects;
 
 /* Where the player looks, but not in the ground. */
 void placeHole() {
@@ -188,7 +97,7 @@ void updateHole() {
     }
     isPlaced = holeOn;
     if (!holeOn) {
-        PulledObjects::pulled().clear();
+        pulledObjects.clear();
         return;
     }
     const bool isEverything = holePulls == pulls::everything;
@@ -199,7 +108,8 @@ void updateHole() {
         eachNear(EntityKind::Person, reach, pullPerson);
     }
     if (isEverything || holePulls == pulls::objects) {
-        PulledObjects::pulled().update();
+        constexpr float objectReach = 40.0F;
+        pulledObjects.update(Player::current().position(), objectReach, pull);
     }
 }
 
@@ -324,8 +234,7 @@ constexpr Setting settings[] = {
 };
 
 constexpr const OffsetId *moveNeeds = needs<nearbyNeeds, Entity::velocityNeeds, natives::entityHeight>;
-constexpr const OffsetId *holeNeeds =
-    needs<nearbyNeeds, Entity::velocityNeeds, menu::addresses::entityAttachment, menu::natives::entityWake>;
+constexpr const OffsetId *holeNeeds = needs<pulledObjectNeeds>;
 
 constexpr Item items[] = {
     Toggle("No gravity (nearby)", noGravity)

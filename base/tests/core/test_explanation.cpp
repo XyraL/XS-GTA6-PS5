@@ -24,7 +24,7 @@ constexpr Page page = {.title = "Page", .items = items};
 /* Shows the page with the cursor on a row, and renders it. */
 class ShownPage {
   public:
-    ShownPage() : navigation_(page, 8, test::openCombo) {
+    explicit ShownPage(const Page &shown = page) : navigation_(shown, 8, test::openCombo) {
         fakeGfx.letterWidth = 10.0;
         press(test::openCombo);
         movie_.render(FakeMovie::readyRenders + 1);
@@ -180,4 +180,13 @@ TEST(explanationsNeverCoverTheMenu) {
             }
         }
     }
+}
+
+TEST(anInfoCanShowATextThatStays) {
+    static constexpr Item folder[] = {Info("Folder", nullptr).showing("somewhere else")};
+    static constexpr Page folderPage = {.title = "Page", .items = folder};
+    test::startWithoutHud();
+    ShownPage shown(folderPage);
+    shown.render();
+    CHECK_EQUAL(fieldsWith("somewhere else").size(), 1U);
 }

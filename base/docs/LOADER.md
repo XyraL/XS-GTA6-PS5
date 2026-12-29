@@ -11,6 +11,7 @@ game, and stays until the game closes to keep the log and the settings file, and
   points five calls at the core             trampolines for the five hooks
   saves log lines and settings    <------   shared block
   turns songs into sound          ------>   music in the shared block
+  reads the user's scripts        ------>   texts in the shared block
 ```
 
 The core runs inside the game, so a native call or a memory read is an ordinary call or read. The
@@ -115,6 +116,13 @@ one side only.
 - `song.cpp` reads the files. To support another kind, add a `SongDecoder` for it to the list `kinds`.
 - `base/third_party/` has the decoders for MP3, FLAC and Ogg Vorbis. They are not our code, are in the public domain,
   and stay as they came.
+
+## Scripts
+
+`ScriptBox` in `base/core/include/core/script_box.hpp` is the part of the shared block for the files in
+`/data/<id>/scripts/`. The core asks for a reading by raising a number, and leaves the list alone until the loader has
+answered with the same number. In between, `script_folder.cpp` looks now and then whether a file has another date or
+size, and only says so. The loader does not know what is in the files: that is up to the core, see [lua.md](api/lua.md).
 
 ## Memory
 

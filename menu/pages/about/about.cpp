@@ -17,6 +17,7 @@ constexpr Item items[] = {
     Info("GitHub", [](TextWriter &out) { out.append("github.com/XyraL"); }),
     Info("Built on", [](TextWriter &out) { out.append("OpenLeonidaMenu"); }),
     Info("Original author", [](TextWriter &out) { out.append("James St-Pierre"); }),
+    Info("Scripts run on", [](TextWriter &out) { out.append("Lua 5.4 by PUC-Rio"); }),
 };
 
 } // namespace

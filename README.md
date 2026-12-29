@@ -36,9 +36,9 @@ and many of the features. The looks, the Customize page and the Vexx mods are ou
 > stats, change things that the game saves.
 
 > [!NOTE]
-> **v0.4: XyraL Menu is now Vexx.** Your settings, outfits and saved cars stay. The look you had is under
-> *Customize > My looks > Use look 3*. If something does not work for you, please
-> [tell me](https://github.com/XyraL/XS-GTA6-PS5/issues).
+> **v1.0 is our biggest update so far**, with 17 new mods: natural disasters, time and portal powers, an attack drone,
+> a bodycam, police vehicles, Purge night and animals to ride. It also runs **Lua scripts** now, and
+> everything is in 10 tabs instead of 16. Your settings, outfits and saved cars stay. If something does not work for you, please [tell me](https://github.com/XyraL/XS-GTA6-PS5/issues).
 
 ## What it supports
 
@@ -67,14 +67,15 @@ To check your game version, highlight the game on the PS5 home screen, press **O
 ## How to inject it
 
 1. Back up your save.
-2. Download `vexx-gta6-v0.4.elf` from [Releases](https://github.com/XyraL/XS-GTA6-PS5/releases).
+2. Download `vexx-gta6-v1.0.elf` from [Releases](https://github.com/XyraL/XS-GTA6-PS5/releases).
 3. Jailbreak your PS5 and make sure your ELF loader is running. With a retail copy, load kstuff now.
-4. Open GTA 6 and load all the way into **story mode**. If another menu is already loaded, close the game and open it again first.
+4. Open GTA 6 and load all the way into the game. If another menu is already loaded, close the game and open it again first.
 5. In NetCat GUI, enter your PS5's IP address and port `9021`, drag the file in, and click **Inject Payload**.
    The IP is on the PS5 under **Settings > Network > Connection Status > View Connection Status**.
 6. The game shows which buttons open the menu: **R3 + D-pad Right**.
 
-Nothing is installed and your game files are not changed. Send it again each time you start the game.
+Nothing is installed and your game files are not changed. Send it again each time you start the game. Your settings and
+scripts are kept in `/data/xyralscripts/` on the PS5.
 
 ## Vexx Originals
 
@@ -90,6 +91,37 @@ Mods that only this menu has. Your records are kept.
 | Midas Touch | Every car you get into turns to gold, silver, bronze, hot pink, purple, blue or black. Cars near you too, if you like |
 | Money Rain | Bags of cash appear around you |
 
+## Powers and disasters
+
+![The pages FPV & attack drone, Bodycam, Natural disasters, Powers, Ride animals and Zombies & Purge of the Vexx GTA 6 mod menu](menu/docs/new.png)
+
+| | What it does |
+|---|---|
+| Rewind | Hold a button to go back up to 10 seconds, with your car, your speed and your health |
+| Stop time | Everybody and every car around you stands still, and you keep moving |
+| Portals | Put two, then walk or drive through. With a portal gun, and traffic can use them too |
+| Tornadoes | They come after you and pull in cars, people and things |
+| Earthquake | The ground shakes, cars jump, the lights go out, and two weaker ones follow |
+| Hurricane | Strong wind, lightning, power cuts, rising water, and tornadoes in it |
+| FPV & attack drone | Easy or acro controls. Drop bombs, or fly it into a target |
+| Bodycam | See the game through a police camera, on foot and in the car, with the date, the time and a badge number. Chest, shoulder or helmet, and a dashcam |
+| Police vehicles | 32 of them, in 193 looks |
+| Purge night | Sirens at 22:00, the city goes dark, and everybody fights until 06:00. Nothing is a crime, and they come for you too if you like |
+| Ride animals | Sit on the back of an alligator, a horse, a bear, a tiger or, in the water, a shark, and steer it yourself |
+
+## Lua scripts
+
+Vexx runs small mods that people write in **Lua**. Put a `.lua` file into `/data/xyralscripts/scripts/` on the PS5, and it
+shows up under **Vexx > Vexx Scripts** with its own page, even while you play. A script can also come as an `.elf` that you send
+like Vexx itself, so that you need no FTP.
+
+- No scripts are included. You choose which ones you want.
+- A script can only use the game. It cannot reach your files or the internet.
+- When a script has a mistake, the menu shows the line, and everything else goes on.
+
+**Want to write one?** The [script guide](menu/docs/SCRIPTS.md) has everything with examples: rows in the menu, cars, people,
+marks on the map, texts on the screen, and events.
+
 ## Also only in Vexx
 
 | | What it does |
@@ -103,7 +135,7 @@ Mods that only this menu has. Your records are kept.
 
 ## Make it yours
 
-Everything about how the menu looks is on one page, **Customize**:
+Everything about how the menu looks is under **Settings > Customize Menu**:
 
 | | What it does |
 |---|---|
@@ -117,21 +149,18 @@ Everything about how the menu looks is on one page, **Customize**:
 
 ## Everything else
 
-| Menu | What it does |
+| Tab | What it does |
 |---|---|
-| Self | God mode, health, consumables, movement, flying, abilities, forcefield, body and face shape, outfits, other characters and animals |
-| Stats | Cash, bank, relationship, and the profile and fitness of Jason and Lucia |
-| Wanted Level | Set, clear or freeze the wanted level, and what the police do |
-| Vehicle | Spawn vehicles, also with the game's ready-made looks; customize them like in a garage, with the parts that fit, and save them; paint, your own license plate, handling, driving, protection, towing |
-| Weapon | Give weapons, ammo, aimbot, special bullets and fun guns |
-| Teleport | The waypoint, many places, hidden maps, and your own saved locations |
-| World | Weather, time, gravity, traffic, chaos and zombies, smoke and other effects |
-| Bodyguard | Guards with formations and weapons, attackers and pets |
-| Object Spooner | Place objects, people and animals |
-| Animations | Play animations |
-| HUD & Camera | The map, the frame rate on the screen, ESP, camera and screen effects |
-| Missions & Radio | Missions, help with button scenes, the radio and your own music |
-| Settings | Hotkeys, the quick wheel, all active mods in one list, everything off at once, and the buttons that open the menu |
+| Vexx | Vexx Originals, powers, one-tap modes, Chaos Roulette, Race & Stunt Maker, your Lua scripts and Performance mode |
+| Self | God mode, health, movement, flying, abilities, animations, cash and stats, body and face shape, outfits, other characters, and animals to ride |
+| Vehicles | Spawn, customize, paint, your own license plate, handling, driving, stunts, protection, towing, the radio and your own music |
+| Weapons | Give weapons, ammo, aimbot, special bullets and fun guns |
+| Police | Your wanted level: set, clear or freeze it, what the police do, and police vehicles |
+| People & Objects | Bodyguards with formations and weapons, companions, a convoy, a chauffeur, and objects, people and animals to place |
+| World | Weather, time, gravity, traffic, natural disasters, zombies, Purge night, more gore, bank vaults (V3 only), smoke and other effects, missions and skip cutscenes |
+| Teleport | The waypoint, many places, hidden maps, your own saved locations, and a finder for collectibles (V3 only) |
+| Camera & HUD | Bodycam, Photo Mode, the drone, camera and screen effects, the map, the frame rate on the screen, and ESP |
+| Settings | Themes, headers, colours, fonts and your own looks, hotkeys, the quick wheel, and all active mods in one list |
 
 Long lists such as vehicles and weapons show a picture of what you are about to choose.
 
@@ -156,11 +185,11 @@ The game keeps the sticks and all other buttons, so you can walk and drive while
 | What you see | What to do |
 |---|---|
 | NetCat GUI cannot connect | Check the IP, and that the PC and PS5 are on the same network. Make sure the ELF loader is running and the port is 9021. |
-| "Already running." | It is loaded. Press **R3 + D-pad Right** in story mode. |
-| "Story mode did not start. Send the menu again." | Load into story mode, then send the file again |
+| "Already running." | It is loaded. Press **R3 + D-pad Right** in the game. |
+| "Story mode did not start. Send the menu again." | Load all the way into the game, then send the file again |
 | "This copy of the game needs kstuff." | You have a retail copy. Load kstuff, then send the menu again. |
 | "The menu could not be loaded. See loader.log." | Your game version or copy is probably not supported. The log says why. |
-| You liked the old look more | *Customize > My looks > Use look 3*, or *Customize > Menu looks > First version* |
+| You liked the old look more | *Settings > Customize Menu > My looks > Use look 3*, or *Settings > Customize Menu > Menu looks > First version* |
 | Anything else | [Open an issue](https://github.com/XyraL/XS-GTA6-PS5/issues) with your firmware, game version and `/data/xyralscripts/loader.log` |
 
 ## Build
@@ -189,6 +218,7 @@ unless changed in the settings. The log and settings are in `/data/xyralscripts/
 
 ## More
 
+- [SCRIPTS.md](menu/docs/SCRIPTS.md): write your own Lua scripts for Vexx
 - [FORKING.md](base/docs/FORKING.md): make your own menu, with an example, and keep it up to date
 - [API.md](base/docs/API.md): what a page or feature can use
 - [OFFSETS.md](base/docs/OFFSETS.md): game addresses, and supporting another game version
@@ -200,8 +230,13 @@ unless changed in the settings. The log and settings are in `/data/xyralscripts/
 
 - **James St-Pierre (jamesst20)**: OpenLeonidaMenu, which this menu is built on, and the way it loads into retail copies
 - **ziernaht, ReSo72 and toshixxxx**: their work on OpenLeonidaMenu v0.5, which v0.3 includes
+- **[OpenLeonidaModified](https://github.com/ThePirateStoner/OpenLeonidaModified)** by the VI Emotes contributors (MIT): how the game keeps
+  collectibles and holds doors open
+- **[LeonidaX](https://github.com/a0yark/LeonidaX)** by a0yark (MIT), Basic Menu and gta6karte.de: where the collectibles are
+- **[Kerosene](https://github.com/ACDevkit/Kerosene)** (MIT): when a cutscene can be skipped
+- **[Lua](https://www.lua.org/)** 5.4 by Lua.org, PUC-Rio (MIT): the language of the scripts
 - **[zodyking](https://github.com/zodyking)**: testing
-- **XyraLScripts**: the looks, the themes and the Vexx mods
+- **XyraLScripts**: the looks, the themes, the Vexx mods and the script support
 
 MIT, see [LICENSE](LICENSE).
 

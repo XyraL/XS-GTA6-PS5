@@ -16,6 +16,7 @@ namespace {
 
 void openLayout() {
     test::openMenu();
+    CHECK(test::choose("Settings Menu"));
     CHECK(test::choose("Customize Menu"));
     CHECK(test::choose("Layout"));
 }
@@ -50,6 +51,7 @@ TEST(colorsOfAPartCanBeChanged) {
         config.theme.accent++;
     }
     test::openMenu();
+    CHECK(test::choose("Settings Menu"));
     CHECK(test::choose("Customize Menu"));
     CHECK(test::choose("Colours & Fonts"));
     CHECK(test::choose("Own colours"));
@@ -119,6 +121,7 @@ TEST(disablingAllModsCanBeUndone) {
     test::press(test::openCombo);
     test::openMenu(); /* so that there is something to save */
     test::press(buttons::circle);
+    CHECK(test::choose("Settings Menu"));
     CHECK(test::choose("Customize Menu"));
     CHECK(test::select("Theme"));
     test::press(buttons::padRight);
@@ -131,6 +134,7 @@ TEST(disablingAllModsCanBeUndone) {
 
 TEST(showsTheActiveMods) {
     test::start("spawn_inside=1\n");
+    switchAllOff(); /* what other tests left on */
     test::openMenu();
     CHECK(test::choose("Settings Menu"));
     CHECK(test::choose("Active mods"));
@@ -183,7 +187,7 @@ TEST(undoesWhatTheUserDidNotChangeSince) {
     test::putRest(needs<Entity::velocityNeeds>);
     switchAllOff();
     test::openMenu();
-    CHECK(test::choose("Vehicle Menu"));
+    CHECK(test::choose("Vehicles Menu"));
     CHECK(test::choose("Driving"));
     CHECK(test::select("Car gravity"));
     test::press(buttons::padRight); /* now it is 1 */
@@ -198,6 +202,7 @@ TEST(disablingAllModsKeepsWhatIsNotOffAtFirst) {
     switchAllOff();
     test::frames(2);
     test::openMenu();
+    CHECK(test::choose("Self Menu"));
     CHECK(test::choose("Animations Menu"));
     CHECK(test::select("Blend"));
     CHECK(test::shows(">Smooth"));

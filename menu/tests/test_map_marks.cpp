@@ -59,7 +59,7 @@ TEST(removesOnlyTheMarksOfTheMenu) {
     start();
     FakeMarks::put(1, markStyles::objective, 0, fake::playerPosition);
     FakeMarks::put(2, ours, 0, fake::playerPosition);
-    CHECK(test::choose("HUD & Camera Menu"));
+    CHECK(test::choose("Camera & HUD Menu"));
     CHECK(test::choose("Map Menu"));
     CHECK(test::choose("Remove marks left by the menu"));
     CHECK_EQUAL(removals, 1);
@@ -71,6 +71,7 @@ TEST(marksSpawnedPeopleOnTheMap) {
     constexpr uint32_t number = 0x501;
     start();
     Add::result = number;
+    CHECK(test::choose("People & Objects Menu"));
     CHECK(test::choose("Object Spooner Menu"));
     CHECK(test::choose("Show spawned things on the map"));
     test::frames(aSecond);

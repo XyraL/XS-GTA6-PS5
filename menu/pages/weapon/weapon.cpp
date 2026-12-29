@@ -92,4 +92,4 @@ Vec3 muzzle() {
 
 const Feature weaponFeature = {.settings = settings, .frame = frame};
 
-const Page weaponPage = {.title = "Weapon Menu", .items = items};
+const Page weaponPage = {.title = "Weapons Menu", .items = items};

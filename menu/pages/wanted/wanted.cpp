@@ -2,6 +2,7 @@
 
 #include "common/fight.hpp"
 #include "common/map_mark.hpp"
+#include "world/purge.hpp"
 
 using namespace ol;
 
@@ -121,17 +122,18 @@ class PoliceMarks {
 
 void frame() {
     const Player player = Player::current();
-    isIgnoredByPolice = ignored || incognito;
+    const bool isLawful = incognito || purge::isOn; /* whatever they do */
+    isIgnoredByPolice = ignored || isLawful;
     for (EntitySwitch &each : switches) {
         each.update(player);
     }
-    if (noCrimes || incognito) {
+    if (noCrimes || isLawful) {
         menu::natives::crimesIgnore.call(player, true); /* the game forgets it after each frame */
     }
     PoliceMarks::update();
     applyLimit();
     applyDifficulty(player);
-    if (neverWanted || incognito) {
+    if (neverWanted || isLawful) {
         if (isWanted(player)) {
             player.setWantedLevel(0);
         }
@@ -199,10 +201,13 @@ constexpr Item items[] = {
         .icon(icons::policeStation)
         .needs(needs<menu::natives::policeDifficulty, menu::natives::policeResetDifficulty>)
         .about("How dangerous the police are"),
+    Submenu("Police vehicles", policeCarsPage)
+        .icon(icons::car)
+        .about("32 cars, bikes, boats and aircraft in every look the police have"),
 };
 
 } // namespace
 
 const Feature wantedFeature = {.settings = settings, .frame = frame};
 
-const Page wantedPage = {.title = "Wanted Level Menu", .items = items};
+const Page wantedPage = {.title = "Police Menu", .items = items};

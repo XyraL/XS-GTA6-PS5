@@ -150,6 +150,10 @@ class Item {
         return item;
     }
 
+    /* The text beside an Info that has no function, for a list that is made while the game runs. It must stay where it
+     * is, and may change there. */
+    [[nodiscard]] constexpr Item showing(const char *text) const { return with(text); }
+
     /* Greys the item out in game versions without these: .needs(ol::needs<menu::natives::setHealth>) */
     [[nodiscard]] constexpr Item needs(const OffsetId *list) const {
         Item item = *this;
@@ -181,6 +185,10 @@ class Item {
     [[nodiscard]] constexpr const ChoiceValue &choice() const { return choice_; }
     [[nodiscard]] constexpr const Page &page() const { return *page_; }
     [[nodiscard]] constexpr WriteText text() const { return text_; }
+    /* What showing() got, or nullptr. */
+    [[nodiscard]] constexpr const char *shownText() const {
+        return kind_ == ItemKind::Info && !text_ ? static_cast<const char *>(context_) : nullptr;
+    }
     [[nodiscard]] constexpr const ItemFunction &changeFunction() const { return onChange_; }
     [[nodiscard]] constexpr const ItemFunction &confirmFunction() const { return onConfirm_; }
 

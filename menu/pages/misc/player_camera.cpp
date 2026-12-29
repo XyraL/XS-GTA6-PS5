@@ -1,3 +1,4 @@
+#include "misc/bodycam.hpp"
 #include "misc/crash_camera.hpp"
 #include "misc/misc.hpp"
 #include "misc/photo.hpp"
@@ -20,7 +21,7 @@ struct GameView {
     Vec3 right;
     Vec3 forward;
     Vec3 up;
-    Vec3 position;
+    Vec3 position; /* see worldPlace */
     uint8_t unknown[0x10] = {};
     float fieldOfView = 0.0F; /* degrees */
 };
@@ -44,8 +45,9 @@ static_assert(count(drivingViewNames) == count(drivingShifts) + 1, "one name for
  * a copy of its table of functions with one of ours in it. */
 class CameraHook {
   public:
-    /* The view is the index of a driving view. */
-    static void update(int32_t percent, int32_t view) {
+    /* The view is the index of a driving view. The mount goes before both. */
+    static void update(int32_t percent, int32_t view, const CameraMount &mount) {
+        mount_.write(mount);
         __atomic_store_n(&percent_, percent, __ATOMIC_RELEASE);
         __atomic_store_n(&view_, view, __ATOMIC_RELEASE);
         const uintptr_t camera = memory::readPointer(menu::addresses::gameCamera.get());
@@ -54,7 +56,7 @@ class CameraHook {
             return;
         }
         const auto now = memory::read<uintptr_t>(camera);
-        const bool isWanted = percent != normalFieldOfView || view != 0;
+        const bool isWanted = percent != normalFieldOfView || view != 0 || mount.object != 0;
         if (now != normal && !isCopy(now)) {
             return;
         }
@@ -100,8 +102,65 @@ class CameraHook {
     static void finish(void *camera) {
         normalFinish_(camera);
         auto &view = *reinterpret_cast<GameView *>(static_cast<uint8_t *>(camera) + menu::values::gameCameraView.get());
+        if (moveTo(view, mount_.read())) {
+            shift_ = {};
+            return;
+        }
         widen(view);
         move(view);
+    }
+
+    /* The game cuts the map into squares of 32 metres. It keeps a position as the place in one of them, and the numbers
+     * of the square in the fourth number. */
+    static Vec3 squareOf(const Vec3 &position) {
+        constexpr float size = 32.0F;
+        int16_t square[2];
+        static_assert(sizeof square == sizeof position.w);
+        __builtin_memcpy(square, &position.w, sizeof square);
+        return {.x = size * static_cast<float>(square[0]), .y = size * static_cast<float>(square[1])};
+    }
+
+    /* Where the game has its camera, which is always near the object. If it is not, this reads the position in a wrong
+     * way, and then the camera had better stay where it is. */
+    static bool findCamera(const GameView &view, const Vec3 &object, Vec3 &place) {
+        constexpr float farthest = 60.0F; /* metres */
+        const Vec3 inSquare = {.x = view.position.x, .y = view.position.y, .z = view.position.z};
+        const Vec3 inWorld = inSquare + squareOf(view.position);
+        place = inWorld.distance(object) <= inSquare.distance(object) ? inWorld : inSquare;
+        const float away = place.distance(object);
+        bodycam::cameraIsAway(away);
+        return away <= farthest;
+    }
+
+    /* Works out the place here and not in the frame of the menu, as the object has moved since then. Returns false for
+     * a normal view, which is also the one through a scope. */
+    static bool moveTo(GameView &view, const CameraMount &mount) {
+        constexpr float scope = 22.0F;       /* degrees */
+        constexpr uint64_t longest = 500000; /* microseconds; the object may be gone after that */
+        if (mount.object == 0 || view.fieldOfView < scope || clockMicroseconds() - mount.since > longest) {
+            return false;
+        }
+        const Vec3 object = objectPosition(mount.object);
+        Vec3 now;
+        if (!findCamera(view, object, now)) {
+            return false;
+        }
+        const Vec3 right = axisOf(mount.object, values::entityRight);
+        const Vec3 forward = axisOf(mount.object, values::entityForward);
+        const Vec3 up = {.x = (right.y * forward.z) - (right.z * forward.y),
+                         .y = (right.z * forward.x) - (right.x * forward.z),
+                         .z = (right.x * forward.y) - (right.y * forward.x)};
+        const Vec3 place = object + (right * mount.place.x) + (forward * mount.place.y) + (up * mount.place.z) +
+                           (view.forward.horizontal().normalized() * mount.ahead);
+        view.position += place - now; /* a few metres, and in the same square */
+        view.fieldOfView = mount.fieldOfView;
+        return true;
+    }
+
+    static Vec3 axisOf(uintptr_t object, ValueId place) {
+        Vec3 axis = memory::read<Vec3>(object + place.get());
+        axis.w = 0.0F;
+        return axis;
     }
 
     static void widen(GameView &view) {
@@ -129,6 +188,7 @@ class CameraHook {
     static inline int32_t percent_ = normalFieldOfView;
     static inline int32_t view_;
     static inline Shift shift_;
+    static inline Handover<CameraMount> mount_;
 };
 
 /* --- First person ---------------------------------------------------------------------------- */
@@ -155,9 +215,9 @@ void frame() {
     const Player player = Player::current();
     const bool isDriving = player && player.vehicle();
     const bool isBehind = isDriving && !photoMode && !isFirstPerson();
-    CameraHook::update(photoMode ? photoZoom : fieldOfView, isBehind ? drivingView : 0);
+    CameraHook::update(photoMode ? photoZoom : fieldOfView, isBehind ? drivingView : 0, bodycam::mount());
     if (player) {
-        keepFirstPerson(isDriving ? firstPersonInVehicles : firstPersonOnFoot);
+        keepFirstPerson(!bodycam::isShowing() && (isDriving ? firstPersonInVehicles : firstPersonOnFoot));
     }
 }
 

@@ -44,7 +44,7 @@ PRIVATE_INC := -Ibase/core/include
 LANGUAGE    := -std=c++20 -fconstexpr-steps=8000000
 WARNINGS    := -Wall -Wextra -Wno-missing-field-initializers -Werror
 
-.PHONY: payload debug release image test test-base test-menu test-docs check format format-check tidy lint deploy natives \
+.PHONY: payload debug release image installer test test-base test-menu test-docs check format format-check tidy lint deploy natives \
         native-shapes clean help
 
 help:
@@ -52,6 +52,7 @@ help:
 	@echo 'make release        build it to give away: no debug information, named after version and commit'
 	@echo 'make deploy         send it to the console: PS5_HOST=<address>'
 	@echo 'make image          build only the part that runs inside the game'
+	@echo 'make installer      the payload that puts Lua scripts on the console; see base/build.mk'
 	@echo 'make test           run all tests; test-base, test-menu and test-docs run a part'
 	@echo 'make check          everything that must pass: image, tests, formatting, linters'
 	@echo 'make format         format the C++ and Python sources'
@@ -141,6 +142,11 @@ release: $(PAYLOAD_PARTS)
 	@mkdir -p $(BUILD)/release
 	@$(MAKE) --no-print-directory -f base/loader/Makefile OUT=$(RELEASE_FILE) GENERATED=$(GENERATED) RELEASE=1
 
+# A payload that puts Lua scripts into the menu's folder: make installer SCRIPTS="one.lua two.lua" OUT=scripts.elf
+installer: $(VERSION_HDR)
+	@$(MAKE) --no-print-directory -f base/installer/Makefile OUT=$(BUILD)/installer.elf GENERATED=$(GENERATED)
+	$(if $(SCRIPTS),$(Q)$(PY) base/tools/pack_scripts.py --installer $(BUILD)/installer.elf --out $(OUT) $(SCRIPTS))
+
 deploy: payload
 	@$(MAKE) --no-print-directory -f base/loader/Makefile deploy OUT=$(PAYLOAD) \
 	    GENERATED=$(GENERATED)
@@ -169,7 +175,8 @@ $(eval $(call TEST_BINARY,menu,$(TEST_CORE) $(SUPPORT) $(MENU_SRC) \
     $(call find,menu/tests,*.cpp),))
 $(eval $(call TEST_BINARY,loader,$(addprefix base/loader/src/,verify.cpp stub.cpp builds.cpp relocations.cpp song.cpp \
     mp3_decoder.cpp flac_decoder.cpp vorbis_decoder.cpp music_player.cpp code_hooks.cpp page_tables.cpp \
-    shared_memory.cpp) base/core/src/text.cpp base/tests/support/main.cpp $(wildcard base/tests/loader/*.cpp),-Ibase/loader/include \
+    shared_memory.cpp script_folder.cpp files.cpp) base/installer/pack.cpp base/core/src/text.cpp \
+    base/tests/support/main.cpp $(wildcard base/tests/loader/*.cpp),-Ibase/loader/include \
     -isystem base/third_party))
 # With the real offsets, into a game that hides its code.
 $(eval $(call TEST_BINARY,hidden,$(addprefix base/loader/src/,verify.cpp stub.cpp builds.cpp tables.cpp game.cpp \

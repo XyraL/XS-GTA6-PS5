@@ -4,7 +4,9 @@
 #include "recorded.hpp"
 
 #include "particles/particles.hpp"
+#include "weapon/weapon.hpp"
 #include "world/blood.hpp"
+#include "world/gore.hpp"
 
 #include "ol/ol.hpp"
 
@@ -61,7 +63,7 @@ void openWorld(const char *page) {
 } // namespace
 
 TEST(bleedsMoreWhenHurt) {
-    openWorld("Chaos & Zombies");
+    openWorld("Chaos & Gore");
     People::set(0, fake::kindField, EntityKind::Person);
     People::set(0, placeField, fake::playerPosition);
     test::frames(lookFrames);
@@ -78,12 +80,41 @@ TEST(bleedsMoreWhenHurt) {
     CHECK_EQUAL(Start::count, 1);
 }
 
+TEST(moreGoreBleedsForAWhileAndThrowsTheDead) {
+    using Velocity = test::Recorded<natives::entitySetVelocity>;
+    openWorld("Chaos & Gore");
+    Velocity::use();
+    test::putRest(needs<goreNeeds, shotNeeds>);
+    People::set(0, fake::kindField, EntityKind::Person);
+    People::set(0, placeField, fake::playerPosition + Vec3{.y = 3.0F});
+    CHECK(test::choose("More gore"));
+    test::frames(lookFrames);
+    CHECK_EQUAL(Start::count, 0);
+    Health::result = 150;
+    test::frames(lookFrames + 20);
+    CHECK(Start::count >= 3); /* one burst, and then it goes on */
+    test::frames(120);
+    const int32_t stopped = Start::count;
+    test::frames(60);
+    CHECK_EQUAL(Start::count, stopped);
+    CHECK_EQUAL(Velocity::count, 0);
+    Health::result = 0;
+    test::frames(lookFrames);
+    CHECK(Velocity::count >= 1);
+    CHECK(Start::count > stopped);
+    CHECK(test::choose("More gore"));
+    test::frames(2);
+    const int32_t off = Start::count;
+    test::frames(120);
+    CHECK_EQUAL(Start::count, off);
+}
+
 TEST(takesAllBloodAwayAndGivesItBack) {
     constexpr float usual = 0.75F;
     using CleanBlood = test::Recorded<menu::natives::pedCleanBlood>;
     using CleanMarks = test::Recorded<menu::natives::pedCleanMarks>;
     using CleanGround = test::Recorded<menu::natives::groundCleanMarks>;
-    openWorld("Chaos & Zombies");
+    openWorld("Chaos & Gore");
     useBlood(usual);
     CleanBlood::use();
     CleanMarks::use();

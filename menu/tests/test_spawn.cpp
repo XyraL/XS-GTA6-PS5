@@ -85,7 +85,7 @@ void openVehicles(const char *settings = nullptr) {
     deleted = 0;
     putVehicle(0, 100); /* another one is there already */
     test::openMenu();
-    CHECK(test::choose("Vehicle Menu"));
+    CHECK(test::choose("Vehicles Menu"));
 }
 
 /* The game takes some frames to make it. */
@@ -173,6 +173,7 @@ TEST(bringsThePersonalVehicleAfterARestart) {
     AddMark::use();
     AddMark::result = 7;
     test::putRest(needs<personalNeeds, Vehicle::partNeeds, natives::entityMove>);
+    CHECK(test::choose("Personal vehicle"));
     CHECK(test::choose("Bring my personal vehicle"));
     waitForVehicle(101);
     CHECK_EQUAL(requested, 0x100000005);

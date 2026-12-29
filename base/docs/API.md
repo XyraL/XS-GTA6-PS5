@@ -38,6 +38,7 @@ const Page dayPage = {.title = "My day", .items = items};
 - [Particles](api/particles.md): sparks, smoke and fire
 - [Hooks in the game's code](api/code-hooks.md): a routine of yours at any place in it
 - [Music](api/music.md): songs from files, on a radio station
+- [Lua](api/lua.md): programs that users write themselves
 
 ## Who and what is in it
 

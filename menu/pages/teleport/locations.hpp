@@ -4,6 +4,7 @@
 
 extern const ol::List<const ol::CatalogGroup> placeGroups;
 extern const ol::List<const ol::CatalogGroup> secretGroups;
+extern const ol::List<const ol::CatalogEntry> policeStationPlaces;
 
 /* The id of a place is its position: x, y and z in decimetres, 21 bits each. */
 namespace placeId {

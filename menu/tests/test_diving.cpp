@@ -64,7 +64,7 @@ void openDriving() {
     test::put(menu::values::engineBroken, offsetof(Engine, isBroken));
     test::putRest(needs<Vehicle::engineNeeds>);
     test::openMenu();
-    CHECK(test::choose("Vehicle Menu"));
+    CHECK(test::choose("Vehicles Menu"));
     CHECK(test::choose("Driving"));
 }
 

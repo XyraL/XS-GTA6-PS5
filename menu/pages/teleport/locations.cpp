@@ -1753,4 +1753,5 @@ constexpr CatalogGroup all[] = {
 
 } // namespace
 
+const List<const CatalogEntry> policeStationPlaces = policeStations;
 const List<const CatalogGroup> placeGroups = all;

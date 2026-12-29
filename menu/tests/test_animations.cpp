@@ -50,6 +50,7 @@ void openAnimations(const char *settings = nullptr) {
     played = {};
     plays = 0;
     test::openMenu();
+    CHECK(test::choose("Self Menu"));
     CHECK(test::choose("Animations Menu"));
 }
 

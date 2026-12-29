@@ -132,6 +132,13 @@ constexpr Item items[] = {
 
 } // namespace
 
+void pickHour(int32_t wanted) {
+    hour = wanted;
+    minute = 0;
+    frozen = false;
+    pickTime();
+}
+
 const Feature timeFeature = {
     .settings = settings,
     .frame =

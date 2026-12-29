@@ -2,13 +2,20 @@
 
 #include "ol/ol.hpp"
 
-extern const ol::Page miscPage; /* HUD & Camera Menu */
-extern const ol::Page missionsRadioPage;
+extern const ol::Page miscPage; /* Camera & HUD Menu */
+extern const ol::Page missionsMenuPage;
 extern const ol::Feature miscFeature;
 
 /* Missions: what the game says about each of them, and doing one again */
 extern const ol::Page missionsPage;
 extern const ol::Feature missionsFeature;
+
+/* Holds the button that skips a cutscene. */
+extern bool skipsScenes;
+extern const ol::Feature skipScenesFeature;
+
+inline constexpr auto skipSceneNeeds =
+    ol::listOf<menu::natives::buttonHold, menu::natives::gameCameraShown, menu::natives::playerHasControl>;
 
 /* Does what the game asks for in the middle of a scene, such as pressing a button many times. */
 extern bool quickEventAssist;
@@ -74,7 +81,16 @@ extern const ol::Page cleanPicturePage;
 extern const ol::Feature cleanPictureFeature;
 
 /* View & Camera and Screen Effects */
-extern const ol::Page viewPage;
+namespace cameraShake {
+extern int32_t kind; /* 0 is off */
+extern int32_t amount;
+extern const char *const names[];
+inline constexpr ol::IntRange amountRange = {.min = 1, .max = 30, .step = 1, .initial = 10};
+inline constexpr auto needed =
+    ol::listOf<menu::natives::cameraShake, menu::natives::cameraShaking, menu::natives::cameraStopShake>;
+void stop();
+} // namespace cameraShake
+
 extern const ol::Page effectsPage;
 extern const ol::Feature viewFeature;
 

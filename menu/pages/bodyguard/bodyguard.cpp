@@ -413,6 +413,23 @@ Page modelPage = {.title = "Pick model", .opened = openModels, .keepsRows = true
 constexpr const OffsetId *removeNeeds = needs<Entity::removeNeeds>;
 constexpr auto companionNeeds = listOf<nearbyNeeds, menu::addresses::crewMember>;
 
+constexpr Item manageItems[] = {
+    Section("Your guards"),
+    Action("Delete all bodyguards", deleteAll).needs(removeNeeds),
+    Number("Guard to delete", chosen, chosenRange).about("1 is the first one you spawned"),
+    Action("Delete this guard", deleteOne).needs(removeNeeds),
+    Action("Kill all bodyguards", killAll).needs(needs<Person::healthNeeds>),
+    Section("Everybody who follows me"),
+    Action("Send away", sendAway)
+        .needs(needs<companionNeeds, Person::followNeeds, menu::natives::pedWander>)
+        .about("They walk off and are normal people again; not those of a mission"),
+    Action("Delete", deleteCompanions)
+        .needs(needs<companionNeeds, Entity::removeNeeds>)
+        .about("Everybody who follows you; not those of a mission"),
+};
+
+constexpr Page manageGuardsPage = {.title = "Manage guards", .items = manageItems};
+
 constexpr Item items[] = {
     Action("Spawn bodyguard(s)", [] { wanted = amount; })
         .needs(needs<personNeeds, fightNeeds, Person::followNeeds, natives::pedAccuracy>)
@@ -442,31 +459,14 @@ constexpr Item items[] = {
     Action("Give weapon to guards", giveWeapon).needs(needs<Inventory::weaponNeeds>),
     Submenu("Clothes and guns", guardLooksPage),
     Submenu("Animations", animationsPage),
-    Section("Vehicles"),
-    Submenu("Convoy", convoyPage),
-    Submenu("Chauffeur", chauffeurPage),
+    Section("Other actions"),
     Action("Put guards in my car", takeAlong)
         .needs(needs<Person::enterNeeds, Vehicle::seatNeeds>)
         .about("They take the free seats at once"),
-    Section("Other actions"),
-    Submenu("Companions", companionsPage),
-    Submenu("Other peds", otherPedsPage),
-    Submenu("Player actions", playerActionsPage),
     Action("Revive dead ped next to me", reviveNear)
         .needs(needs<Person::reviveNeeds, nearbyNeeds>)
         .about("Everybody dead within 5 m"),
-    Section("Manage guards"),
-    Action("Delete all bodyguards", deleteAll).needs(removeNeeds),
-    Number("Guard to delete", chosen, chosenRange).about("1 is the first one you spawned"),
-    Action("Delete this guard", deleteOne).needs(removeNeeds),
-    Action("Kill all bodyguards", killAll).needs(needs<Person::healthNeeds>),
-    Section("Everybody who follows me"),
-    Action("Send away", sendAway)
-        .needs(needs<companionNeeds, Person::followNeeds, menu::natives::pedWander>)
-        .about("They walk off and are normal people again; not those of a mission"),
-    Action("Delete", deleteCompanions)
-        .needs(needs<companionNeeds, Entity::removeNeeds>)
-        .about("Everybody who follows you; not those of a mission"),
+    Submenu("Manage guards", manageGuardsPage).icon(icons::cross).about("Send them away or delete them, one or all"),
 };
 
 } // namespace

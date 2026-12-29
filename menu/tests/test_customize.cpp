@@ -122,7 +122,7 @@ void openCustomize(bool withCar = true) {
         LastVehicle::result = Vehicles::handle(0).lo;
     }
     test::openMenu();
-    test::choose("Vehicle Menu");
+    test::choose("Vehicles Menu");
     test::choose("Customize");
 }
 

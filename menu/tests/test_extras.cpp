@@ -106,7 +106,7 @@ void openPage(const char *page) {
     rayHits = false;
     target = {};
     test::openMenu();
-    CHECK(test::choose("Vehicle Menu"));
+    CHECK(test::choose("Vehicles Menu"));
     CHECK(test::choose(page));
 }
 
@@ -228,7 +228,7 @@ TEST(holdsAFrozenVehicleInPlace) {
 
 TEST(firesAMachineGun) {
     constexpr int32_t weaponPlace = 6;
-    openPage("Extras");
+    openPage("Car weapons & damage");
     CHECK(test::select("Car weapons (hold R3)"));
     press(buttons::padRight, 1);
     test::frame();
@@ -247,7 +247,7 @@ TEST(firesAMachineGun) {
 
 TEST(burnsAFlareOnTheGround) {
     constexpr int32_t enoughFrames = 400;
-    openPage("Extras");
+    openPage("Car weapons & damage");
     fireFlare();
     CHECK(Light::count > 0);
     rayHits = true;
@@ -264,7 +264,7 @@ TEST(burnsAFlareOnTheGround) {
 }
 
 TEST(setsFireToWhatAFlareHits) {
-    openPage("Extras");
+    openPage("Car weapons & damage");
     fireFlare();
     rayHits = true;
     target = Cars::entity(other);
@@ -277,7 +277,7 @@ TEST(setsFireToWhatAFlareHits) {
 }
 
 TEST(dropsBombsFromHighUpOnly) {
-    openPage("Extras");
+    openPage("Car weapons & damage");
     CHECK(test::select("Car weapons (hold R3)"));
     press(buttons::padLeft, 1); /* the last one */
     rayHits = true;

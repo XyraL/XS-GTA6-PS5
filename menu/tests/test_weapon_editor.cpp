@@ -60,7 +60,7 @@ class Range {
 
 void openEditor() {
     test::openMenu();
-    test::choose("Weapon Menu");
+    test::choose("Weapons Menu");
     test::choose("Weapon Editor (held gun)");
 }
 

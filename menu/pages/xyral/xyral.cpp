@@ -1,9 +1,10 @@
 #include "xyral/xyral.hpp"
 
 #include "common/performance.hpp"
-#include "misc/photo.hpp"
 #include "originals/originals.hpp"
+#include "scripts/scripts.hpp"
 #include "settings/settings.hpp"
+#include "xyral/powers.hpp"
 
 using namespace ol;
 
@@ -33,6 +34,9 @@ constexpr Item items[] = {
     Submenu("Vexx Originals", originalsPage)
         .icon(icons::trophy)
         .about("Speed Bomb, Heat Check, Drift Points, Repo Man, Ride Swap, Midas Touch and Money Rain"),
+    Submenu("Powers", powersPage)
+        .icon(icons::star)
+        .about("Go back 10 seconds, stop time around you, and travel through portals"),
     Submenu("One-tap modes", modesPage)
         .icon(icons::bolt)
         .about("Switch on several mods at once, or make your own mode"),
@@ -42,7 +46,9 @@ constexpr Item items[] = {
     Submenu("Race & Stunt Maker", racePage)
         .icon(icons::raceFlag)
         .about("Build a track with gates and ramps, then race against your best time"),
-    Submenu("Photo Mode", photoPage).icon(icons::cctv).about("Stop the world and fly around with a camera"),
+    Submenu("Vexx Scripts", scriptsPage)
+        .icon(icons::laptop)
+        .about("Your own Lua scripts, each with its own page"),
     Toggle("Performance mode", performanceMode)
         .icon(icons::engine)
         .onChange(performanceChanged)

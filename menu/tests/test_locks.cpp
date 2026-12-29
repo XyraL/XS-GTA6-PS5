@@ -21,6 +21,10 @@ struct Door {
     bool isLocked = true; /* when no script says anything else */
     uint32_t decides = 0;
     uint32_t answers = 0;
+    uint8_t unknown[0xe2] = {};
+    uint16_t wish = 0; /* how far it is held open, as half of a float */
+    uint8_t unknown2[0x10] = {};
+    uint8_t mode = 0;
 
     [[nodiscard]] bool locked() const { return (decides & 1U) != 0 ? (answers & 1U) != 0 : isLocked; }
 };
@@ -28,6 +32,19 @@ struct Door {
 constexpr uint64_t firstDoor = 0x5000;
 constexpr size_t nameField = 0xa8;
 Door doors[2];
+
+static_assert(offsetof(Door, wish) == 0xee, "doors must match the game");
+static_assert(offsetof(Door, mode) == 0x100, "doors must match the game");
+
+int32_t timesOpened;
+
+void setOpen(uintptr_t door, bool evenIfLocked, bool holds, float ratio) {
+    CHECK(evenIfLocked && holds);
+    CHECK_EQUAL(ratio, 1.0F);
+    timesOpened++;
+    reinterpret_cast<Door *>(door)->wish = 0x3c00;
+    reinterpret_cast<Door *>(door)->mode = 2;
+}
 
 Door *doorOf(uint64_t id) {
     return id >= firstDoor && id < firstDoor + std::size(doors) ? &doors[id - firstDoor] : nullptr;
@@ -82,6 +99,8 @@ void startWithDoors() {
         menu::natives::doorLocked,
         +[](NativeContext *context) { context->result[0].u = doorOf(context->args[0].u)->locked() ? 1 : 0; });
     test::put(menu::natives::doorSetLocked, setLocked);
+    test::put(menu::addresses::doorSetOpen, setOpen);
+    timesOpened = 0;
     openLocks();
 }
 
@@ -155,6 +174,41 @@ TEST(givesAMissionItsLockBack) {
     test::frame();
     CHECK_EQUAL(doors[0].decides, 1);
     CHECK_EQUAL(doors[0].answers, 1);
+}
+
+TEST(opensVaultsAndClosesThemAgain) {
+    startWithDoors();
+    doors[1].isLocked = false; /* a normal door that is not locked stays as it is */
+    CHECK(test::choose("Open bank vaults"));
+    test::frames(30);
+    CHECK(!doors[0].locked());
+    CHECK_EQUAL(doors[0].mode, 2);
+    CHECK_EQUAL(doors[1].mode, 0);
+    CHECK_EQUAL(timesOpened, 1);
+    test::frames(60);
+    CHECK_EQUAL(timesOpened, 1); /* it is open already */
+    CHECK(test::choose("Open bank vaults"));
+    test::frame();
+    CHECK(doors[0].locked());
+    CHECK_EQUAL(doors[0].mode, 0);
+}
+
+TEST(theMasterKeyOnlyUnlocks) {
+    startWithDoors();
+    CHECK(test::choose("Master key (opens locked doors)"));
+    test::frames(30);
+    CHECK(!doors[0].locked());
+    CHECK_EQUAL(timesOpened, 0);
+}
+
+TEST(vaultsCannotBeOpenedInAGameWithoutThem) {
+    startWithDoors();
+    test::remove(menu::addresses::doorSetOpen);
+    test::frame();
+    test::choose("Open bank vaults");
+    test::frames(30);
+    CHECK_EQUAL(timesOpened, 0);
+    CHECK_EQUAL(doors[0].mode, 0);
 }
 
 TEST(learnsAllSafeCodesAfterAskingOnce) {

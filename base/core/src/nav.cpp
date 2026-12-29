@@ -471,6 +471,8 @@ void writeItemValue(const Item &item, TextWriter &out) {
     case ItemKind::Info:
         if (item.text()) {
             item.text()(out);
+        } else if (item.shownText()) {
+            out.append(item.shownText());
         }
         break;
     default:

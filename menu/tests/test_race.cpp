@@ -28,9 +28,9 @@ Vec3 here = {.x = 1.5F, .y = -2.25F, .z = 30.0F};
 
 void placePlayer();
 
-void open(const char *page) {
+void open(const char *page, const char *tab = "Vexx Menu") {
     test::openMenu();
-    CHECK(test::choose("Vexx Menu"));
+    CHECK(test::choose(tab));
     CHECK(test::choose(page));
 }
 
@@ -284,7 +284,7 @@ TEST(photoModeNearlyStopsTheWorld) {
     Rotation::use();
     Destroy::use();
     test::putRest(needs<cameraNeeds, natives::sceneFocus, natives::entityFreeze, natives::focusClear>);
-    open("Photo Mode");
+    open("Photo Mode", "Camera & HUD Menu");
     CHECK(test::choose("Photo mode"));
     CHECK(photoMode);
     CHECK_EQUAL(photoTilt, 0); /* a new picture starts straight */

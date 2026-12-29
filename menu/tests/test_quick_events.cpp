@@ -87,7 +87,8 @@ class FakeEvents {
                 held[static_cast<uint32_t>(context->args[1].u)] = context->args[2].f;
             });
         test::openMenu();
-        CHECK(test::choose("Missions & Radio Menu"));
+        CHECK(test::choose("World Menu"));
+        CHECK(test::choose("Missions Menu"));
         CHECK(test::choose("QTE assist (buttons & sticks)"));
     }
 

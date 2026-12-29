@@ -65,7 +65,7 @@ void openAimbot() {
     test::put(menu::addresses::recoilOn, &kick);
     test::put(menu::addresses::cameraShakes, &table);
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
+    CHECK(test::choose("Weapons Menu"));
     CHECK(test::choose("Aimbot"));
 }
 

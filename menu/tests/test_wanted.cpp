@@ -44,7 +44,7 @@ void openWanted(uint64_t level) {
     Max::result = 5;
     Points::result = 1000;
     test::openMenu();
-    CHECK(test::choose("Wanted Level Menu"));
+    CHECK(test::choose("Police Menu"));
 }
 
 } // namespace

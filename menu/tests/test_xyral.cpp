@@ -49,6 +49,7 @@ TEST(theMenuHasItsOwnName) {
     test::start();
     CHECK_EQUAL(accentNames[config.theme.accent], "Iced Out");
     test::openMenu();
+    CHECK(test::choose("Settings Menu"));
     CHECK(test::choose("About"));
     CHECK(test::shows("OpenLeonidaMenu"));
     CHECK(test::shows("James St-Pierre"));

@@ -81,7 +81,7 @@ TEST(showsTheTemperatures) {
     CHECK(test::shows("#5CE07A\">60 \u00b0C</font>"));
     CHECK(test::shows("#B4B4B4\">--</font>"));
     test::openMenu();
-    CHECK(test::choose("HUD & Camera Menu"));
+    CHECK(test::choose("Camera & HUD Menu"));
     CHECK(test::choose("Overlay Menu"));
     CHECK(test::choose("Temperature unit"));
     test::game.cpuTemperature = 95;

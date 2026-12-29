@@ -112,7 +112,7 @@ void openBullets() {
     test::put(menu::values::projectileOwner, offsetof(Projectile, owner));
     test::putRest(needs<guidedRocketNeeds, flamethrowerNeeds>);
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
+    CHECK(test::choose("Weapons Menu"));
     CHECK(test::choose("Bullets"));
 }
 

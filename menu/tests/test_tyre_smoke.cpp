@@ -91,7 +91,7 @@ TEST(colorsTheSmokeOfMyTyresOnly) {
     for (const int32_t other : {1, 2, 3}) {
         CHECK_EQUAL(FakeEffects::green(other), 1.0F);
     }
-    CHECK(test::choose("Vehicle Menu"));
+    CHECK(test::choose("Vehicles Menu"));
     CHECK(test::choose("Extras"));
     CHECK(test::select("Tyre smoke colour"));
     test::press(buttons::padLeft);

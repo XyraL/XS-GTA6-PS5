@@ -39,7 +39,7 @@ void openBullets(float distance) {
     isShooting = false;
     wall = fake::playerPosition + Vec3{.y = distance};
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
+    CHECK(test::choose("Weapons Menu"));
     CHECK(test::choose("Bullets"));
     CHECK(test::select("Explosive bullets"));
     test::press(buttons::padRight);

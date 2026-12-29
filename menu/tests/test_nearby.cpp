@@ -146,7 +146,7 @@ TEST(holdsTheTrafficAndLetsGo) {
 }
 
 TEST(doesABackflip) {
-    openPage(EntityKind::Vehicle, "Vehicle Menu", "Extras");
+    openPage(EntityKind::Vehicle, "Vehicles Menu", "Stunts & tricks");
     CHECK(test::select("Trick (in a car, X runs it)"));
     test::press(buttons::padRight);
     CHECK_EQUAL(Spin::count, 0);
@@ -165,7 +165,7 @@ TEST(doesABackflip) {
 
 TEST(staysOnTwoWheels) {
     constexpr int32_t steps = 3;
-    openPage(EntityKind::Vehicle, "Vehicle Menu", "Extras");
+    openPage(EntityKind::Vehicle, "Vehicles Menu", "Stunts & tricks");
     drive();
     CHECK(test::select("R1 stunt (hold R1)"));
     for (int32_t i = 0; i < steps; i++) {
@@ -190,7 +190,7 @@ TEST(staysOnTwoWheels) {
 }
 
 TEST(staysOnTheOtherTwoWheels) {
-    openPage(EntityKind::Vehicle, "Vehicle Menu", "Extras");
+    openPage(EntityKind::Vehicle, "Vehicles Menu", "Stunts & tricks");
     drive();
     CHECK(test::select("R1 stunt (hold R1)"));
     test::press(buttons::padLeft); /* the last one */
@@ -205,7 +205,7 @@ TEST(staysOnTheOtherTwoWheels) {
 
 TEST(slingsAVehicle) {
     constexpr int32_t enoughFrames = 60;
-    openPage(EntityKind::Vehicle, "Vehicle Menu", "Extras");
+    openPage(EntityKind::Vehicle, "Vehicles Menu", "Stunts & tricks");
     drive();
     CHECK(test::select("Trick (in a car, X runs it)"));
     test::press(buttons::padLeft); /* the last one */
@@ -221,7 +221,7 @@ TEST(slingsAVehicle) {
 }
 
 TEST(limitsTheSpeed) {
-    openPage(EntityKind::Vehicle, "Vehicle Menu", "Extras");
+    openPage(EntityKind::Vehicle, "Vehicles Menu", "Stunts & tricks");
     drive();
     test::put(
         natives::entityVelocity, +[](NativeContext *context) {

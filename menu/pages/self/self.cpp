@@ -1,6 +1,9 @@
 #include "self/self.hpp"
 
+#include "animations/animations.hpp"
+#include "bodyguard/bodyguard.hpp"
 #include "self/model.hpp"
+#include "stats/stats.hpp"
 
 using namespace ol;
 
@@ -66,15 +69,25 @@ constexpr Item items[] = {
     Action("Refill armour", refillArmour)
         .needs(needs<Person::armourNeeds, Clothes::needs>)
         .about("Fills your body armour, and puts one on first if you wear none"),
-    Section("Menus"),
+    Section("Body"),
     Submenu("Health & body", bodyPage).icon(icons::heartPlain),
     Submenu("Consumables Menu", consumablesPage),
+    Submenu("Stats Menu", statsPage)
+        .icon(icons::weights)
+        .about("Cash and bank, relationship, and what Jason and Lucia are good at"),
+    Section("Moves"),
     Submenu("Movement", movementPage),
     Submenu("Abilities", abilitiesPage),
+    Submenu("Animations Menu", animationsPage).icon(icons::personSitting),
+    Submenu("Player actions", playerActionsPage).about("Your character walks to your waypoint alone"),
     Submenu("Stealth & invisibility", stealthPage),
     Submenu("Forcefield", forcefieldPage),
-    Submenu("Possess and clone", possessPage).about("Become somebody nearby, or make copies of yourself"),
+    Section("Who you are"),
     Submenu("Player Model Menu", modelPage).icon(icons::people),
+    Submenu("Possess and clone", possessPage).about("Become somebody nearby, or make copies of yourself"),
+    Submenu("Ride animals", ridePage)
+        .icon(icons::star)
+        .about("Alligators, horses, bears, a tiger, a shark: you sit on their back and steer"),
 };
 
 } // namespace

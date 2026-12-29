@@ -200,6 +200,7 @@ void openLucia() {
     test::put(menu::addresses::fitnessMemory, &memoryPart);
     putNatives();
     test::openMenu();
+    CHECK(test::choose("Self Menu"));
     CHECK(test::choose("Stats Menu"));
     CHECK(test::choose("Lucia"));
     test::frames(60);
@@ -256,6 +257,24 @@ TEST(opensATrainingWindow) {
     change("Cardio window", buttons::padRight);
     CHECK_EQUAL(timer(0), now + window);
     CHECK_EQUAL(lucia().timers->count, 5);
+}
+
+TEST(keepsStrengthAndCardioWithoutTraining) {
+    openLucia();
+    test::press(buttons::circle);
+    CHECK_EQUAL(timer(0), now + 5); /* almost over */
+    CHECK_EQUAL(timer(1), 0);
+    lucia().strength.points = 12;
+    CHECK(test::choose("Strength and cardio never drop"));
+    test::frames(160);
+    CHECK(timer(0) >= now + window * 9);
+    CHECK(timer(1) >= now + window * 9);
+    CHECK_EQUAL(lucia().strength.points, 12); /* it gives nothing */
+    CHECK_EQUAL(levelsChanged, 0);
+    CHECK(test::choose("Strength and cardio never drop"));
+    const uint32_t before = timer(0);
+    test::frames(160);
+    CHECK_EQUAL(timer(0), before);
 }
 
 TEST(locksFitnessAndSkipsTheCooldown) {
@@ -342,6 +361,7 @@ TEST(changesARelationshipThatTheStoryLimits) {
     test::put(menu::natives::relationshipSetMax, +[](NativeContext *context) { together.max = firstOf(context); });
     test::put(menu::natives::relationshipSetMin, +[](NativeContext *context) { together.min = firstOf(context); });
     test::openMenu();
+    CHECK(test::choose("Self Menu"));
     CHECK(test::choose("Stats Menu"));
     test::frames(31);
     change("Relationship", buttons::padRight);

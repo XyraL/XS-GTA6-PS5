@@ -26,7 +26,7 @@ Vehicle sitAt(int32_t seat) {
     const Vehicle car = FakeStreet::addCar();
     FakeStreet::sit(Player::current(), car, seat);
     test::openMenu();
-    CHECK(test::choose("Vehicle Menu"));
+    CHECK(test::choose("Vehicles Menu"));
     CHECK(test::choose("Extras"));
     return car;
 }

@@ -12,7 +12,7 @@
  * A car whose parts can be changed. The game knows only the parts that it was given:
  *
  *     FakeCar::use({{.id = 10, .slot = PartSlot::Engine}}, {10});
- *     test::choose("Vehicle Menu");
+ *     test::choose("Vehicles Menu");
  */
 class FakeCar {
   public:

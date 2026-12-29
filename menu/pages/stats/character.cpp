@@ -4,6 +4,8 @@
 
 using namespace ol;
 
+bool staysTrained;
+
 namespace {
 
 /* --- What the game keeps --------------------------------------------------------------------- */
@@ -227,10 +229,32 @@ struct Sheet {
 Sheet lucia(Character::Lucia);
 Sheet jason(Character::Jason);
 
+/* A character only gets weaker once the time to train is over, so it never runs out. Training still helps. */
+void keepTrained() {
+    constexpr uint32_t framesBetween = 150;
+    constexpr int32_t enough = 95; /* percent */
+    if (!staysTrained) {
+        return;
+    }
+    Fitness::search();
+    if (frameNumber() % framesBetween != 0) {
+        return;
+    }
+    for (const Character who : allCharacters) {
+        const Fitness fitness = Fitness::of(who);
+        for (const Skill skill : allSkills) {
+            if (fitness && hasWindow(skill) && fitness.read(skill).window < enough) {
+                fitness.setWindow(skill, percentRange.max);
+            }
+        }
+    }
+}
+
 bool wasOpened; /* nothing has to be read before that */
 
 void frame() {
     constexpr uint32_t refreshFrames = 30;
+    keepTrained();
     const bool isShown = wasOpened && isMenuOpen();
     if (!isShown && !lucia.isChanged() && !jason.isChanged()) {
         return;
@@ -243,6 +267,7 @@ void frame() {
 }
 
 constexpr Setting settings[] = {
+    {"stays_trained", staysTrained, false},
     {"lock_profile_lucia", lucia.lockProfile, false},
     {"lock_fitness_lucia", lucia.lockFitness, false},
     {"no_training_cooldown_lucia", lucia.noCooldown, false},

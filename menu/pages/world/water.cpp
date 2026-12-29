@@ -1,4 +1,5 @@
 #include "common/picture_change.hpp"
+#include "world/disasters.hpp"
 #include "world/water_abi.hpp"
 #include "world/world.hpp"
 
@@ -77,10 +78,25 @@ constexpr IntRange heightRange = {.min = -30, .max = 60, .step = 1, .initial = 0
 constexpr int32_t unknown = INT32_MIN; /* the menu may have been loaded before */
 int32_t appliedHeight;
 
+/* What a disaster wants in this frame. */
+float levelNow;
+bool isLevelWanted;
+bool wasLevelWanted;
+
 /* It is the game's own way, and it goes for swimming and boats too. Dry land has no water to rise, so it only floods
  * where the water of the map goes on under the ground. */
 void keepHeight() {
     constexpr uint32_t applyFrames = 60;
+    if (isLevelWanted) {
+        menu::natives::waterHeight.call(levelNow);
+        isLevelWanted = false;
+        wasLevelWanted = true;
+        return;
+    }
+    if (wasLevelWanted) {
+        wasLevelWanted = false;
+        appliedHeight = unknown;
+    }
     const bool isTime = height != 0 && frameNumber() % applyFrames == 0;
     if ((height != appliedHeight || isTime) && menu::natives::waterHeight.isKnown()) {
         menu::natives::waterHeight.call(static_cast<float>(height));
@@ -162,6 +178,11 @@ constexpr Item items[] = {
 };
 
 } // namespace
+
+void waterLevel::useNow(float metres) {
+    levelNow = metres;
+    isLevelWanted = true;
+}
 
 const Feature waterFeature = {.settings = settings, .init = init, .frame = frame};
 

@@ -1,6 +1,9 @@
 #include "misc/misc.hpp"
 
 #include "common/slow_motion.hpp"
+#include "misc/bodycam.hpp"
+#include "misc/drone.hpp"
+#include "misc/photo.hpp"
 
 using namespace ol;
 
@@ -107,6 +110,23 @@ constexpr Setting settings[] = {
 };
 
 constexpr Item items[] = {
+    Section("Cameras"),
+    Submenu("Bodycam", bodycamPage).icon(icons::cctv).about("The picture of a police camera, with date, time and badge"),
+    Submenu("Photo Mode", photoPage).icon(icons::square).about("Stop the world and fly around with a camera"),
+    Submenu("FPV & attack drone", dronePage)
+        .icon(icons::helicopter)
+        .about("Fly a drone yourself, drop bombs or crash it into something"),
+    Submenu("Player Camera", playerCameraPage).icon(icons::person).about("First person, field of view and the driving camera"),
+    Submenu("Camera", cameraPage).about("Free cam, top-down cam and a camera that circles around you"),
+    Choice("Camera shake", cameraShake::kind, cameraShake::names).onChange(cameraShake::stop).needs(needs<cameraShake::needed>),
+    Number("Shake amount", cameraShake::amount, cameraShake::amountRange)
+        .onChange(cameraShake::stop)
+        .needs(needs<cameraShake::needed>)
+        .about("For Camera shake"),
+    Section("Picture"),
+    Submenu("Effects Menu", picturePage).about("Colours, light and sharpness of the picture"),
+    Submenu("Screen Effects", effectsPage).icon(icons::screen),
+    Submenu("Clean Picture", cleanPicturePage).about("Takes away what the game puts over the picture"),
     Section("HUD & map"),
     Toggle("Always show HUD", alwaysHud)
         .needs(needs<menu::addresses::hudReasons, menu::addresses::hudAddReason, addresses::lockEnter,
@@ -117,13 +137,7 @@ constexpr Item items[] = {
         .about("Frame rate, temperatures and police status on the screen"),
     Submenu("Map Menu", mapPage).icon(icons::pin),
     Submenu("ESP Menu", espPage).icon(icons::people).about("Marks people and vehicles around you, also behind walls"),
-    Submenu("Inspector Menu", inspectorPage)
-        .about("Tells you what something is, and lets you change what is around you"),
-    Section("Camera & effects"),
-    Submenu("View & Camera", viewPage),
-    Submenu("Effects Menu", picturePage).about("Colours, light and sharpness of the picture"),
-    Submenu("Clean Picture", cleanPicturePage).about("Takes away what the game puts over the picture"),
-    Submenu("Screen Effects", effectsPage).icon(icons::screen),
+    Section("While the menu is open"),
     Choice("Slow motion while menu is open", slowMenu, slowMenuNames)
         .needs(needs<menu::natives::timeScale>)
         .about("The game runs slower as long as you see the menu"),
@@ -133,13 +147,15 @@ constexpr Item missionItems[] = {
     Toggle("QTE assist (buttons & sticks)", quickEventAssist)
         .needs(needs<quickEventNeeds>)
         .about("Presses the buttons for you when a scene asks for them"),
-    Submenu("Radio Menu", radioPage),
-    Submenu("Missions", missionsPage).icon(icons::trophy),
+    Toggle("Skip cutscenes", skipsScenes)
+        .needs(needs<skipSceneNeeds>)
+        .about("Holds the skip button for you; the few that the game will not skip play on"),
+    Submenu("All missions", missionsPage).icon(icons::trophy).about("Go to the start of each one, or play it again"),
 };
 
 } // namespace
 
 const Feature miscFeature = {.settings = settings, .frame = frame};
 
-const Page miscPage = {.title = "HUD & Camera Menu", .items = items};
-const Page missionsRadioPage = {.title = "Missions & Radio Menu", .items = missionItems};
+const Page miscPage = {.title = "Camera & HUD Menu", .items = items};
+const Page missionsMenuPage = {.title = "Missions Menu", .items = missionItems};

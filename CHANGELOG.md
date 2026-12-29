@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.0
+
+- Powers: *Rewind* (hold a button to go back up to 10 seconds, car included), *Stop time* (everybody else stands still) and *Portals* (put two, then walk or drive through, also with a portal gun)
+- Natural disasters: tornadoes that pull cars in, earthquakes with aftershocks and blackouts, and a hurricane that floods the coast
+- FPV & attack drone: easy or acro controls, bombs, or fly it into something
+- Bodycam: the game through a police camera, on foot and in the car, with the date, the time and a badge number. On the chest, the shoulder or the helmet, and a dashcam
+- Police vehicles: 32 of them, in 193 looks
+- Lua scripts: put `.lua` files into `/data/xyralscripts/scripts/`, and each one gets its own page under *Vexx Scripts*. No scripts are included. How to write them is in `menu/docs/SCRIPTS.md`
+- Purge night: sirens at 22:00, the lights go out, and everybody fights with whatever they have until 06:00
+- Ride animals: 15 of them, from an alligator and a horse to a tiger and, in the water, a shark
+- Collectibles: a finder for the nearest one you are missing, and *Mark all of these as found*. V3 only. It stays in your save
+- Skip cutscenes
+- Open bank vaults (V3 only), and *No alarm*
+- Strength and cardio never drop
+- More gore: hits go on bleeding, and the dead are thrown back
+- 10 tabs instead of 16. The rows on your quick wheel and your hotkeys moved with them
+- New hotkeys: Drone, Stop time, Portal here and Bodycam
+
 ## v0.4
 
 The menu has a name now: **Vexx**. Settings, outfits and saved cars stay as they are.

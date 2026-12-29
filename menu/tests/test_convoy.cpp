@@ -25,6 +25,7 @@ Vehicle driveWithGuards(int32_t guards, const char *settings = nullptr) {
     test::start(settings);
     Street::use();
     test::openMenu();
+    CHECK(test::choose("People & Objects Menu"));
     CHECK(test::choose("Bodyguard Menu"));
     test::putRest(needs<personNeeds, nearbyNeeds, Entity::moveNeeds, Person::followNeeds, Person::enterNeeds,
                         vehicleNeeds, Vehicle::engineNeeds, natives::pedAccuracy, natives::entitySetPosition,
@@ -75,6 +76,7 @@ TEST(remembersTheRoadBehind) {
 
 TEST(guardsFollowInTheirOwnCar) {
     const Vehicle mine = driveWithGuards(2);
+    test::press(buttons::circle); /* the convoy has a page next to that of the guards */
     CHECK(test::choose("Convoy"));
     toggleConvoy();
     test::frames(60);
@@ -108,6 +110,7 @@ TEST(guardsFollowInTheirOwnCar) {
 
 TEST(aCarWithoutItsDriverIsReplaced) {
     driveWithGuards(2);
+    test::press(buttons::circle); /* the convoy has a page next to that of the guards */
     CHECK(test::choose("Convoy"));
     toggleConvoy();
     test::frames(400);
@@ -123,6 +126,7 @@ TEST(aCarWithoutItsDriverIsReplaced) {
 
 TEST(guardsTakeACarFromTheStreet) {
     const Vehicle mine = driveWithGuards(2);
+    test::press(buttons::circle); /* the convoy has a page next to that of the guards */
     CHECK(test::choose("Convoy"));
     CHECK(test::choose("Take the nearest empty car"));
     CHECK_EQUAL(test::game.help, "There is no empty car near.");
@@ -157,6 +161,7 @@ TEST(guardsTakeCarsFromTheGarage) {
     driveWithGuards(4, settings.c_str());
     test::put(addresses::vehicleLook, +[](uint32_t) -> uintptr_t { return 0; });
     test::putRest(needs<Vehicle::partNeeds>);
+    test::press(buttons::circle); /* the convoy has a page next to that of the guards */
     CHECK(test::choose("Convoy"));
     toggleConvoy();
     test::frames(400);
@@ -170,6 +175,7 @@ TEST(guardsTakeCarsFromTheGarage) {
 TEST(lostCarsCatchUpOnlyWhenTheyShould) {
     using Move = test::Recorded<natives::entitySetPosition>;
     driveWithGuards(1);
+    test::press(buttons::circle); /* the convoy has a page next to that of the guards */
     CHECK(test::choose("Convoy"));
     toggleConvoy();
     CHECK(test::choose("Catch up when they fall behind"));
@@ -192,6 +198,7 @@ TEST(lostCarsCatchUpOnlyWhenTheyShould) {
 TEST(aStuckCarCatchesUpEarlier) {
     using Move = test::Recorded<natives::entitySetPosition>;
     driveWithGuards(1);
+    test::press(buttons::circle); /* the convoy has a page next to that of the guards */
     CHECK(test::choose("Convoy"));
     toggleConvoy();
     test::frames(400);
@@ -224,6 +231,7 @@ TEST(guardsWalkOffWhenTheyAreSentAway) {
     Leave::use();
     Wander::use();
     Invincible::use();
+    CHECK(test::choose("Manage guards"));
     CHECK(test::choose("Send away"));
     CHECK_EQUAL(Leave::args[0].u, Street::person(firstGuard).handle().lo);
     CHECK_EQUAL(Wander::args[0].u, Street::person(firstGuard).handle().lo);
@@ -236,6 +244,7 @@ TEST(guardsWalkOffWhenTheyAreSentAway) {
 
 TEST(theChauffeurTakesTheWheelAndGivesItBack) {
     const Vehicle car = driveWithGuards(0);
+    test::press(buttons::circle);
     CHECK(test::choose("Chauffeur"));
     CHECK(test::select("Drive me"));
     test::press(buttons::padRight);
@@ -258,6 +267,7 @@ TEST(theChauffeurTakesTheWheelAndGivesItBack) {
 
 TEST(everybodyGetsOutWhenACarDoesNotLoad) {
     driveWithGuards(4);
+    test::press(buttons::circle); /* the convoy has a page next to that of the guards */
     CHECK(test::choose("Convoy"));
     toggleConvoy();
     for (int32_t i = 0; i < 100 && Street::next < 6; i++) {

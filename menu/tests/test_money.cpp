@@ -63,6 +63,7 @@ void openStats() {
     test::put(values::bankReward, 2);
     test::putRest(needs<Player::moneyNeeds>);
     test::openMenu();
+    CHECK(test::choose("Self Menu"));
     CHECK(test::choose("Stats Menu"));
 }
 

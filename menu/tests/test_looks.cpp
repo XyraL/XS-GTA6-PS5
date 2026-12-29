@@ -25,6 +25,7 @@ void use(const char *look) {
 
 void openCustomize() {
     test::openMenu();
+    CHECK(test::choose("Settings Menu"));
     CHECK(test::choose("Customize Menu"));
 }
 
@@ -68,18 +69,19 @@ TEST(theDockGoesThroughTheSections) {
     test::openMenu();
     CHECK(test::shows(">Vexx<"));
     test::press(buttons::r1);
-    CHECK(test::shows(">Customize<"));
+    CHECK(test::shows(">Self<"));
     test::press(buttons::l1);
     test::press(buttons::l1);
-    CHECK(test::shows(">About<"));
+    CHECK(test::shows(">Settings<"));
 }
 
 TEST(resetGoesToTheNewLook) {
     test::start("menu_style=1\nrow_style=0\n");
     test::openMenu();
-    for (int32_t i = 0; i < 20 && !test::shows(">Layout<"); i++) {
+    for (int32_t i = 0; i < 20 && !test::shows("Customize Menu"); i++) {
         test::press(buttons::r1);
     }
+    CHECK(test::choose("Customize Menu"));
     CHECK(test::choose("Layout"));
     CHECK(test::choose("Reset layout"));
     CHECK(isStyle(MenuStyle::Dock, RowStyle::Cards));

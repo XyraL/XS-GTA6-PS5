@@ -50,7 +50,7 @@ void openWeapons() {
         +[](NativeContext *context) { std::memcpy(context->args[2].p, &held, sizeof held); });
     held = Weapon::KloseK17;
     test::openMenu();
-    CHECK(test::choose("Weapon Menu"));
+    CHECK(test::choose("Weapons Menu"));
     CHECK(test::select("Crosshair style"));
 }
 

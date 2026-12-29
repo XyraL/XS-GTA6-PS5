@@ -1,6 +1,8 @@
 #include "common/real_time.hpp"
+#include "misc/drone.hpp"
 #include "misc/misc.hpp"
 #include "misc/photo.hpp"
+#include "misc/script_camera.hpp"
 
 using namespace ol;
 
@@ -13,61 +15,10 @@ int32_t height;    /* metres */
 int32_t distance;  /* metres */
 int32_t turnSpeed; /* degrees per second */
 
-/* A camera of the game's scripts, which shows the world instead of the normal one. */
-class ScriptCamera {
-  public:
-    /* Returns false when the game has none left. */
-    bool create() {
-        constexpr uint32_t scripted = 0x19286a9;
-        if (!menu::natives::cameraCreate.isKnown()) {
-            return false;
-        }
-        number_ = menu::natives::cameraCreate.call<int32_t>(scripted, 0);
-        return true;
-    }
-
-    void show() const {
-        menu::natives::cameraActivate.call(number_, true);
-        render(true);
-    }
-
-    void destroy() const {
-        render(false);
-        menu::natives::cameraDestroy.call(number_, 1);
-    }
-
-    void setPosition(const Vec3 &position) const { menu::natives::cameraSetPosition.call(number_, position, 0); }
-
-    void setRotation(float pitch, float yaw, float roll = 0.0F) const {
-        constexpr int32_t turnOrder = 2;
-        menu::natives::cameraSetRotation.call(number_, Vec3{.x = pitch, .y = roll, .z = yaw}, turnOrder, 0);
-    }
-
-    /* These follow the player by themselves. */
-    void attachAbove(const Player &player, float above) const {
-        menu::natives::cameraAttach.call(number_, player, Vec3{.z = above}, false);
-    }
-    void lookAt(const Player &player, float above) const {
-        menu::natives::cameraLookAt.call(number_, player, Vec3{.z = above}, true);
-    }
-
-  private:
-    static void render(bool on) { menu::natives::cameraRender.call(on, 0, 0, true, 0, 0); }
-
-    int32_t number_ = 0;
-};
-
-/* Between -1 and 1. */
-float tilt(int32_t stick) {
-    constexpr int32_t deadZone = 12;
-    constexpr float most = 127.0F;
-    return stick > deadZone || stick < -deadZone ? static_cast<float>(stick) / most : 0.0F;
-}
-
 /* Shows one of the views at a time. */
 class ViewChanger {
   public:
-    enum class View : uint8_t { None, Free, TopDown, Orbit, Wardrobe, Photo };
+    enum class View : uint8_t { None, Free, TopDown, Orbit, Wardrobe, Photo, Drone };
 
     void update(View wanted) {
         if (wanted != shown_) {
@@ -83,6 +34,8 @@ class ViewChanger {
             landOnSquare();
         } else if (shown_ == View::Photo) {
             fly(static_cast<float>(photoSpeed), passed);
+        } else if (shown_ == View::Drone) {
+            flyDrone();
         } else if (shown_ == View::Orbit) {
             circle();
         } else if (shown_ == View::Wardrobe) {
@@ -123,6 +76,9 @@ class ViewChanger {
             yaw_ = freeSideOf(player);
             zoom_ = 0.0F;
             freeze(player);
+        } else if (wanted == View::Drone) {
+            drone::start(player.position(), yaw_);
+            freeze(player);
         } else {
             freeze(player);
         }
@@ -151,6 +107,9 @@ class ViewChanger {
         }
         camera_.destroy();
         natives::focusClear.call();
+        if (shown_ == View::Drone) {
+            drone::land();
+        }
         if (frozen_.handle()) {
             frozen_.setFrozen(false);
             frozen_ = {};
@@ -181,6 +140,20 @@ class ViewChanger {
         camera_.setRotation(pitch_, yaw_, shown_ == View::Photo ? static_cast<float>(photoTilt) * degree : 0.0F);
         /* The world is only loaded around the point the game thinks the player looks from. */
         natives::sceneFocus.call(place_, Vec3{});
+    }
+
+    /* It ends when the drone crashes or its pilot has enough. */
+    void flyDrone() {
+        drone::Pose pose;
+        if (!drone::fly(frameSeconds(), pose)) {
+            drone::isOn = false;
+            close();
+            drone::afterFlight();
+            return;
+        }
+        camera_.setPosition(pose.place);
+        camera_.setRotation(pose.pitch, pose.yaw, pose.roll);
+        natives::sceneFocus.call(pose.place, Vec3{});
     }
 
     void landOnSquare() {
@@ -268,6 +241,9 @@ ViewChanger::View wantedView() {
     if (photoMode) {
         return Photo;
     }
+    if (drone::isOn) {
+        return Drone;
+    }
     if (freeCam) {
         return Free;
     }
@@ -314,7 +290,7 @@ constexpr Item items[] = {
 bool wardrobeCam;
 
 void chooseView(const Item &item) {
-    bool *const views[] = {&freeCam, &topDown, &orbit, &wardrobeCam, &photoMode};
+    bool *const views[] = {&freeCam, &topDown, &orbit, &wardrobeCam, &photoMode, &drone::isOn};
     for (bool *view : views) {
         if (view != &item.toggle()) {
             *view = false;

@@ -1,3 +1,5 @@
+#include "misc/bodycam.hpp"
+#include "misc/drone.hpp"
 #include "misc/misc.hpp"
 #include "self/self.hpp"
 #include "settings/settings.hpp"
@@ -5,6 +7,7 @@
 #include "vehicle/vehicle.hpp"
 #include "wanted/wanted.hpp"
 #include "weapon/weapon.hpp"
+#include "xyral/powers.hpp"
 
 using namespace ol;
 
@@ -35,6 +38,10 @@ const Shortcut shortcuts[] = {
     {"Clear stars", wantedPage, "Clear wanted level"},
     {"Infinite ammo", weaponPage, "Infinite ammo"},
     {"All mods off", settingsPage, "Disable all mods"},
+    {"Drone", dronePage, "Fly the drone"},
+    {"Stop time", powersPage, "Stop time"},
+    {"Portal here", powersPage, "Put a portal where I look"},
+    {"Bodycam", bodycamPage, "Bodycam"},
 };
 // NOLINTEND(modernize-use-designated-initializers)
 
@@ -42,7 +49,8 @@ const Shortcut shortcuts[] = {
 constexpr const char *names[] = {
     "None",         "God mode",     "Full heal",   "No clip",       "Super run",      "Invisible",
     "First person", "Free cam",     "To waypoint", "To objective",  "Repair vehicle", "Flip upright",
-    "Boost",        "Never wanted", "Clear stars", "Infinite ammo", "All mods off",   nullptr,
+    "Boost",        "Never wanted", "Clear stars", "Infinite ammo", "All mods off",   "Drone",
+    "Stop time",    "Portal here",  "Bodycam",     nullptr,
 };
 static_assert(count(names) == count(shortcuts) + 2, "one name for each shortcut");
 
@@ -102,7 +110,9 @@ void keepFromGame() {
             used |= hotkeyButtons[i].button;
         }
     }
-    hideWhileHeld(buttons::r3, used);
+    if (!drone::isOn) { /* which needs nearly all of them */
+        hideWhileHeld(buttons::r3, used);
+    }
 }
 
 void frame() {
@@ -113,7 +123,10 @@ void frame() {
     }
     for (int32_t i = 0; i < count(hotkeyButtons); i++) {
         const Button &button = hotkeyButtons[i];
-        if (choices[i] != 0 && input.isPressed(button.button) && !opensMenu(button)) {
+        if (!input.isPressed(button.button) || opensMenu(button)) {
+            continue;
+        }
+        if (choices[i] != 0) {
             use(shortcuts[choices[i] - 1]);
         }
     }
