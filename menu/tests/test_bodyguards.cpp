@@ -2,11 +2,14 @@
 #include "core/outfit_abi.hpp"
 #include "fake_gun.hpp"
 #include "fake_street.hpp"
+#include "groups.hpp"
 
 #include "common/fight.hpp"
 #include "self/outfits.hpp"
 
 #include <map>
+#include <set>
+#include <utility>
 
 /* Whom the bodyguards attack, and what they wear and carry. */
 
@@ -17,6 +20,41 @@ namespace {
 using Street = FakeStreet;
 
 std::map<uint64_t, PersonGroup> groups;
+std::set<std::pair<uint64_t, uint64_t>> fights; /* who fights whom, by themselves */
+
+/* Those who are told to attack somebody fight them from then on. */
+struct Attack {
+    static inline int32_t count;
+    static inline uint64_t guard;
+    static inline uint64_t target;
+    static inline bool isObeyed;
+    static inline std::map<uint64_t, uint64_t> targets;
+
+    static void use() {
+        count = 0;
+        test::put(natives::pedAttack, run);
+    }
+
+  private:
+    static void run(NativeContext *context) {
+        count++;
+        guard = context->args[0].u;
+        target = context->args[2].u;
+        targets[guard] = target;
+    }
+};
+
+void answerFight(NativeContext *context) {
+    const uint64_t person = context->args[0].u;
+    const uint64_t opponent = context->args[2].u;
+    const auto order = Attack::targets.find(person);
+    const bool isTold = Attack::isObeyed && order != Attack::targets.end() && order->second == opponent;
+    context->result[0].u = isTold || fights.contains({person, opponent}) ? 1 : 0;
+}
+
+void letFight(const Person &person, const Person &opponent) {
+    fights.insert({person.handle().lo, opponent.handle().lo});
+}
 
 void answerGroup(NativeContext *context) {
     context->result[0].u = static_cast<uint32_t>(groups[context->args[0].u]);
@@ -27,6 +65,11 @@ Person meet(PersonGroup group) {
     test::start();
     Street::use();
     groups.clear();
+    fights.clear();
+    Attack::targets.clear();
+    Attack::isObeyed = true;
+    test::put(menu::natives::pedInCombat, answerFight);
+    Attack::use();
     static uintptr_t emptyGroupTable = 0;
     test::put(menu::addresses::personGroups, &emptyGroupTable);
     test::put(menu::natives::pedGroup, answerGroup);
@@ -45,9 +88,9 @@ Person meet(PersonGroup group) {
 
 /* How often they were told to attack somebody within a moment. */
 int32_t attacks() {
-    Street::Attack::use();
+    Attack::use();
     test::frames(120);
-    return Street::Attack::count;
+    return Attack::count;
 }
 
 void nextChoice() {
@@ -66,8 +109,8 @@ void leave() {
 TEST(guardsAttackEnemiesOnce) {
     const Person enemy = meet(PersonGroup::HatesPlayer);
     CHECK_EQUAL(attacks(), 1);
-    CHECK_EQUAL(Street::Attack::args[0].u, Street::person(0).handle().lo);
-    CHECK_EQUAL(Street::Attack::args[2].u, enemy.handle().lo);
+    CHECK_EQUAL(Attack::guard, Street::person(0).handle().lo);
+    CHECK_EQUAL(Attack::target, enemy.handle().lo);
     leave();
 }
 
@@ -77,8 +120,8 @@ TEST(aGuardWhoComesDuringTheFightAttacksToo) {
     CHECK(test::choose("Spawn bodyguard(s)"));
     test::frames(10);
     CHECK_EQUAL(attacks(), 1); /* the first one goes on */
-    CHECK(Street::Attack::args[0].u != Street::person(0).handle().lo);
-    CHECK_EQUAL(Street::Attack::args[2].u, enemy.handle().lo);
+    CHECK(Attack::guard != Street::person(0).handle().lo);
+    CHECK_EQUAL(Attack::target, enemy.handle().lo);
     leave();
 }
 
@@ -121,6 +164,138 @@ TEST(guardsAttackEverybodyButFriends) {
     nextChoice();
     groups[stranger.handle().lo] = PersonGroup::HatesPlayer;
     CHECK_EQUAL(attacks(), 0);
+    leave();
+}
+
+/* A guard who fights somebody else than the player's enemies, such as a cop or somebody on the street. */
+TEST(guardsDefendThePlayerAgainstAnybody) {
+    const Person stranger = meet(PersonGroup::None);
+    CHECK_EQUAL(attacks(), 0);
+    letFight(stranger, Player::current());
+    CHECK_EQUAL(attacks(), 1);
+    CHECK_EQUAL(Attack::target, stranger.handle().lo);
+    leave();
+
+    const Person cop = meet(PersonGroup::Police);
+    CHECK_EQUAL(attacks(), 0);
+    letFight(cop, Player::current());
+    CHECK_EQUAL(attacks(), 1);
+    CHECK_EQUAL(Attack::target, cop.handle().lo);
+    leave();
+}
+
+TEST(guardsDefendThemselves) {
+    const Person stranger = meet(PersonGroup::None);
+    letFight(stranger, Street::person(0));
+    CHECK_EQUAL(attacks(), 1);
+    CHECK_EQUAL(Attack::target, stranger.handle().lo);
+    leave();
+}
+
+TEST(guardsLeaveFriendsAlone) {
+    const Person partner = meet(PersonGroup::Player);
+    letFight(partner, Street::person(0));
+    CHECK_EQUAL(attacks(), 0);
+    leave();
+}
+
+TEST(anAttackerWhoRunsIsStillAFoeForAMoment) {
+    using Join = test::Recorded<natives::pedJoinCrew>;
+    const Person stranger = meet(PersonGroup::None);
+    test::Recorded<natives::playerCrew>::use();
+    test::Recorded<natives::playerCrew>::result = 1;
+    Join::use();
+    letFight(stranger, Player::current());
+    CHECK_EQUAL(attacks(), 1);
+    fights.clear();
+    CHECK_EQUAL(attacks(), 0); /* the same order still counts */
+    CHECK_EQUAL(Join::count, 0);
+    test::frames(200);
+    CHECK_EQUAL(Join::count, 1); /* it is over */
+    leave();
+}
+
+TEST(aGuardWhoStopsGetsTheOrderAgain) {
+    const Person enemy = meet(PersonGroup::HatesPlayer);
+    Attack::isObeyed = false;
+    test::frames(60);
+    Attack::use();
+    test::frames(240);
+    CHECK(Attack::count >= 2);
+    CHECK(Attack::count <= 3);
+    CHECK_EQUAL(Attack::target, enemy.handle().lo);
+
+    Attack::isObeyed = true;
+    test::frames(120);
+    CHECK_EQUAL(attacks(), 0);
+    leave();
+}
+
+TEST(eachGuardAttacksTheNearestToThem) {
+    constexpr Vec3 east = {.x = 15.0F};
+    const Person west = meet(PersonGroup::HatesPlayer);
+    CHECK(test::choose("Spawn bodyguard(s)"));
+    test::frames(10);
+    const Person guard = Street::person(2);
+    const Person other = Street::addPerson(fake::playerPosition + east);
+    groups[other.handle().lo] = PersonGroup::HatesPlayer;
+    groups[guard.handle().lo] = PersonGroup::Player;
+    Street::place(2, fake::playerPosition + east);
+    Attack::targets.clear();
+    attacks();
+    CHECK_EQUAL(Attack::targets[Street::person(0).handle().lo], west.handle().lo);
+    CHECK_EQUAL(Attack::targets[guard.handle().lo], other.handle().lo);
+    leave();
+}
+
+TEST(aGuardInThePreviousCarGetsOutFirst) {
+    meet(PersonGroup::None);
+    Street::Entities::listAs(EntityKind::Vehicle);
+    test::putRest(needs<vehicleNeeds>);
+    test::press(buttons::circle);
+    test::press(buttons::circle);
+    CHECK(test::choose("Vehicles Menu"));
+    CHECK(test::choose("Spawn Vehicle"));
+    CHECK(test::choose(labelOf(groupOf(VehicleKind::Coupe)).c_str()));
+    const int32_t first = Street::next;
+    test::press(buttons::cross);
+    test::frames(10);
+    const Vehicle old(Street::Entities::handle(first));
+    const Person guard = Street::person(0);
+    Street::sit(guard, old, seats::passenger);
+    test::press(buttons::cross);
+    test::frames(10);
+    Street::Entities::listAs(EntityKind::Person);
+    CHECK_EQUAL(Street::next, first + 2);
+    test::frames(60);
+    CHECK(!Street::isGone(old));
+    Street::getOut(guard);
+    test::frames(10);
+    CHECK(Street::isGone(old));
+    test::press(buttons::circle);
+    test::press(buttons::circle);
+    test::press(buttons::circle);
+    CHECK(test::choose("People & Objects Menu"));
+    CHECK(test::choose("Bodyguard Menu"));
+    leave();
+}
+
+/* They were told to stop twice each second there, so they never came back. */
+TEST(guardsWhoAreTooFarAwayAreCalledBackOnce) {
+    using Join = test::Recorded<natives::pedJoinCrew>;
+    constexpr Vec3 away = {.x = 100.0F};
+    meet(PersonGroup::HatesPlayer);
+    test::Recorded<natives::playerCrew>::use();
+    test::Recorded<natives::playerCrew>::result = 1;
+    CHECK_EQUAL(attacks(), 1);
+    Street::place(0, fake::playerPosition + away);
+    Street::StopTasks::use();
+    Join::use();
+    CHECK_EQUAL(attacks(), 0);
+    CHECK_EQUAL(Street::StopTasks::count, 1);
+    CHECK_EQUAL(Join::count, 1);
+    Street::place(0, fake::playerPosition);
+    CHECK_EQUAL(attacks(), 1);
     leave();
 }
 
@@ -190,6 +365,31 @@ TEST(oneGuardGetsOtherClothes) {
         test::press(buttons::padLeft);
     }
     closeLooks();
+}
+
+TEST(newGuardsGetRandomClothesOfTheirModel) {
+    openLooks();
+    test::press(buttons::circle);
+    Wear::use();
+    CHECK(test::choose("Random look per guard"));
+    CHECK(test::choose("Spawn bodyguard(s)"));
+    test::frames(10);
+    CHECK_EQUAL(Wear::count, 0); /* not before they are out */
+    const int32_t slot = Street::next - 1;
+    Street::bringOut(slot);
+    test::frames(20);
+    CHECK_EQUAL(Wear::count, 1);
+    CHECK_EQUAL(Wear::args[0].u, Street::person(slot).handle().lo);
+    const auto variant = static_cast<uint32_t>(Wear::args[3].u);
+    CHECK(variant == outfitNames[1].variant || variant == outfitNames[2].variant);
+
+    CHECK(test::choose("Random look per guard"));
+    CHECK(test::choose("Spawn bodyguard(s)"));
+    test::frames(10);
+    Street::bringOut(Street::next - 1);
+    test::frames(20);
+    CHECK_EQUAL(Wear::count, 1);
+    leave();
 }
 
 TEST(theGunsOfAllGuardsChangeTogether) {

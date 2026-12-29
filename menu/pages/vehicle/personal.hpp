@@ -8,6 +8,8 @@ namespace personal {
 /* The one the player is in or used last. */
 void choose();
 
+bool isIt(const ol::Vehicle &vehicle);
+
 /* Puts it in front of the player. When it is gone, such as after a restart, they get the same one anew. */
 void bring();
 

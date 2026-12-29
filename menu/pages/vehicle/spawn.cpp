@@ -2,6 +2,7 @@
 
 #include "common/game_lists.hpp"
 #include "common/spawned.hpp"
+#include "vehicle/personal.hpp"
 #include "vehicle/tuning.hpp"
 
 using namespace ol;
@@ -15,6 +16,7 @@ bool randomStyle;
 bool customised;
 
 Vehicle lastSpawned;
+bool isCopy;                          /* the vehicle that is loading */
 List<const VehiclePart> spawnedParts; /* for the vehicle that is loading */
 Spawned<Vehicle, 8> shots;
 Vec3 shotVelocity;
@@ -55,10 +57,69 @@ void showResult(const Vehicle & /*vehicle*/, VehicleResult result) {
     }
 }
 
+/* The vehicles before the last one. The game cannot take one away while the player sits in it, and with Spawn inside
+ * they do until the new one is there. So each of them waits here until it has been empty for a moment. */
+class OldVehicles {
+  public:
+    void add(const Vehicle &vehicle) {
+        if (vehicle && !personal::isIt(vehicle)) {
+            vehicles_.add(vehicle);
+            emptySince_ = frameNumber();
+        }
+    }
+
+    void update() {
+        constexpr uint32_t framesBetween = 5;
+        constexpr uint32_t gettingOut = 30;
+        if (vehicles_.isEmpty() || frameNumber() % framesBetween != 0) {
+            return;
+        }
+        vehicles_.forgetGone();
+        for (int32_t i = vehicles_.size() - 1; i >= 0; i--) {
+            const Vehicle vehicle = vehicles_[i];
+            const bool isUsedNow = isUsed(vehicle);
+            if (isUsedNow) {
+                emptySince_ = frameNumber();
+            }
+            const bool isPlayerOut = Player::current().vehicle() || frameNumber() - emptySince_ > gettingOut;
+            if (!isUsedNow && isPlayerOut && vehicle.remove()) {
+                vehicles_.forget(vehicle);
+            }
+        }
+    }
+
+    void forget() { vehicles_.forgetAll(); }
+
+  private:
+    /* By the player or by somebody who came along, such as a bodyguard. */
+    static bool isUsed(const Vehicle &vehicle) {
+        constexpr float radius = 200.0F; /* metres; aircraft start far away */
+        static uintptr_t asked;
+        static bool isAnybodyIn;
+        asked = vehicle.object();
+        isAnybodyIn = Player::current().vehicle().object() == asked;
+        if (!isAnybodyIn) {
+            eachNear(EntityKind::Person, radius, [](const Entity &entity) {
+                const Person person = entity.asPerson();
+                isAnybodyIn = isAnybodyIn || (person.vehicle().object() == asked && person.isAlive());
+            });
+        }
+        return isAnybodyIn;
+    }
+
+    Spawned<Vehicle, 8> vehicles_;
+    uint32_t emptySince_ = 0;
+};
+
+OldVehicles oldVehicles;
+
 void spawned(const Vehicle &vehicle, VehicleResult result) {
     showResult(vehicle, result);
     if (!vehicle) {
         return;
+    }
+    if (deletePrevious && !isCopy) {
+        oldVehicles.add(lastSpawned);
     }
     lastSpawned = vehicle;
     if (spawnInside) {
@@ -73,6 +134,12 @@ void spawned(const Vehicle &vehicle, VehicleResult result) {
     }
     if (startsInAir(static_cast<VehicleModel>(vehicle.model()))) {
         startFlying(vehicle);
+    }
+}
+
+void keepOldOnes() {
+    if (!deletePrevious) {
+        oldVehicles.forget();
     }
 }
 
@@ -104,7 +171,9 @@ constexpr Item optionItems[] = {
         .needs(needs<natives::entitySetVelocity, natives::vehicleKeepEngine, natives::vehicleStartEngine>)
         .about("They start 100 m up and already fly; needs Spawn inside"),
     Toggle("Delete previous spawn", deletePrevious)
-        .about("The last vehicle you spawned goes away when you spawn a new one"),
+        .onChange(keepOldOnes)
+        .needs(needs<Entity::removeNeeds>)
+        .about("The one before goes away once nobody sits in it; never your personal vehicle"),
     Toggle("Random style", randomStyle)
         .needs(needs<Vehicle::partNeeds>)
         .about("Every vehicle you spawn gets a random colour"),
@@ -114,9 +183,8 @@ constexpr Item optionItems[] = {
     Action("Delete last spawned", deleteLast).needs(needs<Entity::removeNeeds>).about("Not while you sit in it"),
 };
 
-} // namespace
-
-void spawnVehicle(VehicleModel model, const VehicleVariant &look, List<const VehiclePart> parts) {
+/* Returns false while another one loads. */
+bool startSpawning(VehicleModel model, const VehicleVariant &look) {
     constexpr float distance = 6.0F; /* metres */
     constexpr Vec3 sky = {.z = 100.0F};
     VehicleRequest request = requestAhead(model, distance);
@@ -125,12 +193,22 @@ void spawnVehicle(VehicleModel model, const VehicleVariant &look, List<const Veh
         request.inTheAir = true;
         request.position += sky;
     }
-    if (!requestVehicle(request, spawned)) {
-        return;
+    return requestVehicle(request, spawned);
+}
+
+} // namespace
+
+void spawnVehicle(VehicleModel model, const VehicleVariant &look, List<const VehiclePart> parts) {
+    if (startSpawning(model, look)) {
+        spawnedParts = parts;
+        isCopy = false;
     }
-    spawnedParts = parts;
-    if (deletePrevious) {
-        lastSpawned.remove();
+}
+
+void copyVehicle(VehicleModel model) {
+    if (startSpawning(model, {})) {
+        spawnedParts = {};
+        isCopy = true;
     }
 }
 
@@ -152,7 +230,15 @@ void shootVehicle(VehicleModel model, const Vec3 &from, const Vec3 &velocity) {
     }
 }
 
-const Feature spawnFeature = {.settings = settings, .init = [] { lastSpawned = {}; }};
+const Feature spawnFeature = {
+    .settings = settings,
+    .init =
+        [] {
+            lastSpawned = {};
+            oldVehicles.forget();
+        },
+    .frame = [] { oldVehicles.update(); },
+};
 
 Page spawnPage = {.title = "Spawn Vehicle", .opened = openGroups, .keepsRows = true};
 

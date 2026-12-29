@@ -18,7 +18,7 @@ void callGuard(const ol::Person &guard);
 
 bool areGuardsFighting();
 
-/* Who should be attacked, or nobody: the one the player aims at, or else the nearest enemy. */
+/* Who should be attacked, or nobody: the one the player aims at, or else the nearest one to attack. */
 ol::Person findTarget();
 
 extern const ol::Page otherPedsPage;
@@ -52,4 +52,8 @@ extern const ol::Feature chauffeurFeature;
 
 /* Clothes and guns: how the guards look */
 extern const ol::Page guardLooksPage;
+
+/* Any clothes that the game has for their model, a moment later. */
+void dressAtRandom(const ol::Person &guard);
+
 extern const ol::Feature guardLooksFeature;

@@ -67,7 +67,7 @@ To check your game version, highlight the game on the PS5 home screen, press **O
 ## How to inject it
 
 1. Back up your save.
-2. Download `vexx-gta6-v1.0.elf` from [Releases](https://github.com/XyraL/XS-GTA6-PS5/releases).
+2. Download `vexx-gta6-v1.0.1.elf` from [Releases](https://github.com/XyraL/XS-GTA6-PS5/releases).
 3. Jailbreak your PS5 and make sure your ELF loader is running. With a retail copy, load kstuff now.
 4. Open GTA 6 and load all the way into the game. If another menu is already loaded, close the game and open it again first.
 5. In NetCat GUI, enter your PS5's IP address and port `9021`, drag the file in, and click **Inject Payload**.
@@ -234,6 +234,7 @@ unless changed in the settings. The log and settings are in `/data/xyralscripts/
   collectibles and holds doors open
 - **[LeonidaX](https://github.com/a0yark/LeonidaX)** by a0yark (MIT), Basic Menu and gta6karte.de: where the collectibles are
 - **[Kerosene](https://github.com/ACDevkit/Kerosene)** (MIT): when a cutscene can be skipped
+- **[rage.tools](https://github.com/ragetools/rage.tools)** (MIT): the names of the animations that riders use
 - **[Lua](https://www.lua.org/)** 5.4 by Lua.org, PUC-Rio (MIT): the language of the scripts
 - **[zodyking](https://github.com/zodyking)**: testing
 - **XyraLScripts**: the looks, the themes, the Vexx mods and the script support

@@ -185,7 +185,7 @@ void copy() {
     const uint64_t model = target.model();
     switch (target.kind()) {
     case EntityKind::Vehicle:
-        spawnVehicle(static_cast<VehicleModel>(model));
+        copyVehicle(static_cast<VehicleModel>(model));
         break;
     case EntityKind::Person:
         spawnPed(model);

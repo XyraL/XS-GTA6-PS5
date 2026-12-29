@@ -44,6 +44,10 @@ bool isEnemy(const Person &person) {
     return (group == PersonGroup::Zombies || group == PersonGroup::HatesPlayer) && person.isAlive();
 }
 
+bool isFighting(const Person &person, const Person &opponent) {
+    return (menu::natives::pedInCombat.call<uint32_t>(person, opponent) & 1U) != 0;
+}
+
 bool isFriend(const Person &person) {
     constexpr uint32_t mostOpinions = 300;
     constexpr uint8_t respect = 1;

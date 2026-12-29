@@ -17,6 +17,9 @@ extern const ol::Feature spawnFeature;
 void spawnVehicle(ol::VehicleModel model, const ol::VehicleVariant &look = {},
                   ol::List<const ol::VehiclePart> parts = {});
 
+/* Another one of a vehicle that is there. That one stays, whatever the options say. */
+void copyVehicle(ol::VehicleModel model);
+
 /* A trailer: the player and their vehicle stay where they are. */
 void spawnTrailer(ol::VehicleModel model);
 

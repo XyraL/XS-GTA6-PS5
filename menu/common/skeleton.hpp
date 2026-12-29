@@ -7,6 +7,9 @@
 /* Where it is in the world. Returns false when they do not have the bone. */
 bool findBone(const ol::Entity &entity, uint32_t name, ol::Vec3 &place);
 
+/* The same, but from the middle of the entity: to its right, ahead and up. */
+bool findBoneInside(const ol::Entity &entity, uint32_t name, ol::Vec3 &place);
+
 /* Lines along the bones, for one frame. */
 void drawSkeleton(const ol::Entity &person, uint32_t color, float line);
 

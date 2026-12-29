@@ -26,10 +26,11 @@ using StartEngine = test::Recorded<natives::vehicleStartEngine>;
 using OnGround = test::Recorded<natives::vehicleOnGround>;
 using SetVelocity = test::Recorded<natives::entitySetVelocity>;
 using LastVehicle = test::Recorded<natives::lastVehicle>;
-using Vehicles = test::FakeEntities<2>;
+using Vehicles = test::FakeEntities<3>;
 
 constexpr int32_t queued = 5;
 constexpr int32_t spawned = 1; /* the slot of the new vehicle */
+constexpr int32_t next = 2;    /* and of the one after it */
 
 constexpr size_t archetypeField = 0x20;
 constexpr size_t kindField = 0x30;
@@ -89,10 +90,15 @@ void openVehicles(const char *settings = nullptr) {
 }
 
 /* The game takes some frames to make it. */
-void waitForVehicle(uint32_t id) {
+void waitForVehicle(uint32_t id, int32_t slot = spawned) {
     test::frames(5);
-    putVehicle(spawned, id);
+    putVehicle(slot, id);
     test::frames(3);
+}
+
+/* What the player sits in. */
+void sitIn(int32_t slot) {
+    PedVehicle::result = Vehicles::handle(slot).lo;
 }
 
 /* On the page with all groups. */
@@ -133,10 +139,48 @@ TEST(replacesThePreviousVehicle) {
     waitForVehicle(101);
     CHECK_EQUAL(deleted, 0);
 
+    sitIn(spawned); /* as they do when the next one comes */
     test::press(buttons::cross);
-    test::frames(5);
+    waitForVehicle(102, next);
     CHECK_EQUAL(requests, 2);
+    test::frames(60);
+    CHECK_EQUAL(deleted, 0); /* the game does not allow it yet */
+    sitIn(next);
+    test::frames(6);
     CHECK_EQUAL(deleted, Vehicles::object(spawned));
+    deleted = 0;
+    test::frames(60);
+    CHECK_EQUAL(deleted, 0);
+}
+
+TEST(waitsUntilThePlayerIsOutOfThePreviousVehicle) {
+    openVehicles("spawn_inside=0\n");
+    CHECK(test::choose("Spawn Vehicle"));
+    spawnFirst(VehicleKind::Coupe);
+    waitForVehicle(101);
+    sitIn(spawned);
+    test::press(buttons::cross);
+    waitForVehicle(102, next);
+    test::frames(100);
+    CHECK_EQUAL(deleted, 0);
+    PedVehicle::result = 0;
+    test::frames(10);
+    CHECK_EQUAL(deleted, 0); /* they still climb out */
+    test::frames(40);
+    CHECK_EQUAL(deleted, Vehicles::object(spawned));
+}
+
+TEST(keepsThePreviousVehicleWhenTold) {
+    openVehicles("delete_previous=0\n");
+    CHECK(test::choose("Spawn Vehicle"));
+    spawnFirst(VehicleKind::Coupe);
+    waitForVehicle(101);
+    sitIn(spawned);
+    test::press(buttons::cross);
+    waitForVehicle(102, next);
+    sitIn(next);
+    test::frames(60);
+    CHECK_EQUAL(deleted, 0);
 }
 
 TEST(startsAircraftInTheAir) {

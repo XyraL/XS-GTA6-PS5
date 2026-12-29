@@ -19,6 +19,9 @@ void setGroup(const ol::Person &person, PersonGroup group);
 /* Whether they were made to attack the player. */
 bool isEnemy(const ol::Person &person);
 
+/* Whether somebody fights somebody else right now, with a gun or with their fists. */
+bool isFighting(const ol::Person &person, const ol::Person &opponent);
+
 /* Whether they are on the side of the player. */
 bool isFriend(const ol::Person &person);
 
@@ -32,4 +35,5 @@ inline constexpr auto fightNeeds =
     ol::listOf<menu::natives::pedGroup, ol::natives::pedSetGroup, menu::natives::pedCombatFlag,
                menu::natives::pedCombatMovement, menu::natives::pedIgnoreEvents, ol::natives::pedAttack,
                ol::natives::pedStopTasks>;
+inline constexpr auto attackerNeeds = ol::listOf<menu::natives::pedInCombat>;
 inline constexpr auto friendNeeds = ol::listOf<menu::natives::pedGroup, menu::addresses::personGroups>;

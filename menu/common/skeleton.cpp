@@ -57,12 +57,20 @@ constexpr Link links[] = {
 
 } // namespace
 
-bool findBone(const Entity &entity, uint32_t name, Vec3 &place) {
+bool findBoneInside(const Entity &entity, uint32_t name, Vec3 &place) {
     const auto number = natives::entityBone.call<int32_t>(entity, name);
     if (number < 0) {
         return false;
     }
-    const auto local = menu::natives::entityBonePosition.call<Vec3>(entity, number);
+    place = menu::natives::entityBonePosition.call<Vec3>(entity, number);
+    return true;
+}
+
+bool findBone(const Entity &entity, uint32_t name, Vec3 &place) {
+    Vec3 local;
+    if (!findBoneInside(entity, name, local)) {
+        return false;
+    }
     place = objectPosition(entity.object()) + (entity.right() * local.x) + (entity.forward() * local.y) +
             (upOf(entity) * local.z);
     return true;

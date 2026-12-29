@@ -65,7 +65,7 @@ void placeRandomObject(const Vec3 &position) {
 void duplicate(const Entity &entity, const Vec3 &position) {
     constexpr Vec3 beside = {.x = 1.0F, .z = 1.0F};
     if (entity.kind() == EntityKind::Vehicle) {
-        spawnVehicle(static_cast<VehicleModel>(entity.model()));
+        copyVehicle(static_cast<VehicleModel>(entity.model()));
     } else if (entity.kind() == EntityKind::Person) {
         requestPerson({.model = entity.model(), .position = position + beside, .forward = entity.forward()},
                       [](const Person & /*person*/) {});

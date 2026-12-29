@@ -4,6 +4,7 @@
 #include "bodyguard/trail.hpp"
 #include "common/people.hpp"
 
+#include <cstring>
 #include <string>
 
 /* Guards in cars of their own, and the chauffeur. */
@@ -27,10 +28,11 @@ Vehicle driveWithGuards(int32_t guards, const char *settings = nullptr) {
     test::openMenu();
     CHECK(test::choose("People & Objects Menu"));
     CHECK(test::choose("Bodyguard Menu"));
-    test::putRest(needs<personNeeds, nearbyNeeds, Entity::moveNeeds, Person::followNeeds, Person::enterNeeds,
-                        vehicleNeeds, Vehicle::engineNeeds, natives::pedAccuracy, natives::entitySetPosition,
-                        menu::natives::pedDriverSkill, menu::natives::pedCombatFlag, menu::natives::pedCombatMovement,
-                        menu::natives::pedGroup, menu::natives::pedIgnoreEvents, menu::addresses::waypoint>);
+    test::putRest(
+        needs<personNeeds, nearbyNeeds, Entity::moveNeeds, Person::followNeeds, Person::enterNeeds, vehicleNeeds,
+              Vehicle::engineNeeds, natives::pedAccuracy, natives::entitySetPosition, menu::natives::pedDriverSkill,
+              menu::natives::vehicleTopSpeed, menu::natives::pedCombatFlag, menu::natives::pedCombatMovement,
+              menu::natives::pedGroup, menu::natives::pedIgnoreEvents, menu::addresses::waypoint>);
     const Vehicle car = Street::addCar();
     for (int32_t i = 0; i < guards; i++) {
         CHECK(test::choose("Spawn bodyguard(s)"));
@@ -106,6 +108,51 @@ TEST(guardsFollowInTheirOwnCar) {
     CHECK(!Street::person(firstGuard).vehicle());
     CHECK(Street::isGone(car));
     CHECK(!Street::isGone(mine));
+}
+
+/* The player does not wait until everybody has walked to the car. */
+TEST(guardsAreInTheirCarAtOnceWhenThePlayerDrivesOff) {
+    static Vec3 velocity;
+    driveWithGuards(2);
+    velocity = {};
+    test::put(
+        natives::entityVelocity,
+        +[](NativeContext *context) { std::memcpy(context->result, &velocity, sizeof velocity); });
+    test::press(buttons::circle); /* the convoy has a page next to that of the guards */
+    CHECK(test::choose("Convoy"));
+    toggleConvoy();
+    test::frames(40);
+    const Vehicle car(Street::Entities::handle(3));
+    CHECK_EQUAL(Street::Follow::count, 0); /* the player still stands there, so they walk */
+    velocity = {.x = 8.0F};
+    test::frames(20);
+    CHECK(Street::isIn(Street::person(firstGuard), car, seats::driver));
+    CHECK(Street::isIn(Street::person(firstGuard + 1), car, seats::passenger));
+    CHECK_EQUAL(Street::Follow::count, 1);
+    toggleConvoy();
+    test::frames(60);
+}
+
+TEST(theirCarIsFasterWhileItIsBehind) {
+    using TopSpeed = test::Recorded<menu::natives::vehicleTopSpeed>;
+    driveWithGuards(1);
+    test::press(buttons::circle); /* the convoy has a page next to that of the guards */
+    CHECK(test::choose("Convoy"));
+    TopSpeed::use();
+    toggleConvoy();
+    test::frames(200);
+    CHECK_EQUAL(TopSpeed::count, 0);
+    Street::place(0, fake::playerPosition + Vec3{.x = 70.0F});
+    test::frames(20);
+    CHECK_EQUAL(TopSpeed::count, 1);
+    CHECK_EQUAL(TopSpeed::args[0].u, Street::Entities::handle(2).lo);
+    CHECK(TopSpeed::argument<float>(2) > 0.0F);
+    Street::place(0, fake::playerPosition);
+    test::frames(20);
+    CHECK_EQUAL(TopSpeed::count, 2);
+    CHECK_EQUAL(TopSpeed::argument<float>(2), 0.0F);
+    toggleConvoy();
+    test::frames(60);
 }
 
 TEST(aCarWithoutItsDriverIsReplaced) {
@@ -207,9 +254,9 @@ TEST(aStuckCarCatchesUpEarlier) {
         test::frames(5);
     }
     Move::use();
-    test::frames(120);
+    test::frames(60);
     CHECK_EQUAL(Move::count, 0);
-    test::frames(400);
+    test::frames(200);
     CHECK_EQUAL(Move::count, 1);
     CHECK_EQUAL(Move::args[0].u, Street::Entities::handle(2).lo);
     toggleConvoy();

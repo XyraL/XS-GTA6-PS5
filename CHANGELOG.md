@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.0.1
+
+- Bodyguards fight back: they attack whoever attacks you or one of them, police and gangs included. Each one takes the nearest, and gets going again when they stop. Before, *My enemies* only meant people the menu had turned against you
+- Bodyguards who fell too far behind come back instead of standing still
+- *Random look per guard* gives new guards random clothes of the model you picked. The old way, a random person each time, is *Random model per guard* now
+- *Delete previous spawn* works with *Spawn inside*. The old vehicle goes once nobody sits in it, and your personal vehicle always stays
+- Ride animals: the rider stays on. Before, they could hang in the air while the animal walked off. They sit astride now, move along when the animal walks or runs, and their hips are on its back in every pose
+- Convoy: your guards are in their car as soon as you drive off, and it is faster while it is behind you
+
 ## v1.0
 
 - Powers: *Rewind* (hold a button to go back up to 10 seconds, car included), *Stop time* (everybody else stands still) and *Portals* (put two, then walk or drive through, also with a portal gun)

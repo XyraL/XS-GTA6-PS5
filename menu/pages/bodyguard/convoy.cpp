@@ -87,6 +87,7 @@ class ConvoyCar {
             rider = {};
         }
         vehicle_.setInvincible(false);
+        makeFaster(false);
         step_ = Step::GivenUp;
         since_ = frameNumber();
     }
@@ -113,8 +114,10 @@ class ConvoyCar {
 
     void letOut();
     void startBoarding();
-    void board();
+    void board(const Vehicle &target);
     void drive(const Vehicle &target, int32_t place);
+    void keepUp(const Vehicle &target);
+    void makeFaster(bool on);
     void catchUp(const Vehicle &target, int32_t place);
     [[nodiscard]] bool isStuck(const Vehicle &target);
 
@@ -125,6 +128,7 @@ class ConvoyCar {
     uint32_t since_ = 0;
     Vehicle target_; /* of the last order */
     int32_t distance_ = 0;
+    bool isFaster_ = false;
     uint32_t movedAt_ = 0;
     uint32_t droveAt_ = 0; /* or was near enough */
 };
@@ -202,11 +206,12 @@ void ConvoyCar::startBoarding() {
     }
 }
 
-/* Who is far away or takes too long gets there at once. */
-void ConvoyCar::board() {
-    constexpr uint32_t patience = 240; /* frames */
-    constexpr float near = 20.0F;      /* metres */
-    const bool isLate = frameNumber() - since_ > patience;
+/* Who is far away or takes too long gets there at once, and everybody does when the player already drives off. */
+void ConvoyCar::board(const Vehicle &target) {
+    constexpr uint32_t patience = 75; /* frames */
+    constexpr float near = 20.0F;     /* metres */
+    constexpr float leaving = 2.0F;   /* metres per second */
+    const bool isLate = frameNumber() - since_ > patience || target.speed() > leaving;
     droveAt_ = frameNumber(); /* nobody expects it to move yet */
     for (int32_t i = 0; i < mostRiders; i++) {
         const Person &rider = riders_[i];
@@ -217,7 +222,7 @@ void ConvoyCar::board() {
 }
 
 void ConvoyCar::drive(const Vehicle &target, int32_t place) {
-    constexpr float speed = 40.0F;
+    constexpr float speed = 75.0F;      /* metres per second, as fast as the fastest cars */
     constexpr int32_t style = 0x10003c; /* goes around others, and does not wait at lights */
     const int32_t distance = spacing * (place + 1);
     if (step_ == Step::Driving && target == target_ && distance == distance_) {
@@ -231,11 +236,27 @@ void ConvoyCar::drive(const Vehicle &target, int32_t place) {
     menu::natives::pedFollowVehicle.call(riders_[0], vehicle_, target, speed, style, distance, 0);
 }
 
+/* The driver starts late and brakes early, so the car is faster than normal for as long as it is behind. */
+void ConvoyCar::keepUp(const Vehicle &target) {
+    constexpr float far = 25.0F; /* metres more than the driver should keep */
+    constexpr float near = 10.0F;
+    const float gap = vehicle_.distanceTo(target) - static_cast<float>(distance_);
+    makeFaster(gap > (isFaster_ ? near : far));
+}
+
+void ConvoyCar::makeFaster(bool on) {
+    constexpr float percent = 50.0F;
+    if (isFaster_ != on) {
+        isFaster_ = on;
+        menu::natives::vehicleTopSpeed.call(vehicle_, on ? percent : 0.0F);
+    }
+}
+
 /* Behind a wall, for example. */
 bool ConvoyCar::isStuck(const Vehicle &target) {
     constexpr float near = 50.0F; /* metres */
     constexpr float slow = 1.0F;
-    constexpr uint32_t patience = 300;
+    constexpr uint32_t patience = 150;
     if (vehicle_.speed() > slow || vehicle_.distanceTo(target) < near) {
         droveAt_ = frameNumber();
     }
@@ -243,7 +264,7 @@ bool ConvoyCar::isStuck(const Vehicle &target) {
 }
 
 void ConvoyCar::catchUp(const Vehicle &target, int32_t place) {
-    constexpr float lost = 150.0F; /* metres */
+    constexpr float lost = 120.0F; /* metres */
     constexpr float nearest = 40.0F;
     constexpr uint32_t framesBetween = 300;
     const bool isLost = isStuck(target) || vehicle_.distanceTo(target) > lost;
@@ -262,14 +283,17 @@ void ConvoyCar::follow(const Vehicle &target, int32_t place) {
     if (step_ == Step::GivenUp || !riders_[0]) {
         return;
     }
-    if (!isAboard() && !areGuardsFighting()) {
+    const bool isFighting = areGuardsFighting();
+    if (!isAboard() && !isFighting) {
         if (step_ != Step::Boarding) {
             startBoarding();
         }
-        board();
-    } else if (isSeated(0)) {
+        board(target);
+    }
+    if (isSeated(0) && (isFighting || isAboard())) {
         catchUp(target, place);
         drive(target, place);
+        keepUp(target);
     }
 }
 
@@ -509,7 +533,7 @@ void think(const Player &player, const Vehicle &vehicle) {
 
 void frame() {
     constexpr uint32_t trailFrames = 5;
-    constexpr uint32_t thinkFrames = 30;
+    constexpr uint32_t thinkFrames = 10;
     constexpr float onGround = 3.0F; /* metres */
     if (!isOn && cars.isEmpty()) {
         return;
@@ -544,7 +568,8 @@ constexpr Setting settings[] = {
 constexpr auto convoyNeeds =
     listOf<vehicleNeeds, Person::enterNeeds, Person::followNeeds, Entity::removeNeeds, Vehicle::seatNeeds,
            natives::entitySetPosition, menu::natives::pedSeat, menu::natives::pedEnterVehicle,
-           menu::natives::pedLeaveVehicle, menu::natives::pedFollowVehicle, menu::natives::pedDriverSkill>;
+           menu::natives::pedLeaveVehicle, menu::natives::pedFollowVehicle, menu::natives::pedDriverSkill,
+           menu::natives::vehicleTopSpeed>;
 
 constexpr Item items[] = {
     Toggle("Follow my car in their own", isOn)

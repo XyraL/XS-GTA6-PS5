@@ -97,6 +97,9 @@ class Dresser {
 
     void start(uint32_t variant);
 
+    /* Somebody new, once they are out in the world. */
+    void add(const Person &guard) { waiting_.add({.guard = guard, .variant = anyVariant, .addedAt = frameNumber()}); }
+
     void update() {
         constexpr uint32_t mostFrames = 300;
         if (!outfit_) {
@@ -129,16 +132,28 @@ class Dresser {
         return chosen;
     }
 
+    struct Wish {
+        Person guard;
+        uint32_t variant = anyVariant;
+        uint32_t addedAt = 0; /* the frame, or 0 for somebody who is not new */
+    };
+
     void startNext() {
+        constexpr uint32_t arrivalFrames = 60;
         if (waiting_.isEmpty()) {
             return;
         }
-        guard_ = waiting_[0];
+        const Wish wish = waiting_[0];
+        const bool isNew = wish.addedAt != 0 && frameNumber() - wish.addedAt < arrivalFrames;
+        if (isNew && wish.guard && !wish.guard.isOut()) {
+            return;
+        }
+        guard_ = wish.guard;
         waiting_.remove(0);
         if (!guard_) {
             return;
         }
-        const uint32_t variant = variant_ == anyVariant ? randomVariant(guard_.model()) : variant_;
+        const uint32_t variant = wish.variant == anyVariant ? randomVariant(guard_.model()) : wish.variant;
         if (variant == 0 || !Outfit::exists(guard_.model(), variant)) {
             showHelp("There are no other clothes for this one.");
             return;
@@ -147,8 +162,7 @@ class Dresser {
         since_ = frameNumber();
     }
 
-    People waiting_;
-    uint32_t variant_ = anyVariant;
+    FixedList<Wish, 16> waiting_;
     Person guard_;
     Outfit outfit_;
     uint32_t since_ = 0;
@@ -157,8 +171,10 @@ class Dresser {
 Dresser dresser;
 
 void Dresser::start(uint32_t variant) {
-    waiting_ = chosenGuards();
-    variant_ = variant;
+    waiting_.clear();
+    for (const Person &guard : chosenGuards()) {
+        waiting_.add({.guard = guard, .variant = variant});
+    }
     if (waiting_.isEmpty()) {
         showNobody();
     }
@@ -313,6 +329,10 @@ constexpr Item items[] = {
 };
 
 } // namespace
+
+void dressAtRandom(const Person &guard) {
+    dresser.add(guard);
+}
 
 const Feature guardLooksFeature = {
     .init =

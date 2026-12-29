@@ -198,7 +198,7 @@ void bringVehicle() {
 
 void clone() {
     if (const Vehicle vehicle = Player::current().lastVehicle()) {
-        spawnVehicle(static_cast<VehicleModel>(vehicle.model()));
+        copyVehicle(static_cast<VehicleModel>(vehicle.model()));
     } else {
         showHelp("You have not used a vehicle yet.");
     }

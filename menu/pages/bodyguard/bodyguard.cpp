@@ -1,6 +1,7 @@
 #include "bodyguard/bodyguard.hpp"
 
 #include "animations/animations.hpp"
+#include "bodyguard/foes.hpp"
 #include "bodyguard/formation.hpp"
 #include "common/arming.hpp"
 #include "common/fight.hpp"
@@ -24,10 +25,6 @@ constexpr const char *weaponNames[] = {
 };
 static_assert(count(weaponNames) == count(weapons) + 1, "one name for each weapon");
 
-/* Whom they attack without being told. */
-enum class Targets : int32_t { Enemies, PoliceToo, Everybody, Nobody };
-constexpr const char *targetNames[] = {"My enemies", "The police too", "Everybody near", "Nobody", nullptr};
-
 int32_t amount;
 int32_t weapon;
 int32_t targets;
@@ -39,6 +36,7 @@ int32_t chaseDistance;
 int32_t formation;
 int32_t spacing;
 uint64_t model;
+bool randomModels;
 bool randomLook;
 int32_t chosen; /* the guard to delete, from 1 */
 
@@ -47,14 +45,66 @@ int32_t wanted; /* still to come */
 FormationOrders orders;
 Arming arming;
 float fightLeft; /* seconds, after the player shot */
-bool isFighting;
-Spawned<Person, mostGuards> attacking; /* those who were told to */
+bool inFight;
+Foes foes;
+uint32_t lookedAt; /* the frame in which they looked for foes */
+
+struct AttackOrder {
+    Person guard;
+    Person target;
+    uint32_t givenAt = 0; /* the frame */
+};
+
+/* Whom each guard was told to attack. */
+class AttackOrders {
+  public:
+    void add(const Person &guard, const Person &target) {
+        forget(guard);
+        orders_.add({.guard = guard, .target = target, .givenAt = frameNumber()});
+    }
+
+    /* nullptr when they were not told to attack anybody. */
+    [[nodiscard]] const AttackOrder *of(const Person &guard) const {
+        for (const AttackOrder &order : orders_) {
+            if (order.guard == guard) {
+                return &order;
+            }
+        }
+        return nullptr;
+    }
+
+    void forget(const Person &guard) {
+        for (int32_t i = orders_.size() - 1; i >= 0; i--) {
+            if (orders_[i].guard == guard) {
+                orders_.remove(i);
+            }
+        }
+    }
+
+    void forgetGone() {
+        for (int32_t i = orders_.size() - 1; i >= 0; i--) {
+            if (!orders_[i].guard) {
+                orders_.remove(i);
+            }
+        }
+    }
+
+    void forgetAll() { orders_.clear(); }
+
+  private:
+    FixedList<AttackOrder, mostGuards> orders_;
+};
+
+AttackOrders attacks;
 
 /* --- New guards ------------------------------------------------------------------------------ */
 
 void appeared(const Person &guard) {
     if (guard) {
         addGuard(guard);
+        if (randomLook) {
+            dressAtRandom(guard);
+        }
     } else {
         wanted = 0;
         showHelp("The bodyguard did not load. Try again.");
@@ -63,7 +113,7 @@ void appeared(const Person &guard) {
 
 uint64_t nextModel() {
     constexpr int32_t armedGroups = 3; /* the police, emergency services and gangs */
-    if (randomLook) {
+    if (randomModels) {
         return randomModel(peopleGroups[peopleGroup::police + randomBelow(armedGroups)]);
     }
     return model != 0 ? model : randomModel(peopleGroups[0]);
@@ -99,52 +149,50 @@ Person aimedPerson() {
     return guards.has(person) ? Person() : person;
 }
 
-bool isTarget(const Person &person) {
-    switch (static_cast<Targets>(targets)) {
-    case Targets::Enemies:
-        return isEnemy(person);
-    case Targets::PoliceToo:
-        return isEnemy(person) || (groupOf(person) == PersonGroup::Police && person.isAlive());
-    case Targets::Everybody:
-        return person.isOut() && person.isAlive() && !person.isAnimal() && !guards.has(person) && !isFriend(person);
-    case Targets::Nobody:
-        break;
+/* Those who should be attacked now. */
+const Foes &currentFoes() {
+    constexpr uint32_t framesBetween = 15;
+    if (!mayShoot()) {
+        foes.forgetAll();
+    } else if (frameNumber() - lookedAt >= framesBetween) {
+        lookedAt = frameNumber();
+        guards.forgetGone();
+        foes.update(static_cast<Targets>(targets), guards);
     }
-    return false;
+    return foes;
 }
 
-/* The same one until the fight is over, or else the nearest. */
-Person nearestTarget() {
-    constexpr float radius = 40.0F;
-    static Person nearest;
-    static float best;
-    if (nearest && nearest.distanceTo(Player::current()) < radius && isTarget(nearest)) {
-        return nearest;
+/* An order starts an attack from the beginning, so somebody who already fights does not get it again. Those who stopped
+ * do, or else they would stand there: they lost sight of their target, for example. Nobody in the player's crew obeys
+ * it: they stay with the player. */
+void letFight(const Person &guard, const Person &aimed) {
+    constexpr uint32_t patience = 90; /* frames */
+    const AttackOrder *const last = attacks.of(guard);
+    const Person before = last ? last->target : Person();
+    const bool isIdle = last && frameNumber() - last->givenAt > patience && !isFighting(guard, before) &&
+                        !currentFoes().areFoughtBy(guard);
+    Person target = aimed;
+    if (!target) {
+        target = !isIdle && currentFoes().has(before) ? before : currentFoes().nearestTo(guard);
     }
-    nearest = {};
-    best = radius;
-    eachNear(EntityKind::Person, radius, [](const Entity &entity) {
-        const Person person = entity.asPerson();
-        const float distance = person.distanceTo(Player::current());
-        if (distance < best && isTarget(person)) {
-            nearest = person;
-            best = distance;
-        }
-    });
-    return nearest;
-}
-
-/* An order starts an attack from the beginning, so everybody gets it only once. Nobody in the player's crew obeys it:
- * they stay with the player. */
-void attackOnce(const Person &guard, const Person &target) {
-    if (target && !attacking.has(guard)) {
+    if (target && (target != before || isIdle)) {
         natives::pedLeaveCrew.call(guard);
         guard.attack(target);
-        attacking.add(guard);
+        attacks.add(guard, target);
+    }
+}
+
+void callBack(const Person &guard) {
+    attacks.forget(guard);
+    guard.stop();
+    orders.forget();
+    if (following) {
+        guard.followPlayer();
     }
 }
 
 void endFight() {
+    attacks.forgetAll();
     for (const Person &guard : guards) {
         if (following && !isInConvoy(guard)) {
             guard.followPlayer();
@@ -153,34 +201,25 @@ void endFight() {
 }
 
 void think() {
-    static Person target;
-    const Person found = findTarget();
-    if (found != target) {
-        target = found;
-        attacking.forgetAll();
-    }
-    attacking.forgetGone();
-    if (isFighting != static_cast<bool>(found)) {
-        isFighting = !isFighting;
+    const Person aimed = mayShoot() ? aimedPerson() : Person();
+    const bool isAnybodyToFight = aimed || !currentFoes().isEmpty();
+    attacks.forgetGone();
+    if (inFight != isAnybodyToFight) {
+        inFight = !inFight;
         orders.forget();
-        if (!isFighting) {
+        if (!inFight) {
             endFight();
         }
     }
     for (const Person &guard : guards) {
-        if (isInConvoy(guard)) {
-            if (!isDrivingInConvoy(guard)) {
-                attackOnce(guard, target);
-            }
-        } else if (guard.distanceTo(Player::current()) > static_cast<float>(chaseDistance)) {
-            guard.stop();
-            orders.forget();
-            if (following && attacking.has(guard)) {
-                guard.followPlayer();
-            }
-            attacking.forget(guard);
-        } else {
-            attackOnce(guard, target);
+        const bool isTooFar = guard.distanceTo(Player::current()) > static_cast<float>(chaseDistance);
+        if (isDrivingInConvoy(guard)) {
+            continue;
+        }
+        if (isInConvoy(guard) || !isTooFar) {
+            letFight(guard, aimed);
+        } else if (attacks.of(guard)) {
+            callBack(guard);
         }
     }
 }
@@ -219,7 +258,7 @@ void frame() {
     if (guards.isEmpty()) {
         return;
     }
-    if (following && !isFighting && frameNumber() % placeFrames == 0) {
+    if (following && !inFight && frameNumber() % placeFrames == 0) {
         walkAlong();
     }
     if (frameNumber() % thinkFrames == 0) {
@@ -227,7 +266,7 @@ void frame() {
     }
     if (arming.isDone()) {
         eachGuard([](const Person &guard) { guard.inventory().equip(guardWeapon()); });
-        attacking.forgetAll(); /* without a gun they gave up */
+        attacks.forgetAll(); /* without a gun they gave up */
     }
 }
 
@@ -239,7 +278,7 @@ void changeInvincible() {
 
 void changeFollowing() {
     orders.forget();
-    attacking.forgetAll();
+    attacks.forgetAll();
     if (following) {
         eachGuard([](const Person &guard) { guard.followPlayer(); });
     } else {
@@ -312,7 +351,7 @@ FixedList<Person, 32> companions() {
     eachNear(EntityKind::Person, radius, [](const Entity &entity) {
         const Person person = entity.asPerson();
         const bool isGuard = guards.has(person);
-        if (attacking.has(person) || (crewOf(person) == crew && (isGuard || !person.isFromMission()))) {
+        if (attacks.of(person) || (crewOf(person) == crew && (isGuard || !person.isFromMission()))) {
             found.add(person);
         }
     });
@@ -375,8 +414,10 @@ void reset() {
     wanted = 0;
     chosen = 1;
     fightLeft = 0.0F;
-    isFighting = false;
-    attacking.forgetAll();
+    inFight = false;
+    attacks.forgetAll();
+    foes.forgetAll();
+    lookedAt = 0;
     arming.forget();
     orders.forget();
 }
@@ -396,7 +437,7 @@ const Setting settings[] = {
 
 void chooseModel(const CatalogEntry &entry) {
     model = entry.id;
-    randomLook = false;
+    randomModels = false;
     showHelp(entry.name);
 }
 
@@ -436,14 +477,17 @@ constexpr Item items[] = {
         .about("As many as Count says; up to 16 at the same time"),
     Number("Count", amount, amountRange),
     Section("Model"),
-    Submenu("Pick model", modelPage).about("Switches Random look per guard off"),
-    Toggle("Random look per guard", randomLook),
+    Submenu("Pick model", modelPage).about("Switches Random model per guard off"),
+    Toggle("Random look per guard", randomLook)
+        .needs(needs<outfitNeeds>)
+        .about("New guards get random clothes of their model; most models have a few"),
+    Toggle("Random model per guard", randomModels).about("New guards are police, emergency workers and gang members"),
     Section("Behaviour"),
     Toggle("Invincible", invincible).onChange(changeInvincible).needs(needs<Entity::invincibleNeeds>),
     Toggle("Follow me", following).onChange(changeFollowing).needs(needs<Person::followNeeds>),
     Choice("They attack", targets, targetNames)
-        .needs(needs<fightNeeds, friendNeeds, nearbyNeeds>)
-        .about("Whom they attack within 40 m, without being told"),
+        .needs(needs<fightNeeds, friendNeeds, attackerNeeds, nearbyNeeds>)
+        .about("My enemies: whoever attacks you or a guard. The others also pick fights, within 40 m"),
     Toggle("Attack my target", attackTarget)
         .needs(needs<fightNeeds, cameraRayNeeds>)
         .about("Aim at somebody with L2 and they attack too"),
@@ -496,7 +540,7 @@ void addGuard(const Person &person) {
 
 void callGuard(const Person &guard) {
     orders.forget();
-    attacking.forget(guard);
+    attacks.forget(guard);
     if (following) {
         guard.followPlayer();
     }
@@ -507,11 +551,11 @@ Person findTarget() {
         return {};
     }
     const Person aimed = aimedPerson();
-    return aimed ? aimed : nearestTarget();
+    return aimed ? aimed : currentFoes().nearestTo(Player::current());
 }
 
 bool areGuardsFighting() {
-    return isFighting;
+    return inFight;
 }
 
 const Feature bodyguardFeature = {.settings = settings, .init = reset, .frame = frame};

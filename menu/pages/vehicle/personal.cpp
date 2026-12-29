@@ -95,6 +95,10 @@ void choose() {
     showHelp("This is your personal vehicle now.");
 }
 
+bool isIt(const Vehicle &other) {
+    return vehicle && other == vehicle;
+}
+
 void bring() {
     const Player player = Player::current();
     if (!vehicle && !saved.isEmpty() && areKnown(needs<vehicleNeeds, Vehicle::partNeeds>)) {
