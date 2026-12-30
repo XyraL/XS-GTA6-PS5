@@ -13,7 +13,6 @@
 - *PC mods (.asi, .dll)*: runs mods that were made for the PC version with ViceHook, from `/data/xyralscripts/mods/`. **Full use may only work with the PKG version of the game**, and not every PC mod can work. None are included. More in `menu/docs/PC_MODS.md`
 - Bodyguards do not just stand there any more. When the game drops them from your group, as it does while the police chase you, they run after you and join again. They also let go of somebody they cannot get at, and come to you when you left them far behind
 - *Get in my car at once* in the Bodyguard Menu: your guards sit in the free seats as soon as you get in
-- Lucia or Jason no longer turns up beside you when you are back in your own body after *Possess* or playing as an animal
 - *Ride animals* is out for now
 
 ## v1.0.1
