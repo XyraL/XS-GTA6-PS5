@@ -282,8 +282,10 @@ TEST(photoModeNearlyStopsTheWorld) {
     start("photo_tilt=30\n");
     Scale::use();
     Rotation::use();
-    Destroy::use();
     test::putRest(needs<cameraNeeds, natives::sceneFocus, natives::entityFreeze, natives::focusClear>);
+    switchAllOff(); /* another test may have left its camera on */
+    test::frame();
+    Destroy::use();
     open("Photo Mode", "Camera & HUD Menu");
     CHECK(test::choose("Photo mode"));
     CHECK(photoMode);

@@ -11,11 +11,25 @@ using namespace ol;
 
 namespace {
 
-bool isHeld; /* whether they stay in place when something hits them */
+constexpr int32_t normalSize = 100;
+
+bool isHeld;                     /* whether they stay in place when something hits them */
+int32_t objectSize = normalSize; /* percent, of the last object and the next ones */
 Spawned<Entity, 64> placed;
 
 void hold(const Entity &prop) {
     menu::natives::entityHold.call(prop, isHeld);
+}
+
+void resize(const Entity &prop) {
+    menu::natives::objectScale.call(prop, static_cast<float>(objectSize) / static_cast<float>(normalSize));
+}
+
+void resizeLast() {
+    placed.forgetGone();
+    if (!placed.isEmpty()) {
+        resize(placed[placed.size() - 1]);
+    }
 }
 
 void appeared(const Entity &prop) {
@@ -25,6 +39,9 @@ void appeared(const Entity &prop) {
     }
     natives::entityKeep.call(prop, true, 0);
     hold(prop);
+    if (objectSize != normalSize) {
+        resize(prop);
+    }
     placed.add(prop);
 }
 
@@ -95,7 +112,7 @@ void frame() {
     if (!isOnMap) {
         objectMarks.hide();
         pedMarks.hide();
-    } else if (frameNumber() % framesBetween == 0) {
+    } else if (isTick(framesBetween)) {
         placed.forgetGone();
         objectMarks.show<Entity>(placed);
         pedMarks.show(spawnedPeds());
@@ -118,9 +135,12 @@ void openGroups(const Page & /*page*/) {
 
 Page objectsPage = {.title = "Spawn objects", .opened = openGroups, .keepsRows = true};
 
+constexpr IntRange objectSizes = {.min = 10, .max = 1000, .step = 10, .initial = normalSize};
+
 constexpr Setting settings[] = {
     {"freeze_objects", isHeld, false},
     {"spooner_on_map", isOnMap, false},
+    {"object_size", objectSize, objectSizes},
 };
 
 constexpr const OffsetId *removeNeeds = needs<Entity::removeNeeds>;
@@ -142,6 +162,10 @@ constexpr Item items[] = {
         .needs(removeNeeds)
         .about("All objects, people and animals; vehicles stay"),
     Section("Settings"),
+    Number("Object size (%)", objectSize, objectSizes)
+        .onChange([](const Item & /*item*/) { resizeLast(); })
+        .needs(needs<menu::natives::objectScale>)
+        .about("Of the last object and the next ones, from a toy to a giant; you can stand on it"),
     Toggle("Freeze spawned objects", isHeld)
         .onChange(changeHold)
         .needs(needs<menu::natives::entityHold>)

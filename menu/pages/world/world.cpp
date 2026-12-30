@@ -55,7 +55,7 @@ PictureChange::Number pictureNumber(uint32_t id, float value) {
 void switchFarLights(bool out) {
     constexpr uint32_t framesBetween = 60;
     static bool applied;
-    if (out != applied || (out && frameNumber() % framesBetween == 0)) {
+    if (out != applied || (out && isTick(framesBetween))) {
         menu::natives::lampsOut.call(out);
         applied = out;
     }
@@ -105,7 +105,7 @@ void frame() {
         }
     }
     isEmpty = ghostTown;
-    if (emp && frameNumber() % empFrames == 0) {
+    if (emp && isTick(empFrames)) {
         eachNear(EntityKind::Vehicle, empRadius, cutPower);
     }
 }

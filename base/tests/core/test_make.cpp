@@ -224,6 +224,20 @@ TEST(makesAnObject) {
     CHECK(made.entity == Entities::entity(1));
 }
 
+TEST(findsAnObjectWithTheNumberOfOneThatIsGone) {
+    const PropRequest request = {.model = model, .position = {}, .forward = {0.0F, 2.0F, 0.0F}};
+    for (int32_t i = 0; i < 2; i++) {
+        start();
+        ModelLoaded::result = 1;
+        CHECK(requestProp(request, ready));
+        test::frames(2);
+        CHECK_EQUAL(made.answers, 1);
+        /* Another one while it is there, so that its number is known. */
+        CHECK(requestProp(request, ready));
+        test::frames(2);
+    }
+}
+
 /* --- Vehicles --- */
 
 namespace {

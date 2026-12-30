@@ -161,7 +161,7 @@ void frame() {
         equipAll(attackers);
         equipAll(sentries);
     }
-    if (!pets.isEmpty() && frameNumber() % placeFrames == 0) {
+    if (!pets.isEmpty() && isTick(placeFrames)) {
         pets.forgetGone();
         if (!letPetFight()) {
             petOrders.update(pets, Formation::Beside, petSpacing);

@@ -69,7 +69,7 @@ class Airstrike {
         constexpr uint32_t blasts = 4;
         constexpr uint32_t framesBetween = 8;
         constexpr float radius = 4.0F;
-        if (framesLeft_ == 0) {
+        if (framesLeft_ == 0 || !isTick(1)) {
             return;
         }
         framesLeft_--;
@@ -119,9 +119,9 @@ void pullTrigger(const RayEnd &end) {
     constexpr uint32_t framesBetween = 8;
     static uint32_t last;
     const Weapon weapon = heldWeapon();
-    if (frameNumber() - last >= framesBetween && end.entity.asPerson().isAlive() && isGun(weapon)) {
+    if (tickNumber() - last >= framesBetween && end.entity.asPerson().isAlive() && isGun(weapon)) {
         fireBullet(muzzle(), end.position, weapon, damage);
-        last = frameNumber();
+        last = tickNumber();
     }
 }
 

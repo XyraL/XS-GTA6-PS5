@@ -87,7 +87,7 @@ void put(ItemId item, int32_t amount) {
 
 void update() {
     constexpr uint32_t framesBetween = 6;
-    if (laid.isEmpty() || frameNumber() % framesBetween != 0) {
+    if (laid.isEmpty() || !isTick(framesBetween)) {
         return;
     }
     const Player player = Player::current();

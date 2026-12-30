@@ -18,10 +18,6 @@ constexpr float safeDistance = 15.0F; /* metres; no blast closer to the player *
 constexpr float farDistance = 60.0F;
 constexpr float launchRadius = 80.0F;
 
-bool isEvery(uint32_t frames) {
-    return frameNumber() % frames == 0;
-}
-
 /* --- What can happen ------------------------------------------------------------------------- */
 
 void launch(const Entity &entity) {
@@ -99,7 +95,7 @@ uint32_t slowUntil; /* frame */
 
 void slowDown() {
     constexpr uint32_t slowFrames = 90;
-    slowUntil = frameNumber() + slowFrames;
+    slowUntil = tickNumber() + slowFrames;
 }
 
 constexpr void (*events[])() = {
@@ -114,7 +110,7 @@ constexpr void (*events[])() = {
 void updateChaos() {
     constexpr uint32_t framesPerSecond = 30;
     static uint32_t nextEvent;
-    const uint32_t now = frameNumber();
+    const uint32_t now = tickNumber();
     if (now < slowUntil) {
         slowMotion::useNow();
     }
@@ -160,7 +156,7 @@ class Nuke {
         constexpr float coreRadius = 5.0F;
         constexpr float columnHeight = 45.0F;
         constexpr uint32_t framesBetween = 3;
-        if (blastsLeft_ == 0 || !isEvery(framesBetween)) {
+        if (blastsLeft_ == 0 || !isTick(framesBetween)) {
             return;
         }
         blastsLeft_--;
@@ -187,21 +183,21 @@ bool storm;
 void frame() {
     updateChaos();
     nuke.update();
-    if (massacre && isEvery(15)) {
+    if (massacre && isTick(15)) {
         if (const Person victim = findVictim()) {
             killEntity(victim);
         }
     }
-    if (jumping && isEvery(90)) {
+    if (jumping && isTick(90)) {
         jumpAround();
     }
-    if (waypointBlasts && isEvery(20)) {
+    if (waypointBlasts && isTick(20)) {
         blastWaypoint(ExplosionKind::Rocket, blastRadius, 0.0F);
     }
-    if (launching && isEvery(60)) {
+    if (launching && isTick(60)) {
         launchAll();
     }
-    if (storm && isEvery(90)) {
+    if (storm && isTick(90)) {
         strike(findTarget());
     }
 }

@@ -79,7 +79,7 @@ class Person : public Entity {
     static constexpr auto armourNeeds = listOf<natives::pedMaxArmour, natives::pedSetArmour>;
     static constexpr auto reviveNeeds = listOf<healthNeeds, natives::pedResurrect, natives::pedStopTasks>;
     static constexpr auto enterNeeds = listOf<natives::pedIntoVehicle, natives::pedSetFlag>;
-    static constexpr auto followNeeds = listOf<natives::playerCrew, natives::pedJoinCrew, natives::pedNeverLeavesCrew,
+    static constexpr auto followNeeds = listOf<natives::playerCrew, natives::pedJoinCrew, natives::pedCrewTeleport,
                                                natives::pedSetGroup, natives::pedLeaveCrew, natives::pedStopTasks>;
 };
 

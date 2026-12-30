@@ -84,8 +84,8 @@ class Funnel {
 
     /* Round and up, and out again at the top. */
     void take(const Entity &entity) const {
-        constexpr float grip = 3.0F;     /* how fast something takes the speed of the air, in each second */
-        constexpr float below = -20.0F;  /* metres */
+        constexpr float grip = 3.0F;    /* how fast something takes the speed of the air, in each second */
+        constexpr float below = -20.0F; /* metres */
         constexpr float tooClose = 0.1F;
         const Size size = sizeNow();
         const Vec3 from = entity.position() - base_;
@@ -126,7 +126,7 @@ class Funnel {
         way_ = (way_ + (pull * seconds)).normalized();
         base_ += way_ * (sizeNow().speed * seconds);
         constexpr uint32_t groundFrames = 6;
-        if (frameNumber() % groundFrames == 0) {
+        if (isTick(groundFrames)) {
             followGround(false);
         }
     }
@@ -148,23 +148,22 @@ class Funnel {
         constexpr Particle plume = Particle::named("ent_amb_fire_smoke_plume", "ent_core_amb");
         constexpr uint32_t sandFrames = 4;
         constexpr uint32_t plumeFrames = 12;
-        constexpr float turn = 2.4F;   /* radians between two puffs */
+        constexpr float turn = 2.4F;    /* radians between two puffs */
         constexpr float climb = 0.137F; /* of the height between two puffs */
         const Size size = sizeNow();
-        const uint32_t frame = frameNumber();
-        const auto step = static_cast<float>(frame % 1000U);
-        if (loadParticles(dust.file)) {
+        const auto step = static_cast<float>(tickNumber() % 1000U);
+        if (isTick(1) && loadParticles(dust.file)) {
             const float steps = step * climb;
             const float part = steps - static_cast<float>(static_cast<int32_t>(steps)); /* of the height */
             const float radius = size.core * (0.3F + (1.7F * part * part));
             const float angle = step * turn;
             const Vec3 place = {.x = cos(angle) * radius, .y = sin(angle) * radius, .z = size.top * part};
             burstParticleAt(dust, base_ + place, 3.0F + (7.0F * part));
-            if (frame % sandFrames == 0) {
+            if (isTick(sandFrames)) {
                 burstParticleAt(sand, randomAround(base_, size.core, size.core * 2.0F), 5.0F);
             }
         }
-        if (frame % plumeFrames == 0 && loadParticles(plume.file)) {
+        if (isTick(plumeFrames) && loadParticles(plume.file)) {
             int32_t &number = plumes_[nextPlume_];
             nextPlume_ = (nextPlume_ + 1) % count(plumes_);
             if (number != 0) {
@@ -219,7 +218,7 @@ void takePerson(const Entity &person) {
     if (!isReached(person.position())) {
         return;
     }
-    if (frameNumber() % knockFrames == 0) {
+    if (isTick(knockFrames)) {
         knockOverAt(person.position());
     }
     take(person);

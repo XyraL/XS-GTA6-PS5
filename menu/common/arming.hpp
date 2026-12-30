@@ -11,14 +11,14 @@ class Arming {
             return false;
         }
         isWaiting_ = true;
-        givenAt_ = ol::frameNumber();
+        givenAt_ = ol::tickNumber();
         return true;
     }
 
     /* True once, when the last one has arrived. */
     bool isDone() {
         constexpr uint32_t arrivalFrames = 30;
-        if (!isWaiting_ || ol::frameNumber() - givenAt_ <= arrivalFrames) {
+        if (!isWaiting_ || ol::tickNumber() - givenAt_ <= arrivalFrames) {
             return false;
         }
         isWaiting_ = false;

@@ -90,7 +90,7 @@ class ViewChanger {
         constexpr uint32_t every = 300; /* frames */
         constexpr Stick aBit = {.x = 60};
         constexpr Stick back = {.x = -60};
-        const uint32_t frame = frameNumber() % every;
+        const uint32_t frame = tickNumber() % every;
         if (frame < 2) {
             pretendRightStick(frame == 0 ? aBit : back);
         }

@@ -216,7 +216,7 @@ void Passengers::update() {
     if (isFilling_) {
         inviteNext();
     }
-    if (people_.isEmpty() || frameNumber() % checkFrames != 0) {
+    if (people_.isEmpty() || !isTick(checkFrames)) {
         return;
     }
     people_.forgetGone();

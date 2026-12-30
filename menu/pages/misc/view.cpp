@@ -50,7 +50,7 @@ void updateShake() {
         }
         ofBodycam = wanted;
     }
-    if (frameNumber() % shakeFrames != 0) {
+    if (!isTick(shakeFrames)) {
         return;
     }
     if (cameraShake::kind != 0) {

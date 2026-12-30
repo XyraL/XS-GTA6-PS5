@@ -287,7 +287,7 @@ void frame() {
         return;
     }
     const Gaze gaze = Gaze::now();
-    heldFrames++;
+    heldFrames += isTick(1) ? 1 : 0;
     if (aimSnap && heldFrames <= snapFrames) {
         snap(gaze);
     } else if (isOn && help == static_cast<int32_t>(Help::LockOn)) {

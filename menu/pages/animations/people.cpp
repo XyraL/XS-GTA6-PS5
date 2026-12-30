@@ -43,6 +43,10 @@ void keepNearest() {
 
 } // namespace
 
+bool isPlaying(const Person &person) {
+    return people.has(person);
+}
+
 void stopPeople() {
     for (const Person &person : people) {
         if (person) {

@@ -31,7 +31,7 @@ class Teleport {
         origin_ = moved_.position();
         target_ = target;
         arrival_ = arrival;
-        started_ = frameNumber();
+        started_ = tickNumber();
         isRunning_ = true;
         moved_.setFrozen(true);
         natives::sceneFocus.call(target_, 0, 0);
@@ -45,7 +45,7 @@ class Teleport {
     bool startBack() { return hasLast_ && start(last_, Arrival::Exact); }
 
     void update() {
-        const uint32_t waited = frameNumber() - started_;
+        const uint32_t waited = tickNumber() - started_;
         if (!isRunning_ || waited < firstLook) {
             return;
         }

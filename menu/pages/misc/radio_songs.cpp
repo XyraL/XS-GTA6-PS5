@@ -20,7 +20,7 @@ class SongPlayer {
             station_ = stations()[song.station];
             song_ = song;
             state_ = State::Tuning;
-            began_ = frameNumber();
+            began_ = tickNumber();
         }
     }
 
@@ -29,11 +29,11 @@ class SongPlayer {
             menu::natives::radioHold.call(station_);
             start();
             state_ = State::Starting;
-            began_ = frameNumber();
+            began_ = tickNumber();
         } else if (state_ == State::Starting && menu::natives::radioTrack.call<uint32_t>(station_) == song_.trackId) {
             allowSkipping();
             stop();
-        } else if (state_ != State::Nothing && frameNumber() - began_ > patience) {
+        } else if (state_ != State::Nothing && tickNumber() - began_ > patience) {
             stop();
             showHelp("This song cannot play now.");
         }

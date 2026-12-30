@@ -32,4 +32,5 @@ const Feature fallFeature = {.frame = frame};
   the option is off.
 - The routine runs in the middle of the game's work, on any of its threads. Read and write memory there, but do not call
   natives or other functions of the game.
-- There is room for 8 hooks.
+- `isInstalled()` tells that it is in place, and `isRefused()` that the game has other code there or hides it.
+- There is room for 12 hooks, and the [tab in the game's settings](settings-tab.md) takes four of them.

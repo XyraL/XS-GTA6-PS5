@@ -1,6 +1,8 @@
 #include "misc/bodycam.hpp"
 #include "misc/drone.hpp"
+#include "misc/graphics.hpp"
 #include "misc/misc.hpp"
+#include "pcmods/pcmods.hpp"
 #include "self/self.hpp"
 #include "settings/settings.hpp"
 #include "teleport/teleport.hpp"
@@ -42,6 +44,7 @@ const Shortcut shortcuts[] = {
     {"Stop time", powersPage, "Stop time"},
     {"Portal here", powersPage, "Put a portal where I look"},
     {"Bodycam", bodycamPage, "Bodycam"},
+    {"60 FPS", graphicsPage, "60 FPS"},
 };
 // NOLINTEND(modernize-use-designated-initializers)
 
@@ -50,7 +53,7 @@ constexpr const char *names[] = {
     "None",         "God mode",     "Full heal",   "No clip",       "Super run",      "Invisible",
     "First person", "Free cam",     "To waypoint", "To objective",  "Repair vehicle", "Flip upright",
     "Boost",        "Never wanted", "Clear stars", "Infinite ammo", "All mods off",   "Drone",
-    "Stop time",    "Portal here",  "Bodycam",     nullptr,
+    "Stop time",    "Portal here",  "Bodycam",     "60 FPS",        nullptr,
 };
 static_assert(count(names) == count(shortcuts) + 2, "one name for each shortcut");
 
@@ -110,7 +113,7 @@ void keepFromGame() {
             used |= hotkeyButtons[i].button;
         }
     }
-    if (!drone::isOn) { /* which needs nearly all of them */
+    if (!drone::isOn && !pcMods::usesController()) { /* which need nearly all of them */
         hideWhileHeld(buttons::r3, used);
     }
 }

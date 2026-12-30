@@ -27,7 +27,7 @@ void update() {
     useNow(scales[choice]);
     const float wanted = wantedNow;
     wantedNow = normal;
-    if (wanted == applied && (wanted == normal || frameNumber() % applyFrames != 0)) {
+    if (wanted == applied && (wanted == normal || !isTick(applyFrames))) {
         return;
     }
     menu::natives::timeScale.call(wanted);

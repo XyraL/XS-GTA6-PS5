@@ -75,7 +75,7 @@
     "player_crew": { "uid": "0x4b18598a0e9d1ecc", "address": "0x6f5abf0", "note": "the group of people that follow somebody" },
     "ped_join_crew": { "uid": "0x9a24ce4a60cb7f01", "address": "0x6f629a0" },
     "ped_leave_crew": { "uid": "0x4eb943d128bff80", "address": "0x6f5fff0" },
-    "ped_never_leaves_crew": { "uid": "0x4c0db9b8d1d0bdbf", "address": "0x6f801d0" },
+    "ped_crew_teleport": { "uid": "0x4c0db9b8d1d0bdbf", "address": "0x6f801d0", "note": "on: they appear beside the leader when that one is teleported" },
     "ped_has_weapon": { "uid": "0x770bd74372134fd0", "address": "0x7094d60" },
     "ped_current_weapon": { "uid": "0x465fe2abc5781bb4", "address": "0x70993e0" },
     "inventory_change_begin": { "uid": "0x63da4f4bdf9233aa", "address": "0x6f03aa0" },
@@ -147,6 +147,8 @@
     "clock":              { "address": "0xe008a30", "note": "hours, then minutes and seconds" },
     "movie_list":         { "address": "0xea8bc00", "note": "pointer to the list of GFx movies" },
     "text_files":         { "address": "0xea87968", "note": "list with the text files of the game" },
+    "setting_attributes": { "address": "0xeab5a70", "note": "the numbers by which the game asks about a setting: control, section +0xc, page +0x10, title +0x30, explanation +0x34" },
+    "setting_ranges":     { "address": "0xe87cde8", "note": "the same for the least, most +0x10 and step +0x20; up to 0x40 lower, which the menu finds out" },
     "text_plain":         { "address": "0xa713e10", "note": "vtable of a text" },
     "text_forms":         { "address": "0xa713e70", "note": "vtable of a text in several forms, such as with an article" },
 

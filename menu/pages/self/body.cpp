@@ -104,12 +104,12 @@ class BorrowedFocus {
         constexpr uint32_t settleFrames = 60;
         if (player != current_) {
             current_ = player;
-            since_ = frameNumber();
+            since_ = tickNumber();
         }
         if (person_.handle() && (!focusForAll || person_ != player)) {
             giveBack();
         }
-        const bool isSettled = frameNumber() - since_ >= settleFrames;
+        const bool isSettled = tickNumber() - since_ >= settleFrames;
         if (focusForAll && isSettled && player.isAlive() && !player.isAnimal() && person_ != player) {
             borrow(player);
         }
@@ -202,7 +202,7 @@ void frame() {
     constexpr uint32_t cleanFrames = 60;
     constexpr uint32_t bracedFrames = 20;
     const Player player = Player::current();
-    isBraced = isBraced && frameNumber() - bracedAt < bracedFrames;
+    isBraced = isBraced && tickNumber() - bracedAt < bracedFrames;
     isSteady = noRagdoll || isBraced;
     for (EntitySwitch &each : switches) {
         each.update(player);
@@ -214,7 +214,7 @@ void frame() {
     if (infiniteFocus) {
         refillFocus(player);
     }
-    if (autoClean && frameNumber() % cleanFrames == 0) {
+    if (autoClean && isTick(cleanFrames)) {
         clean(player);
     }
 }
@@ -292,7 +292,7 @@ bool noRagdoll;
 
 void bracePlayer() {
     isBraced = true;
-    bracedAt = frameNumber();
+    bracedAt = tickNumber();
     menu::natives::pedCanRagdoll.call(Player::current(), false);
 }
 

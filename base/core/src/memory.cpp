@@ -20,6 +20,31 @@ bool isReadable(uintptr_t address, size_t size) {
     return address >= lowest && address < highest && size <= highest - address && !overlapsCode(address, size);
 }
 
+bool isMapped(uintptr_t address, size_t size, MemoryUse use) {
+    constexpr uint32_t mayRead = 1;
+    constexpr uint32_t mayWrite = 2;
+    auto *const ask = host()->memoryRights;
+    if (!ask || size == 0 || !isReadable(address, size)) {
+        return false;
+    }
+    const uint32_t needed = use == MemoryUse::Write ? mayRead | mayWrite : mayRead;
+    for (uintptr_t at = address; at < address + size;) {
+        void *start = nullptr;
+        void *end = nullptr;
+        uint32_t rights = 0;
+        if (ask(reinterpret_cast<const void *>(at), &start, &end, &rights) != 0 || (rights & needed) != needed) {
+            return false;
+        }
+        const auto last = reinterpret_cast<uintptr_t>(end);
+        const uintptr_t next = last + (last & 1U); /* should it be the last byte and not the one after it */
+        if (next <= at) {
+            return false;
+        }
+        at = next;
+    }
+    return true;
+}
+
 bool readBytes(uintptr_t address, void *out, size_t size) {
     if (!isReadable(address, size)) {
         __builtin_memset(out, 0, size);

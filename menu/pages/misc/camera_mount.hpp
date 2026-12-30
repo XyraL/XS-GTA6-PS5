@@ -20,7 +20,10 @@ template <typename Value> class Handover {
         __atomic_store_n(&current_, next, __ATOMIC_RELEASE);
     }
 
-    [[nodiscard]] Value read() const { return values_[__atomic_load_n(&current_, __ATOMIC_ACQUIRE)]; }
+    [[nodiscard]] Value read() const { return latest(); }
+
+    /* Without a copy, for something big. Good for this frame. */
+    [[nodiscard]] const Value &latest() const { return values_[__atomic_load_n(&current_, __ATOMIC_ACQUIRE)]; }
 
   private:
     static constexpr uint32_t slots = 4; /* so that the reader is long done when its one is written again */

@@ -50,3 +50,17 @@ TEST(repeatsAnOrderOnlyWhenItChanges) {
     orders.update(people, Formation::Loose, 3.0F);
     CHECK_EQUAL(StopTasks::count, 2);
 }
+
+TEST(repeatsAnOrderForWhoeverStandsThere) {
+    using WalkTo = test::Recorded<natives::pedWalkTo>;
+    using People = test::FakeEntities<1>;
+    const Person people[] = {Person(People::handle(0))};
+    FormationOrders orders;
+    test::start();
+    People::use(EntityKind::Person);
+    WalkTo::use();
+    for (int32_t i = 0; i < 6; i++) {
+        orders.update(people, Formation::File, 8.0F); /* they are beside the player, and their place is not */
+    }
+    CHECK_EQUAL(WalkTo::count, 2);
+}

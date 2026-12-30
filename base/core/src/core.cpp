@@ -1,5 +1,6 @@
 #include "core/atomic.hpp"
 #include "core/controls.hpp"
+#include "core/files.hpp"
 #include "core/host.hpp"
 #include "core/images.hpp"
 #include "core/keyboard.hpp"
@@ -12,6 +13,7 @@
 #include "core/render.hpp"
 #include "core/script_files.hpp"
 #include "core/search.hpp"
+#include "core/settings_tab.hpp"
 #include "core/spawn.hpp"
 #include "core/store.hpp"
 #include "core/tasks.hpp"
@@ -72,6 +74,35 @@ int32_t lastFrameCount;
 float nextStickPart = wholeStick; /* what the features want in this frame */
 Stick nextPretendedStick;
 uint32_t frames;
+
+/* Counts at a steady pace, whatever the frame rate is. */
+class Ticks {
+  public:
+    void count() {
+        constexpr int64_t length = 1'000'000 / 30; /* microseconds */
+        constexpr int64_t early = length / 4;      /* no frame takes exactly as long as the one before */
+        const uint64_t now = clockMicroseconds();
+        const auto passed = static_cast<int64_t>(now - last_);
+        last_ = now;
+        due_ += clamp<int64_t>(passed, 0, 2 * length);
+        isNew_ = passed == 0 || due_ >= length - early; /* without a clock every frame counts */
+        if (isNew_) {
+            number_++;
+            due_ = clamp<int64_t>(due_ - length, -early, early);
+        }
+    }
+
+    [[nodiscard]] uint32_t number() const { return number_; }
+    [[nodiscard]] bool isNew() const { return isNew_; }
+
+  private:
+    uint64_t last_ = 0;
+    int64_t due_ = 0;
+    uint32_t number_ = 0;
+    bool isNew_ = true;
+};
+
+Ticks ticks;
 bool greeted;
 bool featuresReady;
 Input controller; /* all of it */
@@ -125,6 +156,7 @@ void runFeatures() {
         updatePersonSpawning();
         updateClothes();
         updatePropSpawning();
+        updateFiles();
         updateVehicleSpawning();
         updateTeleport();
     }
@@ -190,14 +222,14 @@ bool isHeldByKeyboard(bool canShow) {
     }
     if (isTyping()) {
         waitsForRelease = true;
-        typedAt = frames;
+        typedAt = tickNumber();
         return true;
     }
     if (!waitsForRelease) {
         return false;
     }
     waitsForRelease =
-        (input.held & (navigation.usedButtons() | combo)) != 0 || (!canShow && frames - typedAt < hudReturns);
+        (input.held & (navigation.usedButtons() | combo)) != 0 || (!canShow && tickNumber() - typedAt < hudReturns);
     return true;
 }
 
@@ -264,6 +296,7 @@ bool updateNavigation(bool canShow) {
 
 void runFrame() {
     frames++;
+    ticks.count();
     readInput();
     updatePlay();
     updateKeyboard();
@@ -278,6 +311,7 @@ void runFrame() {
         input = withoutButtons(input, navigation.usedButtons());
     }
     runFeatures();
+    updateSettingsTab();
     input = all;
     pad.rightStickPart.store(nextStickPart);
     pad.pretendedStick.store(nextPretendedStick);
@@ -327,6 +361,14 @@ uint32_t frameNumber() {
     return frames;
 }
 
+uint32_t tickNumber() {
+    return ticks.number();
+}
+
+bool isTick(uint32_t every) {
+    return ticks.isNew() && ticks.number() % every == 0;
+}
+
 bool isMenuOpen() {
     return menuOpen.load();
 }
@@ -357,6 +399,7 @@ void startCore(const Host *host) {
     activeHost = host;
     lastFrameCount = -1;
     frames = 0;
+    ticks = {};
     tickGate.reset();
     pad.held.store(0);
     pad.pressed.store(0);
@@ -386,6 +429,7 @@ void startCore(const Host *host) {
     resetKeyboard();
     resetMusic();
     resetScriptFiles();
+    resetFiles();
     forgetMade();
     resetPersonSpawning();
     resetClothes();
@@ -395,6 +439,7 @@ void startCore(const Host *host) {
     resetTasks();
     resetWatcher();
     resetWheel();
+    resetSettingsTab();
     waitsForRelease = false;
     greeted = false;
     featuresReady = false;

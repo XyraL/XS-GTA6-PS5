@@ -24,6 +24,7 @@ const Page dayPage = {.title = "My day", .items = items};
 - [The screen](api/screen.md): messages, text on the screen, the look of the menu
 - [The controller and the keyboard](api/input.md)
 - [The quick wheel](api/quick-wheel.md): rows of the menu to use while playing
+- [A tab in the game's settings](api/settings-tab.md): rows of the menu in the pause menu
 
 ## When something happens
 

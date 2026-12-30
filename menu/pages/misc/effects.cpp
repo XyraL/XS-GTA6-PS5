@@ -25,7 +25,7 @@ class PictureEffect {
         constexpr uint32_t checkFrames = 30;
         const int32_t normal = range_.initial;
         const int32_t wanted = clamp(wanted_ + added, range_.min, range_.max);
-        if (shown_ != normal && frameNumber() % checkFrames == 0 && !isOn()) {
+        if (shown_ != normal && isTick(checkFrames) && !isOn()) {
             shown_ = normal;
         }
         if (wanted == shown_) {

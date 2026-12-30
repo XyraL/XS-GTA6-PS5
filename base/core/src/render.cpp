@@ -259,6 +259,22 @@ void RowObjects::updateValue(const RowPainter &painter, const RowStyle &style, i
         break;
     }
     value.place(Html(align, text).text(), box, row.value[0] != '\0');
+    if (row.control != Control::None || row.value[0] == '\0') {
+        return;
+    }
+    /* A text that would cover the label is made smaller. */
+    constexpr float shares[] = {0.85F, 0.7F, 0.6F};
+    for (const float share : shares) {
+        const float gap = static_cast<float>(size) * 0.4F;
+        if (value.textWidth() + gap < box.right() - labelEnd) {
+            return;
+        }
+        TextSpan smaller = text;
+        smaller.size = fontSize(panel, textSize * share);
+        Box line = textLine(panel.row(index), smaller.size);
+        line.width = box.width;
+        value.place(Html(align, smaller).text(), line);
+    }
 }
 
 void RowObjects::update(const RowPainter &painter, const RowStyle &style, int32_t index, const ViewRow &row) {

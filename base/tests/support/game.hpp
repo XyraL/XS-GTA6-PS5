@@ -54,12 +54,16 @@ bool choose(const char *label);
 /* Whether the last frame had this text. */
 bool shows(const char *text);
 
+/* Whether one of the last lines of the log has this text. */
+bool logged(const char *text);
+
 /* What the game and the console know. Tests change it as they like. */
 struct State {
     Host host = {}; /* what the core was started with */
 
     int32_t frameIndex = 0;
-    uint64_t clock = 1'000'000; /* microseconds */
+    uint64_t clock = 1'000'000;     /* microseconds */
+    bool hasReadOnlyMemory = false; /* all of it */
     int32_t cpuTemperature = 0;
     int32_t chipTemperature = 0;
     int32_t fanSpeed = 0;

@@ -90,10 +90,10 @@ void frame() {
         spawned.removeAll();
         return;
     }
-    if (frameNumber() % thinkFrames == 0) {
+    if (isTick(thinkFrames)) {
         think();
     }
-    if (spawned.size() < most && frameNumber() % spawnFrames[spawnSpeed] == 0) {
+    if (spawned.size() < most && isTick(spawnFrames[spawnSpeed])) {
         spawn();
     }
 }

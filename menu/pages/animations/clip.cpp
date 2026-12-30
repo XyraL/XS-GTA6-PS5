@@ -53,7 +53,7 @@ float Clip::progress(const Person &person) const {
 
 void ClipLoader::load(const Clip &clip) {
     wanted_ = clip;
-    askedAt_ = frameNumber();
+    askedAt_ = tickNumber();
 }
 
 void ClipLoader::update() {
@@ -64,7 +64,7 @@ void ClipLoader::update() {
     if ((menu::natives::animationLoaded.call<uint32_t>(wanted_.file) & 1U) != 0) {
         wanted_ = {};
         ready_();
-    } else if (frameNumber() - askedAt_ > mostFrames) {
+    } else if (tickNumber() - askedAt_ > mostFrames) {
         wanted_ = {};
         showHelp("The animation did not load.");
     } else {

@@ -2,6 +2,7 @@
 
 #include "animations/animations.hpp"
 #include "bodyguard/foes.hpp"
+#include "bodyguard/followers.hpp"
 #include "bodyguard/formation.hpp"
 #include "common/arming.hpp"
 #include "common/fight.hpp"
@@ -30,6 +31,7 @@ int32_t weapon;
 int32_t targets;
 bool invincible;
 bool following;
+bool boardsAtOnce;
 bool attackTarget;
 bool holdFire;
 int32_t chaseDistance;
@@ -43,35 +45,49 @@ int32_t chosen; /* the guard to delete, from 1 */
 Spawned<Person, mostGuards> guards;
 int32_t wanted; /* still to come */
 FormationOrders orders;
+Followers followers;
+Vehicle boarded; /* the player's, for which the guards were already asked */
 Arming arming;
 float fightLeft; /* seconds, after the player shot */
 bool inFight;
 Foes foes;
 uint32_t lookedAt; /* the frame in which they looked for foes */
 
+enum class Attack : uint8_t {
+    None,
+    Going,
+    GivenUp, /* they could not get at the target */
+    Back,    /* they went too far, and come back first */
+};
+
 struct AttackOrder {
     Person guard;
     Person target;
+    Attack state = Attack::None;
+    int32_t tries = 0;    /* in a row, for the same target */
     uint32_t givenAt = 0; /* the frame */
 };
 
 /* Whom each guard was told to attack. */
 class AttackOrders {
   public:
-    void add(const Person &guard, const Person &target) {
-        forget(guard);
-        orders_.add({.guard = guard, .target = target, .givenAt = frameNumber()});
+    void put(const AttackOrder &order) {
+        forget(order.guard);
+        orders_.add(order);
+        orders_[orders_.size() - 1].givenAt = tickNumber();
     }
 
-    /* nullptr when they were not told to attack anybody. */
-    [[nodiscard]] const AttackOrder *of(const Person &guard) const {
+    /* None when they were not told to attack anybody. */
+    [[nodiscard]] AttackOrder of(const Person &guard) const {
         for (const AttackOrder &order : orders_) {
             if (order.guard == guard) {
-                return &order;
+                return order;
             }
         }
-        return nullptr;
+        return {};
     }
+
+    [[nodiscard]] bool isGoing(const Person &guard) const { return of(guard).state == Attack::Going; }
 
     void forget(const Person &guard) {
         for (int32_t i = orders_.size() - 1; i >= 0; i--) {
@@ -154,50 +170,75 @@ const Foes &currentFoes() {
     constexpr uint32_t framesBetween = 15;
     if (!mayShoot()) {
         foes.forgetAll();
-    } else if (frameNumber() - lookedAt >= framesBetween) {
-        lookedAt = frameNumber();
+    } else if (tickNumber() - lookedAt >= framesBetween) {
+        lookedAt = tickNumber();
         guards.forgetGone();
         foes.update(static_cast<Targets>(targets), guards);
     }
     return foes;
 }
 
-/* An order starts an attack from the beginning, so somebody who already fights does not get it again. Those who stopped
- * do, or else they would stand there: they lost sight of their target, for example. Nobody in the player's crew obeys
- * it: they stay with the player. */
-void letFight(const Person &guard, const Person &aimed) {
-    constexpr uint32_t patience = 90; /* frames */
-    const AttackOrder *const last = attacks.of(guard);
-    const Person before = last ? last->target : Person();
-    const bool isIdle = last && frameNumber() - last->givenAt > patience && !isFighting(guard, before) &&
-                        !currentFoes().areFoughtBy(guard);
-    Person target = aimed;
-    if (!target) {
-        target = !isIdle && currentFoes().has(before) ? before : currentFoes().nearestTo(guard);
-    }
-    if (target && (target != before || isIdle)) {
-        natives::pedLeaveCrew.call(guard);
-        guard.attack(target);
-        attacks.add(guard, target);
+/* Or they would go on with the attack, and stand there when nobody is left to shoot at. */
+void stopFighting(const Person &guard) {
+    if (!guard.vehicle()) {
+        guard.stop();
     }
 }
 
-void callBack(const Person &guard) {
-    attacks.forget(guard);
-    guard.stop();
+void callBack(const Person &guard, const Person &target, Attack state) {
+    attacks.put({.guard = guard, .target = target, .state = state});
+    stopFighting(guard);
     orders.forget();
     if (following) {
         guard.followPlayer();
     }
 }
 
+/* An order starts an attack from the beginning, so somebody who already fights does not get it again. Those who stopped
+ * do: they lost sight of their target, for example. When that does not help, or the player walks on, they leave the
+ * target alone for a while. Nobody in the player's crew obeys an attack: they stay with the player. */
+void letFight(const Person &guard, const Person &aimed) {
+    constexpr uint32_t patience = 90; /* frames */
+    constexpr uint32_t rest = 450;
+    constexpr int32_t mostTries = 2;
+    constexpr float near = 15.0F; /* metres */
+    const AttackOrder last = attacks.of(guard);
+    const uint32_t age = tickNumber() - last.givenAt;
+    const bool isGoing = last.state == Attack::Going;
+    const bool isResting = last.state == Attack::GivenUp && age < rest;
+    const bool isIdle =
+        isGoing && age > patience && !isFighting(guard, last.target) && !currentFoes().areFoughtBy(guard);
+    Person target = aimed;
+    if (!target) {
+        const bool goesOn = isGoing && !isIdle && currentFoes().has(last.target);
+        target = goesOn ? last.target : currentFoes().nearestTo(guard, isResting ? last.target : Person());
+    }
+    const bool isSame = isGoing && target == last.target;
+    if (!target || (isSame && !isIdle)) {
+        return;
+    }
+    if (isSame && (last.tries >= mostTries || guard.distanceTo(Player::current()) > near)) {
+        callBack(guard, target, Attack::GivenUp);
+        return;
+    }
+    natives::pedLeaveCrew.call(guard);
+    guard.attack(target);
+    attacks.put({.guard = guard, .target = target, .state = Attack::Going, .tries = isSame ? last.tries + 1 : 1});
+}
+
 void endFight() {
-    attacks.forgetAll();
     for (const Person &guard : guards) {
-        if (following && !isInConvoy(guard)) {
+        if (isInConvoy(guard)) {
+            continue;
+        }
+        if (attacks.isGoing(guard)) {
+            stopFighting(guard);
+        }
+        if (following) {
             guard.followPlayer();
         }
     }
+    attacks.forgetAll();
 }
 
 void think() {
@@ -212,14 +253,16 @@ void think() {
         }
     }
     for (const Person &guard : guards) {
-        const bool isTooFar = guard.distanceTo(Player::current()) > static_cast<float>(chaseDistance);
+        constexpr float ofTheWay = 0.5F; /* or they would turn around as soon as they are back within reach */
         if (isDrivingInConvoy(guard)) {
             continue;
         }
-        if (isInConvoy(guard) || !isTooFar) {
+        const Attack state = attacks.of(guard).state;
+        const float reach = static_cast<float>(chaseDistance) * (state == Attack::Back ? ofTheWay : 1.0F);
+        if (isInConvoy(guard) || guard.distanceTo(Player::current()) <= reach) {
             letFight(guard, aimed);
-        } else if (attacks.of(guard)) {
-            callBack(guard);
+        } else if (state == Attack::Going) {
+            callBack(guard, {}, Attack::Back);
         }
     }
 }
@@ -234,11 +277,54 @@ bool isAnyInConvoy() {
     return false;
 }
 
+/* Those who fight have something else to do. */
 void walkAlong() {
+    const auto chosenFormation = static_cast<Formation>(formation);
+    const bool isInFormation = !inFight && chosenFormation != Formation::Loose;
     if (Player::current().vehicle() || isAnyInConvoy()) {
         orders.forget();
-    } else {
-        orders.update(guards, static_cast<Formation>(formation), static_cast<float>(spacing));
+    } else if (!inFight) {
+        orders.update(guards, chosenFormation, static_cast<float>(spacing));
+    }
+    for (const Person &guard : guards) {
+        if (isInFormation || isInConvoy(guard) || attacks.isGoing(guard) || !guard.isAlive()) {
+            followers.forget(guard);
+        } else {
+            followers.lead(guard);
+        }
+    }
+}
+
+/* Gives them the free seats at once. */
+void fillSeats(const Vehicle &vehicle) {
+    int32_t seat = seats::passenger;
+    const int32_t end = vehicle.insideSeatCount() + seats::driver;
+    for (const Person &guard : guards) {
+        if (!guard.isAlive() || guard.vehicle() == vehicle) {
+            continue;
+        }
+        while (seat < end && !vehicle.isSeatFree(seat)) {
+            seat++;
+        }
+        if (seat >= end) {
+            return;
+        }
+        guard.enter(vehicle, seat);
+        attacks.forget(guard); /* they stopped for it */
+        followers.forget(guard);
+        seat++;
+    }
+}
+
+/* Once for each time that the player gets in, so that they may get out again. */
+void boardAtOnce() {
+    const Vehicle vehicle = Player::current().vehicle();
+    if (vehicle == boarded) {
+        return;
+    }
+    boarded = vehicle;
+    if (vehicle && boardsAtOnce && following && !isConvoyOn()) {
+        fillSeats(vehicle);
     }
 }
 
@@ -258,10 +344,11 @@ void frame() {
     if (guards.isEmpty()) {
         return;
     }
-    if (following && !inFight && frameNumber() % placeFrames == 0) {
+    boardAtOnce();
+    if (following && isTick(placeFrames)) {
         walkAlong();
     }
-    if (frameNumber() % thinkFrames == 0) {
+    if (isTick(thinkFrames)) {
         think();
     }
     if (arming.isDone()) {
@@ -278,6 +365,7 @@ void changeInvincible() {
 
 void changeFollowing() {
     orders.forget();
+    followers.forgetAll();
     attacks.forgetAll();
     if (following) {
         eachGuard([](const Person &guard) { guard.followPlayer(); });
@@ -338,20 +426,18 @@ int32_t crewOf(const Person &person) {
     return memory::read<uint8_t>(member + menu::values::crewMemberCrew.get());
 }
 
-/* Everybody in the player's crew or away from it to fight, but not who belongs to a mission. */
+/* The guards who are with the player, and everybody else in their crew, but not who belongs to a mission. */
 FixedList<Person, 32> companions() {
     constexpr float radius = 200.0F;
     static FixedList<Person, 32> found;
     static int32_t crew;
     found.clear();
     crew = crewOf(Player::current());
-    if (crew < 0) {
-        return found;
-    }
     eachNear(EntityKind::Person, radius, [](const Entity &entity) {
         const Person person = entity.asPerson();
-        const bool isGuard = guards.has(person);
-        if (attacks.of(person) || (crewOf(person) == crew && (isGuard || !person.isFromMission()))) {
+        const bool isMember = crew >= 0 && crewOf(person) == crew;
+        const bool isCalled = attacks.isGoing(person) || (following && !isInConvoy(person));
+        if (guards.has(person) ? isMember || isCalled : isMember && !person.isFromMission()) {
             found.add(person);
         }
     });
@@ -364,6 +450,8 @@ void sendAway() {
         person.stopFollowing();
         if (guards.has(person)) {
             person.setInvincible(false);
+            attacks.forget(person);
+            followers.forget(person);
             guards.forget(person);
         }
         walkAround(person);
@@ -384,24 +472,14 @@ void deleteCompanions() {
     }
 }
 
-/* Fills the free seats of the player's vehicle. */
 void takeAlong() {
-    static Vehicle vehicle;
-    vehicle = Player::current().vehicle();
+    const Vehicle vehicle = Player::current().vehicle();
     guards.forgetGone();
     if (!vehicle || guards.isEmpty()) {
         showHelp("Get in a vehicle and spawn a bodyguard first.");
         return;
     }
-    eachGuard([](const Person &guard) {
-        const int32_t seatCount = vehicle.insideSeatCount() + seats::driver;
-        for (int32_t seat = seats::passenger; seat < seatCount && guard.vehicle() != vehicle; seat++) {
-            if (vehicle.isSeatFree(seat)) {
-                guard.enter(vehicle, seat);
-                return;
-            }
-        }
-    });
+    fillSeats(vehicle);
 }
 
 void killAll() {
@@ -420,6 +498,8 @@ void reset() {
     lookedAt = 0;
     arming.forget();
     orders.forget();
+    followers.forgetAll();
+    boarded = {};
 }
 
 constexpr IntRange amountRange = {.min = 1, .max = mostGuards, .step = 1, .initial = 1};
@@ -433,6 +513,7 @@ const Setting settings[] = {
     {"guard_attack", attackTarget, true},     {"guard_follow", following, true},
     {"guard_hold_fire", holdFire, false},     {"guard_formation", formation, formationNames, 0},
     {"guard_spacing", spacing, spacingRange}, {"guard_targets", targets, targetNames, 0},
+    {"guard_in_car", boardsAtOnce, false},
 };
 
 void chooseModel(const CatalogEntry &entry) {
@@ -484,7 +565,11 @@ constexpr Item items[] = {
     Toggle("Random model per guard", randomModels).about("New guards are police, emergency workers and gang members"),
     Section("Behaviour"),
     Toggle("Invincible", invincible).onChange(changeInvincible).needs(needs<Entity::invincibleNeeds>),
-    Toggle("Follow me", following).onChange(changeFollowing).needs(needs<Person::followNeeds>),
+    Toggle("Follow me", following).onChange(changeFollowing).needs(needs<Followers::needs>),
+    Toggle("Get in my car at once", boardsAtOnce)
+        .onChange([] { boarded = {}; })
+        .needs(needs<Person::enterNeeds, Vehicle::seatNeeds>)
+        .about("They sit in the free seats as soon as you get in. Not while Convoy is on"),
     Choice("They attack", targets, targetNames)
         .needs(needs<fightNeeds, friendNeeds, attackerNeeds, nearbyNeeds>)
         .about("My enemies: whoever attacks you or a guard. The others also pick fights, within 40 m"),
@@ -540,6 +625,7 @@ void addGuard(const Person &person) {
 
 void callGuard(const Person &guard) {
     orders.forget();
+    followers.forget(guard);
     attacks.forget(guard);
     if (following) {
         guard.followPlayer();

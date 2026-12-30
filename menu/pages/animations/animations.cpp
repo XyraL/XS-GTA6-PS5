@@ -19,7 +19,7 @@ Clip chosen;
 /* What the menu shows about the clip that was played last. */
 class NowPlaying {
   public:
-    void start() { seenAt_ = frameNumber(); }
+    void start() { seenAt_ = tickNumber(); }
     void stop() { progress_ = -1.0F; }
 
     /* Call it in every frame. */
@@ -28,9 +28,9 @@ class NowPlaying {
         const bool canAsk = chosen && person && areKnown(needs<menu::natives::animationProgress>);
         const float progress = canAsk ? chosen.progress(person) : 0.0F;
         if (progress > 0) {
-            seenAt_ = frameNumber();
+            seenAt_ = tickNumber();
             progress_ = progress;
-        } else if (frameNumber() - seenAt_ > patience) {
+        } else if (tickNumber() - seenAt_ > patience) {
             stop();
         }
     }

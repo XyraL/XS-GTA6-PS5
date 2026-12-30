@@ -1,5 +1,7 @@
 #include "self/self.hpp"
 
+#include "self/character_size.hpp"
+
 #include "animations/animations.hpp"
 #include "bodyguard/bodyguard.hpp"
 #include "self/model.hpp"
@@ -84,10 +86,8 @@ constexpr Item items[] = {
     Submenu("Forcefield", forcefieldPage),
     Section("Who you are"),
     Submenu("Player Model Menu", modelPage).icon(icons::people),
+    Submenu("Character size", characterSizePage).about("Be a giant or tiny, and everybody around you too"),
     Submenu("Possess and clone", possessPage).about("Become somebody nearby, or make copies of yourself"),
-    Submenu("Ride animals", ridePage)
-        .icon(icons::star)
-        .about("Alligators, horses, bears, a tiger, a shark: you sit on their back and steer"),
 };
 
 } // namespace

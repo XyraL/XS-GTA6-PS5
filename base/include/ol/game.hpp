@@ -11,8 +11,15 @@ const char *gameTitle();
 /* True from the moment the player can play until the next loading screen. */
 bool isInPlay();
 
-/* Game frames since the menu was loaded. */
+/* Game frames since the menu was loaded. The game shows about 30 in a second, or up to 60 with "60 FPS". */
 uint32_t frameNumber();
+
+/* Counts 30 in a second at any frame rate, for how long something waits or how often it happens. A slower game counts
+ * every frame. */
+uint32_t tickNumber();
+
+/* True in one frame of every so many ticks. isTick(30) is once a second, isTick(1) at most 30 times. */
+bool isTick(uint32_t every);
 
 /* How long the last frame took. */
 float frameSeconds();

@@ -2,6 +2,7 @@
 
 #include "core/search.hpp"
 #include "core/store.hpp"
+#include "ol/game.hpp"
 
 namespace ol {
 
@@ -122,7 +123,7 @@ bool ButtonTap::update(const Input &input, uint32_t button) {
     if (frames_ == 0) {
         return false;
     }
-    frames_ = input.isPressed(~button) ? 0 : frames_ - 1;
+    frames_ = input.isPressed(~button) ? 0 : frames_ - (isTick(1) ? 1 : 0);
     if (frames_ == 0 || input.isHeld(button)) {
         return false;
     }
@@ -213,6 +214,9 @@ bool Navigation::fires(const Input &input, Direction direction) {
     if (input.isPressed(button) || !input.isHeld(button)) {
         frames = 0;
         return input.isPressed(button);
+    }
+    if (!isTick(1)) {
+        return false;
     }
     if (frames < UINT16_MAX) {
         frames++;

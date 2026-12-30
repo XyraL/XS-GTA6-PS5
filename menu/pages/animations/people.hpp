@@ -29,6 +29,9 @@ ol::List<const ol::Person> choosePair();
 /* The first of those who were chosen, or empty. */
 ol::Person firstOfPeople();
 
+/* Whether they were chosen, and nobody stopped them since. */
+bool isPlaying(const ol::Person &person);
+
 void stopPeople();
 void forgetPeople();
 

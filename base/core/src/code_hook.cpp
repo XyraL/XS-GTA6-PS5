@@ -20,14 +20,35 @@ Request *requestFor(uint64_t place) {
     return nullptr;
 }
 
+bool isInState(uintptr_t place, State wanted) {
+    const Request *const request = requestFor(place);
+    if (!request) {
+        return false;
+    }
+    State state;
+    __atomic_load(&request->state, &state, __ATOMIC_ACQUIRE);
+    return state == wanted && request->place == place;
+}
+
 } // namespace
 
 void CodeHook::install() const {
-    static_assert(sizeof code_ == CodeHookBox::mostCode);
-    if (!place_.isKnown()) {
-        return;
+    if (place_.isKnown()) {
+        installAt(place_.get());
     }
-    Request *const request = requestFor(place_.get());
+}
+
+bool CodeHook::isInstalled() const {
+    return place_.isKnown() && isInstalledAt(place_.get());
+}
+
+bool CodeHook::isRefused() const {
+    return place_.isKnown() && isRefusedAt(place_.get());
+}
+
+void CodeHook::installAt(uintptr_t place) const {
+    static_assert(sizeof code_ == CodeHookBox::mostCode);
+    Request *const request = requestFor(place);
     if (!request) {
         static bool isTold;
         if (!isTold) {
@@ -39,7 +60,7 @@ void CodeHook::install() const {
     if (request->state != State::Free) {
         return;
     }
-    request->place = place_.get();
+    request->place = place;
     request->routine = reinterpret_cast<uint64_t>(routine_);
     request->codeSize = codeSize_;
     for (uint32_t i = 0; i < codeSize_; i++) {
@@ -49,14 +70,12 @@ void CodeHook::install() const {
     __atomic_store(&request->state, &asked, __ATOMIC_RELEASE);
 }
 
-bool CodeHook::isInstalled() const {
-    const Request *const request = place_.isKnown() ? requestFor(place_.get()) : nullptr;
-    if (!request) {
-        return false;
-    }
-    State state;
-    __atomic_load(&request->state, &state, __ATOMIC_ACQUIRE);
-    return state == State::Installed && request->place == place_.get();
+bool CodeHook::isInstalledAt(uintptr_t place) const {
+    return isInState(place, State::Installed);
+}
+
+bool CodeHook::isRefusedAt(uintptr_t place) const {
+    return isInState(place, State::Refused);
 }
 
 } // namespace ol

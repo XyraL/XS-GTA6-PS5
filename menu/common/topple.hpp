@@ -36,7 +36,7 @@ class Topple {
         [[nodiscard]] bool update() const {
             constexpr uint32_t jets = 4;
             constexpr uint32_t framesBetween = 10;
-            const uint32_t age = ol::frameNumber() - since;
+            const uint32_t age = ol::tickNumber() - since;
             if (!person || age >= jets * framesBetween || (menu::natives::pedIsDown.call<uint32_t>(person) & 1U) != 0) {
                 return false;
             }
@@ -61,7 +61,7 @@ class Topple {
     };
 
     void add(const ol::Entity &person, bool isPulled) {
-        falling_.add({.person = person, .isPulled = isPulled, .since = ol::frameNumber()});
+        falling_.add({.person = person, .isPulled = isPulled, .since = ol::tickNumber()});
     }
 
     FixedList<Fall, 32> falling_;

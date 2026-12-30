@@ -39,7 +39,7 @@ class Fight {
 
     void update() {
         constexpr uint32_t framesBetween = 30;
-        if (kind_ == Chaos::Off || frameNumber() % framesBetween != 0) {
+        if (kind_ == Chaos::Off || !isTick(framesBetween)) {
             return;
         }
         forgetGone();

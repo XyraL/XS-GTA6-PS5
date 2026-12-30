@@ -1,5 +1,7 @@
 #include "vehicle/plate.hpp"
 
+#include "vehicle/drawing.hpp"
+
 using namespace ol;
 
 namespace {
@@ -81,15 +83,6 @@ template <typename Visit> void eachPlatePiece(uintptr_t drawing, Visit visit) {
     }
 }
 
-uintptr_t drawingOf(const Vehicle &vehicle) {
-    constexpr uintptr_t flagBits = 0xf;
-    auto *const find = menu::addresses::vehicleDrawing.function<uintptr_t(uint32_t number)>();
-    const uintptr_t object = vehicle.object();
-    const uintptr_t data = find && object ? find(memory::read<uint32_t>(object + ol::values::entityId.get())) : 0;
-    const uintptr_t owner = data ? memory::read<uintptr_t>(data + 8) & ~flagBits : 0;
-    return owner ? memory::readPointer(owner + 0x28) : 0;
-}
-
 /* Only what a plate can show. A letter that it does not have becomes a space. */
 void fitToPlate(char (&out)[characters + 1], const char *text) {
     int32_t used = 0;
@@ -128,7 +121,7 @@ const char *const texts[] = {
 };
 
 bool write(const Vehicle &vehicle, const char *text) {
-    const uintptr_t drawing = drawingOf(vehicle);
+    const uintptr_t drawing = drawingOf(vehicle.object()).drawing;
     uintptr_t font = 0;
     if (drawing) {
         eachPlatePiece(drawing, [&font](uintptr_t piece) {

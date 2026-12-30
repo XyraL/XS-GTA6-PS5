@@ -166,7 +166,7 @@ void popExhaust(const Vehicle &vehicle) {
     if ((padInput().released & buttons::r2) != 0) {
         pops = popsEachTime;
     }
-    if (pops == 0 || frameNumber() % framesBetween != 0 || !loadParticles(exhausts[0].file)) {
+    if (pops == 0 || !isTick(framesBetween) || !loadParticles(exhausts[0].file)) {
         return;
     }
     pops--;

@@ -27,7 +27,7 @@ static_assert(sizeof(Area) == 0x20, "an area must match the game");
 uintptr_t findPlayerAreas() {
     constexpr uintptr_t ownerField = 0x8;
     constexpr uintptr_t ownerFlags = 0xf;
-    auto *const find = menu::addresses::personAreaPlace.function<bool(uint32_t entity, uint32_t *place)>();
+    auto *const find = menu::addresses::personAreaPlace.function<bool(uint32_t entity, uint32_t * place)>();
     const uintptr_t player = Player::current().object();
     uint32_t place = 0;
     if (!find || !player || !find(memory::read<uint32_t>(player + values::entityId.get()), &place)) {
@@ -65,7 +65,7 @@ class Announcer {
         constexpr float settleSeconds = 1.0F;     /* or it flickers along a border */
         constexpr uint64_t shownTime = 4'000'000; /* microseconds, so that slow motion does not make it longer */
         constexpr uint32_t framesBetween = 15;    /* the name is searched for in all texts of the game */
-        if (frameNumber() % framesBetween == 0) {
+        if (isTick(framesBetween)) {
             look();
         }
         stayed_ += frameSeconds();

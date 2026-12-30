@@ -25,13 +25,13 @@ constexpr IntRange floodRange = {.min = 0, .max = 12, .step = 1, .initial = 4};
 
 namespace {
 
-float level;      /* metres that the water has risen */
-float strength;   /* 0 to 1, grows when it comes and shrinks when it goes */
-float heading;    /* of the wind */
-Vec3 gustNow;     /* metres per second that it adds now */
-float flashIn;    /* seconds */
-float tornadoIn;  /* seconds */
-float darkFor;    /* seconds */
+float level;     /* metres that the water has risen */
+float strength;  /* 0 to 1, grows when it comes and shrinks when it goes */
+float heading;   /* of the wind */
+Vec3 gustNow;    /* metres per second that it adds now */
+float flashIn;   /* seconds */
+float tornadoIn; /* seconds */
+float darkFor;   /* seconds */
 
 void blow(const Entity &entity) {
     entity.setVelocity(entity.velocity() + gustNow);
@@ -55,15 +55,15 @@ void blowPerson(const Entity &person) {
 /* Comes and goes, and turns slowly. */
 void updateGusts() {
     constexpr uint32_t framesBetween = 6;
-    constexpr float reach = 80.0F;       /* metres */
+    constexpr float reach = 80.0F; /* metres */
     constexpr float objectReach = 35.0F;
     constexpr float turning = 0.05F;
-    const auto time = static_cast<float>(frameNumber() % 100'000U);
+    const auto time = static_cast<float>(tickNumber() % 100'000U);
     heading = withinTurn(heading + (turning * frameSeconds()));
     const float wave = 0.5F + (0.5F * sin(withinTurn(time * 0.021F)) * sin(withinTurn(time * 0.0047F)));
     const Vec3 way = {.x = -sin(heading), .y = cos(heading)};
     gustNow = way * (0.8F * wave * strength);
-    if (frameNumber() % framesBetween == 0) {
+    if (isTick(framesBetween)) {
         eachNear(EntityKind::Vehicle, reach, blowVehicle);
         eachNear(EntityKind::Person, reach, blowPerson);
         if (const Vehicle own = Player::current().vehicle()) {

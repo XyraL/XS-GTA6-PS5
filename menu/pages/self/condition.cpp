@@ -26,7 +26,7 @@ void keepWet(const Player &player) {
         applied = 0;
         return;
     }
-    if (applied == wet && frameNumber() % wetFrames != 0) {
+    if (applied == wet && !isTick(wetFrames)) {
         return;
     }
     if (applied > wet) {

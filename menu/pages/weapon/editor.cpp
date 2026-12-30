@@ -177,13 +177,13 @@ class Workbench {
 
     /* Makes the changes once the game is done with the ones before. */
     void frame() {
-        if (frameNumber() - lastChange_ < framesUntilThere) {
+        if (tickNumber() - lastChange_ < framesUntilThere) {
             gun_.useParts();
             for (const Person &other : others_) {
                 gunOf(other).useParts();
             }
         }
-        if (wantedCount_ == 0 || frameNumber() - lastChange_ < framesBetween) {
+        if (wantedCount_ == 0 || tickNumber() - lastChange_ < framesBetween) {
             return;
         }
         WeaponSlot emptied[mostWanted];
@@ -211,7 +211,7 @@ class Workbench {
             }
         }
         wantedCount_ = 0;
-        lastChange_ = frameNumber();
+        lastChange_ = tickNumber();
     }
 
   private:

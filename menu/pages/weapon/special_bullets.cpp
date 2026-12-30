@@ -33,7 +33,7 @@ void fireSpecial(const SpecialBullet &bullet) {
     constexpr float leastDistance = 10.0F; /* for a blast */
     static uint32_t last;
     const Player player = Player::current();
-    if (frameNumber() - last < framesBetween || player.vehicle() || !isPlayerShooting()) {
+    if (tickNumber() - last < framesBetween || player.vehicle() || !isPlayerShooting()) {
         return;
     }
     const Weapon held = player.inventory().currentWeapon();
@@ -42,7 +42,7 @@ void fireSpecial(const SpecialBullet &bullet) {
         (bullet.isExplosive && player.distanceTo(end.position) < leastDistance)) {
         return;
     }
-    last = frameNumber();
+    last = tickNumber();
     if (canFire(bullet.weapon)) {
         fireBullet(muzzle(), end.position, bullet.weapon, damage);
     } else {

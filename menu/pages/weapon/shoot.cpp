@@ -29,7 +29,7 @@ class Thrown {
     void update() {
         if (framesLeft_ > 0 && flying_) {
             flying_.setVelocity(velocity_);
-            framesLeft_--;
+            framesLeft_ -= isTick(1) ? 1 : 0;
         }
     }
 

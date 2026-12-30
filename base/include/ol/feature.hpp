@@ -3,6 +3,7 @@
 #include "ol/events.hpp"
 #include "ol/menu.hpp"
 #include "ol/settings.hpp"
+#include "ol/settings_tab.hpp"
 
 namespace ol {
 
@@ -28,6 +29,7 @@ struct Feature {
 struct MenuDefinition {
     const Page &firstPage;
     List<const Feature *const> features;
+    const SettingsTab *settingsTab = nullptr; /* or none */
 };
 
 /* Provided by menu/main.cpp. */

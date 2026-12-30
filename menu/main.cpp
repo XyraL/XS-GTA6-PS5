@@ -3,10 +3,12 @@
 #include "animations/behaviour.hpp"
 #include "animations/paired.hpp"
 #include "bodyguard/bodyguard.hpp"
+#include "files/files.hpp"
 #include "misc/bodycam.hpp"
 #include "misc/colours.hpp"
 #include "misc/crash_camera.hpp"
 #include "misc/drone.hpp"
+#include "misc/graphics.hpp"
 #include "misc/minimap_shape.hpp"
 #include "misc/misc.hpp"
 #include "misc/nearby_pages.hpp"
@@ -15,15 +17,18 @@
 #include "misc/wireframe.hpp"
 #include "originals/originals.hpp"
 #include "particles/particles.hpp"
+#include "pcmods/pcmods.hpp"
 #include "people/people.hpp"
+#include "scripts/scripts.hpp"
 #include "self/body_shape.hpp"
 #include "self/body_sliders.hpp"
+#include "self/character_size.hpp"
 #include "self/condition.hpp"
 #include "self/face_editor.hpp"
 #include "self/model.hpp"
 #include "self/self.hpp"
 #include "self/wardrobe.hpp"
-#include "scripts/scripts.hpp"
+#include "settings/game_tab.hpp"
 #include "settings/settings.hpp"
 #include "spooner/around.hpp"
 #include "spooner/made.hpp"
@@ -31,6 +36,7 @@
 #include "spooner/spooner.hpp"
 #include "stats/character.hpp"
 #include "stats/stats.hpp"
+#include "style/style.hpp"
 #include "teleport/collectibles.hpp"
 #include "teleport/teleport.hpp"
 #include "vehicle/disguise.hpp"
@@ -38,6 +44,7 @@
 #include "vehicle/handling.hpp"
 #include "vehicle/personal.hpp"
 #include "vehicle/plate.hpp"
+#include "vehicle/size.hpp"
 #include "vehicle/stance.hpp"
 #include "vehicle/theft.hpp"
 #include "vehicle/tuning.hpp"
@@ -58,11 +65,10 @@
 #include "world/fans.hpp"
 #include "world/gore.hpp"
 #include "world/ped_chaos.hpp"
-#include "world/snow.hpp"
 #include "world/purge.hpp"
+#include "world/snow.hpp"
 #include "world/world.hpp"
 #include "world/zombies.hpp"
-#include "style/style.hpp"
 #include "xyral/powers.hpp"
 #include "xyral/xyral.hpp"
 
@@ -118,7 +124,7 @@ const Feature *const features[] = {
     &abilitiesFeature,
     &lookFeature,
     &possessFeature,
-    &rideFeature,
+    &characterSizeFeature,
     &modelFeature,
     &wardrobeFeature,
     &bodyShapeFeature,
@@ -133,6 +139,8 @@ const Feature *const features[] = {
     &characterFeature,
     &wantedFeature,
     &scriptsFeature,
+    &xmlFeature,
+    &pcModsFeature,
     &spawnFeature,
     &controlsFeature,
     &protectionFeature,
@@ -140,6 +148,7 @@ const Feature *const features[] = {
     &uprightFeature,
     &handlingFeature,
     &stanceFeature,
+    &sizeFeature,
     &personalFeature,
     &plateFeature,
     &tuningFeature,
@@ -197,6 +206,8 @@ const Feature *const features[] = {
     &playerCameraFeature,
     &effectsFeature,
     &cleanPictureFeature,
+    &graphicsFeature,
+    &gameTabFeature,
     &coloursFeature,
     &crashCameraFeature,
     &nightGogglesFeature,
@@ -241,4 +252,4 @@ const Feature *const features[] = {
 
 } // namespace
 
-const MenuDefinition ol::menuDefinition = {.firstPage = mainPage, .features = features};
+const MenuDefinition ol::menuDefinition = {.firstPage = mainPage, .features = features, .settingsTab = &gameTab};

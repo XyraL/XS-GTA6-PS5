@@ -38,7 +38,7 @@ class Armory {
     void update() {
         constexpr uint32_t framesBetween = 45;
         constexpr float radius = 60.0F; /* metres */
-        if (frameNumber() % framesBetween != 0) {
+        if (!isTick(framesBetween)) {
             return;
         }
         forgetGone();
@@ -62,8 +62,8 @@ class Armory {
 
     void offer(const Person &person) {
         constexpr int32_t mostAtOnce = 4;
-        if (added_ >= mostAtOnce || armed_.isFull() || !person.isStreetLife() || !person.isOut() ||
-            person.isAnimal() || !person.isAlive() || person.vehicle() || armed_.has({.person = person})) {
+        if (added_ >= mostAtOnce || armed_.isFull() || !person.isStreetLife() || !person.isOut() || person.isAnimal() ||
+            !person.isAlive() || person.vehicle() || armed_.has({.person = person})) {
             return;
         }
         const Weapon weapon = weapons[randomBelow(count(weapons))];
@@ -175,7 +175,7 @@ class Night {
         const TimeOfDay now = World::time();
         if (isNight(now.hour)) {
             isDark_ = true;
-        } else if (isDark_ || frameNumber() - since_ > settleFrames) {
+        } else if (isDark_ || tickNumber() - since_ > settleFrames) {
             isOn = false;
             end("~y~The sun is up. You lived through the purge.~s~");
             return;
@@ -194,7 +194,7 @@ class Night {
     void begin() {
         isRunning_ = true;
         isDark_ = false;
-        since_ = frameNumber();
+        since_ = tickNumber();
         nextCar_ = since_ + settleFrames;
         if (!isNight(World::time().hour)) {
             pickHour(dusk);
@@ -218,8 +218,8 @@ class Night {
         if (armsPeople && areKnown(needs<Inventory::weaponNeeds>)) {
             Armory::armory().update();
         }
-        if (frameNumber() >= nextCar_) {
-            nextCar_ = frameNumber() + static_cast<uint32_t>(soonest + randomBelow(random));
+        if (tickNumber() >= nextCar_) {
+            nextCar_ = tickNumber() + static_cast<uint32_t>(soonest + randomBelow(random));
             harmCar();
         }
         if (isDark_) {
@@ -256,6 +256,10 @@ constexpr Setting settings[] = {
 
 const Feature purgeFeature = {
     .settings = purge::settings,
-    .init = [] { purge::night.forget(); },
+    .init =
+        [] {
+            purge::isOn = false;
+            purge::night.forget();
+        },
     .frame = [] { purge::night.update(); },
 };

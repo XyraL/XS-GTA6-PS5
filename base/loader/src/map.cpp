@@ -7,11 +7,15 @@
 #include <utility>
 
 #include "core/host.hpp"
+#include "core/settings_tab_abi.hpp"
 #include "core_image.hpp"
 #include "ol_loader/code_hooks.hpp"
+#include "ol_loader/file_desk.hpp"
 #include "ol_loader/files.hpp"
+#include "ol_loader/game_natives.hpp"
 #include "ol_loader/log.hpp"
 #include "ol_loader/relocations.hpp"
+#include "ol_loader/settings_places.hpp"
 #include "ol_loader/verify.hpp"
 #include "ol_version.hpp"
 #include "ui_images.hpp"
@@ -46,6 +50,7 @@ class RegionPlan {
  *     trampolines, code of the core            in a game that hides its code, these can be run but not written
  *     constants and variables of the core      and the rest can be written but not run
  *     host table, settings, images, shared block
+ *     room for mods, when there are any
  */
 struct Layout {
     size_t trampolines;
@@ -58,9 +63,13 @@ struct Layout {
     size_t shared;
     size_t headers[std::size(artwork::headers)];
     size_t footer;
+    size_t natives;
+    size_t mods;
     size_t size;
 
-    static Layout of(const Game &game, size_t settingsSize) {
+    static constexpr size_t modsSize = 0x2000000;
+
+    static Layout of(const Game &game, size_t settingsSize, std::optional<size_t> nativeCount) {
         RegionPlan plan;
         Layout at = {};
         at.trampolines = plan.reserve(LoadedCore::trampolinesSize);
@@ -76,6 +85,11 @@ struct Layout {
             at.headers[i] = plan.reserve(artwork::headers[i].size());
         }
         at.footer = plan.reserve(sizeof artwork::footerData);
+        if (nativeCount) {
+            at.natives = plan.reserve(*nativeCount * sizeof(GameNative));
+            plan.startPage();
+            at.mods = plan.reserve(modsSize);
+        }
         plan.startPage();
         at.size = plan.size();
         return at;
@@ -101,13 +115,43 @@ Bytes bytesOfText(const char *text) {
     return {reinterpret_cast<const uint8_t *>(text), std::strlen(text) + 1};
 }
 
+/* All that mods for the PC may call. What the menu itself uses is certain, and tells whether the others are right. */
+std::vector<GameNative> listNatives(const Game &game) {
+    std::vector<GameNative> natives = findNatives(game.process, game.base, game.address(addresses::codeEnd));
+    int32_t same = 0;
+    int32_t different = 0;
+    for (uint32_t i = 0; i < offsetCount; i++) {
+        const uint64_t handler = game.build->entry(i, game.base);
+        if (offsetEntries[static_cast<int32_t>(i)].kind != OffsetKind::Native || handler == unknownOffset) {
+            continue;
+        }
+        const uint64_t id = offsetEntries[static_cast<int32_t>(i)].uid;
+        const auto found = std::ranges::lower_bound(natives, id, {}, &GameNative::id);
+        if (found == natives.end() || found->id != id) {
+            natives.insert(found, {.id = id, .handler = handler});
+        } else if (found->handler == handler) {
+            same++;
+        } else {
+            different++;
+            found->handler = handler;
+        }
+    }
+    log("mods: ", natives.size(), " functions of the game, ", same, " as expected, ", different, " not");
+    return natives;
+}
+
 /* Puts the host table there, and what it points to. */
-void putHost(const Game &game, const std::string &settings, const SharedMemory &memory, uint64_t region,
-             const Layout &at) {
+void putHost(const Game &game, const std::string &settings, const std::vector<GameNative> *natives,
+             const SharedMemory &memory, uint64_t region, const Layout &at) {
     const Process &process = game.process;
     const uint64_t clock = process.systemFunction("sceKernelGetProcessTime");
     if (clock == 0) {
         log("map: sceKernelGetProcessTime not found, the menu has no clock");
+    }
+
+    const uint64_t rights = process.systemFunction("sceKernelQueryMemoryProtection");
+    if (rights == 0) {
+        log("map: sceKernelQueryMemoryProtection not found, the menu can't check memory");
     }
 
     const auto host = std::make_unique<Host>();
@@ -117,6 +161,7 @@ void putHost(const Game &game, const std::string &settings, const SharedMemory &
     /* These are addresses in the game, not here. */
     host->imageBase = game.base;
     host->clock = reinterpret_cast<uint64_t (*)()>(clock);
+    host->memoryRights = reinterpret_cast<int32_t (*)(const void *, void **, void **, uint32_t *)>(rights);
     host->headerCount = static_cast<int32_t>(std::size(at.headers));
     for (size_t i = 0; i < std::size(at.headers); i++) {
         host->headers[i] = artwork::headers[i];
@@ -127,6 +172,22 @@ void putHost(const Game &game, const std::string &settings, const SharedMemory &
     host->gameVersion = reinterpret_cast<const char *>(region + at.version);
     host->gameTitle = reinterpret_cast<const char *>(region + at.title);
     host->shared = reinterpret_cast<SharedBlock *>(region + at.shared);
+    if (!process.hidesCode()) {
+        host->settingsPlaces = findSettingsPlaces(
+            process, {.start = game.base,
+                      .end = game.address(addresses::codeEnd),
+                      .textFiles = game.address(addresses::textFiles),
+                      .pageAttribute = game.address(addresses::settingAttributes) + settingsAbi::pagePlace});
+    }
+    host->mods.isPossible = !process.hidesCode();
+    if (natives) {
+        host->mods.bytes = reinterpret_cast<uint8_t *>(region + at.mods);
+        host->mods.size = Layout::modsSize;
+        host->mods.natives = reinterpret_cast<const GameNative *>(region + at.natives);
+        host->mods.nativeCount = static_cast<int32_t>(natives->size());
+        put(memory, at.natives,
+            {reinterpret_cast<const uint8_t *>(natives->data()), natives->size() * sizeof(GameNative)});
+    }
     if (!settings.empty()) {
         host->settings = reinterpret_cast<const char *>(region + at.settings);
         host->settingsLength = settings.size();
@@ -146,21 +207,26 @@ void putHost(const Game &game, const std::string &settings, const SharedMemory &
     put(memory, at.host, bytesOf(*host));
 }
 
-} // namespace
+/* Into the game. Returns where it is there. */
+std::optional<uint64_t> share(const Game &game, const SharedMemory &memory) {
+    const std::optional<uint64_t> place =
+        game.process.hidesCode() ? remote::map(game.process.id(), memory) : mapNearCode(game, memory);
+    SharedMemory::removeName();
+    return place;
+}
 
-std::optional<LoadedCore> loadCore(Game &game) {
+/* With room for mods, when they are given the functions of the game. */
+std::optional<LoadedCore> load(Game &game, const std::vector<GameNative> *natives) {
     Process &process = game.process;
     std::string settings = readFile(files::settings).value_or("");
     settings.resize(std::min(settings.size(), size_t{SharedBlock::settingsCapacity}));
-    const Layout at = Layout::of(game, settings.size());
+    const Layout at = Layout::of(game, settings.size(), natives ? std::optional(natives->size()) : std::nullopt);
 
     std::optional<SharedMemory> memory = SharedMemory::create(at.size);
     if (!memory) {
         return std::nullopt;
     }
-    const std::optional<uint64_t> place =
-        process.hidesCode() ? remote::map(process.id(), *memory) : mapNearCode(game, *memory);
-    SharedMemory::removeName();
+    const std::optional<uint64_t> place = share(game, *memory);
     if (!place) {
         log("map: could not share ", Hex{at.size}, " bytes with pid ", process.id());
         return std::nullopt;
@@ -171,7 +237,7 @@ std::optional<LoadedCore> loadCore(Game &game) {
         return std::nullopt;
     }
     putCore(*memory, region, at);
-    putHost(game, settings, *memory, region, at);
+    putHost(game, settings, natives, *memory, region, at);
     /* The core starts by itself on the first hooked call once it sees the host table. */
     put(*memory, at.core + image::bootHost, bytesOf(uint64_t{region + at.host}));
     process.share(std::move(*memory), region);
@@ -189,6 +255,19 @@ std::optional<LoadedCore> loadCore(Game &game) {
         .sound = core + image::sound,
         .codeSize = remote::wholePages(at.core + image::codeEnd),
     };
+}
+
+} // namespace
+
+std::optional<LoadedCore> loadCore(Game &game) {
+    if (!game.process.hidesCode() && hasMods(files::mods)) {
+        const std::vector<GameNative> natives = listNatives(game);
+        if (std::optional<LoadedCore> core = load(game, &natives)) {
+            return core;
+        }
+        log("map: no room for mods, the menu starts without them");
+    }
+    return load(game, nullptr);
 }
 
 } // namespace ol::loader

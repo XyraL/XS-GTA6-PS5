@@ -78,7 +78,7 @@ void apply(uintptr_t table, const Wish &wish) {
 void keep(const Wish &wish) {
     constexpr uint32_t applyFrames = 30;
     const bool isWished = wish != Wish{};
-    const bool isTime = isWished && frameNumber() % applyFrames == 0;
+    const bool isTime = isWished && isTick(applyFrames);
     if ((wish == applied && !isTime) || !areKnown(needs<offsets>)) {
         return;
     }

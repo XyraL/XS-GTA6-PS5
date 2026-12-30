@@ -4,6 +4,8 @@
 #include "fake_street.hpp"
 #include "groups.hpp"
 
+#include "animations/people.hpp"
+#include "bodyguard/followers.hpp"
 #include "common/fight.hpp"
 #include "self/outfits.hpp"
 
@@ -73,7 +75,8 @@ Person meet(PersonGroup group) {
     static uintptr_t emptyGroupTable = 0;
     test::put(menu::addresses::personGroups, &emptyGroupTable);
     test::put(menu::natives::pedGroup, answerGroup);
-    test::putRest(needs<personNeeds, fightNeeds, friendNeeds, Person::followNeeds, natives::pedAccuracy>);
+    test::putRest(needs<personNeeds, fightNeeds, friendNeeds, Followers::needs, Vehicle::seatNeeds,
+                        natives::pedAccuracy, natives::pedSetFlag>);
     test::openMenu();
     CHECK(test::choose("People & Objects Menu"));
     CHECK(test::choose("Bodyguard Menu"));
@@ -85,6 +88,33 @@ Person meet(PersonGroup group) {
     Street::Entities::listAs(EntityKind::Person);
     return other;
 }
+
+/* The player's crew, which people can join and leave. */
+struct Crew {
+    static inline uint64_t number; /* 0 while the game has taken it away */
+    static inline std::set<uint64_t> members;
+    static inline int32_t joins;
+
+    /* The first guard is in it from the start. */
+    static void use() {
+        number = 1;
+        members = {Street::person(0).handle().lo};
+        joins = 0;
+        test::put(
+            natives::playerCrew, +[](NativeContext *context) {
+                const uint64_t person = context->args[0].u;
+                const bool isIn = person == Player::current().handle().lo || members.contains(person);
+                context->result[0].u = isIn ? number : 0;
+                context->result[1].u = 0;
+            });
+        test::put(
+            natives::pedJoinCrew, +[](NativeContext *context) {
+                members.insert(context->args[0].u);
+                joins++;
+            });
+        test::put(natives::pedLeaveCrew, +[](NativeContext *context) { members.erase(context->args[0].u); });
+    }
+};
 
 /* How often they were told to attack somebody within a moment. */
 int32_t attacks() {
@@ -218,16 +248,195 @@ TEST(anAttackerWhoRunsIsStillAFoeForAMoment) {
 TEST(aGuardWhoStopsGetsTheOrderAgain) {
     const Person enemy = meet(PersonGroup::HatesPlayer);
     Attack::isObeyed = false;
-    test::frames(60);
-    Attack::use();
-    test::frames(240);
-    CHECK(Attack::count >= 2);
-    CHECK(Attack::count <= 3);
+    test::frames(150);
+    CHECK_EQUAL(Attack::count, 2);
     CHECK_EQUAL(Attack::target, enemy.handle().lo);
 
     Attack::isObeyed = true;
     test::frames(120);
     CHECK_EQUAL(attacks(), 0);
+    leave();
+}
+
+/* Somebody on a roof, for example. They stood there until another one came. */
+TEST(aGuardWhoCannotGetAtAFoeFollowsAgain) {
+    meet(PersonGroup::HatesPlayer);
+    Crew::use();
+    Attack::isObeyed = false;
+    test::frames(150);
+    CHECK_EQUAL(Attack::count, 2);
+    Crew::joins = 0;
+    test::frames(150);
+    CHECK_EQUAL(Attack::count, 2);
+    CHECK_EQUAL(Crew::joins, 1);
+
+    const Person other = Street::addPerson();
+    groups[other.handle().lo] = PersonGroup::HatesPlayer;
+    Attack::isObeyed = true;
+    CHECK_EQUAL(attacks(), 1);
+    CHECK_EQUAL(Attack::target, other.handle().lo);
+    leave();
+}
+
+TEST(aGuardWithNobodyToShootComesAlongWhenThePlayerWalksOn) {
+    constexpr Vec3 away = {.x = 20.0F};
+    meet(PersonGroup::HatesPlayer);
+    Crew::use();
+    Attack::isObeyed = false;
+    test::frames(40);
+    CHECK_EQUAL(Attack::count, 1);
+    Crew::joins = 0;
+    Street::place(0, fake::playerPosition + away);
+    test::frames(120);
+    CHECK_EQUAL(Attack::count, 1);
+    CHECK(Crew::joins >= 1);
+    leave();
+}
+
+TEST(anAttackEndsWithTheFight) {
+    const Person enemy = meet(PersonGroup::HatesPlayer);
+    Crew::use();
+    CHECK_EQUAL(attacks(), 1);
+    Street::StopTasks::use();
+    groups[enemy.handle().lo] = PersonGroup::None;
+    test::frames(60);
+    CHECK_EQUAL(Street::StopTasks::count, 1);
+    CHECK_EQUAL(Street::StopTasks::args[0].u, Street::person(0).handle().lo);
+    leave();
+}
+
+TEST(aGuardInTheCarStaysThereAfterTheFight) {
+    const Person enemy = meet(PersonGroup::HatesPlayer);
+    Crew::use();
+    const Vehicle car = Street::addCar();
+    Street::sit(Player::current(), car, seats::driver);
+    Street::sit(Street::person(0), car, seats::passenger);
+    CHECK_EQUAL(attacks(), 1);
+    Street::StopTasks::use();
+    groups[enemy.handle().lo] = PersonGroup::None;
+    test::frames(60);
+    CHECK_EQUAL(Street::StopTasks::count, 0);
+    CHECK_EQUAL(Crew::joins, 1);
+    Street::getOut(Player::current());
+    leave();
+}
+
+/* The police took the crew away when the last fight ended, so the only order to follow was lost. */
+TEST(aGuardWithoutACrewRunsAfterThePlayer) {
+    using Walk = test::Recorded<natives::pedWalkTo>;
+    constexpr Vec3 away = {.x = 12.0F};
+    meet(PersonGroup::None);
+    Crew::use();
+    Crew::number = 0;
+    Crew::members.clear();
+    Walk::use();
+    Crew::joins = 0;
+    test::frames(120);
+    CHECK_EQUAL(Walk::count, 0); /* beside the player */
+    Street::place(0, fake::playerPosition + away);
+    test::frames(90);
+    CHECK_EQUAL(Walk::count, 1);
+    CHECK_EQUAL(Walk::args[0].u, Street::person(0).handle().lo);
+    CHECK(Walk::argument<Vec3>(2).distance(fake::playerPosition) < 2.0F);
+    CHECK_EQUAL(Crew::joins, 0);
+
+    Crew::number = 1;
+    Street::place(0, fake::playerPosition);
+    test::frames(30);
+    CHECK_EQUAL(Crew::joins, 1);
+    CHECK(Crew::members.contains(Street::person(0).handle().lo));
+    leave();
+}
+
+TEST(aGuardWhomTheCrewLostJoinsItAgain) {
+    meet(PersonGroup::None);
+    Crew::use();
+    Crew::joins = 0;
+    test::frames(120);
+    CHECK_EQUAL(Crew::joins, 0);
+    Crew::members.clear();
+    test::frames(30);
+    CHECK_EQUAL(Crew::joins, 1);
+    leave();
+}
+
+TEST(aGuardInTheCrewWhoStandsFarAwayIsCalled) {
+    using Walk = test::Recorded<natives::pedWalkTo>;
+    constexpr Vec3 near = {.x = 7.0F};
+    constexpr Vec3 away = {.x = 25.0F};
+    meet(PersonGroup::None);
+    Crew::use();
+    Walk::use();
+    Street::place(0, fake::playerPosition + near);
+    test::frames(200);
+    CHECK_EQUAL(Walk::count, 0);
+    Street::place(0, fake::playerPosition + away);
+    test::frames(80);
+    CHECK_EQUAL(Walk::count, 1);
+    leave();
+}
+
+TEST(aGuardWhoDancesMayGoOn) {
+    using Walk = test::Recorded<natives::pedWalkTo>;
+    constexpr Vec3 away = {.x = 25.0F};
+    constexpr Vec3 farAway = {.x = 60.0F};
+    meet(PersonGroup::None);
+    Crew::use();
+    Street::bringOut(0);
+    animated::playOn = animated::target::guards;
+    animated::choosePeople();
+    CHECK(animated::isPlaying(Street::person(0)));
+    Walk::use();
+    Street::place(0, fake::playerPosition + away);
+    test::frames(200);
+    CHECK_EQUAL(Walk::count, 0);
+    Street::place(0, fake::playerPosition + farAway);
+    test::frames(80);
+    CHECK_EQUAL(Walk::count, 1);
+    animated::forgetPeople();
+    animated::playOn = animated::target::me;
+    leave();
+}
+
+TEST(aGuardWhoIsLostComesToThePlayer) {
+    using Move = test::Recorded<natives::entityMove>;
+    constexpr Vec3 lost = {.x = 500.0F};
+    meet(PersonGroup::None);
+    Crew::use();
+    Move::use();
+    Street::place(0, fake::playerPosition + lost);
+    test::frames(120);
+    CHECK_EQUAL(Move::count, 0);
+    test::frames(90);
+    CHECK_EQUAL(Move::count, 1);
+    CHECK_EQUAL(Move::args[0].u, Street::person(0).handle().lo);
+    leave();
+}
+
+TEST(guardsSitInThePlayersCarAtOnce) {
+    meet(PersonGroup::None);
+    CHECK(test::choose("Spawn bodyguard(s)"));
+    test::frames(10);
+    const Person guards[] = {Street::person(0), Street::person(2)};
+    const Vehicle car = Street::addCar();
+    Street::sit(Player::current(), car, seats::driver);
+    test::frames(30);
+    CHECK(!guards[0].vehicle());
+    Street::getOut(Player::current());
+    test::frames(5);
+
+    CHECK(test::choose("Get in my car at once"));
+    Street::sit(Player::current(), car, seats::driver);
+    test::frames(5);
+    CHECK(Street::isIn(guards[0], car, seats::passenger));
+    CHECK(Street::isIn(guards[1], car, seats::passenger + 1));
+
+    Street::getOut(guards[0]); /* they are not pulled back in */
+    test::frames(60);
+    CHECK(!guards[0].vehicle());
+    CHECK(test::choose("Get in my car at once"));
+    Street::getOut(Player::current());
+    Street::getOut(guards[1]);
     leave();
 }
 
@@ -284,6 +493,7 @@ TEST(aGuardInThePreviousCarGetsOutFirst) {
 TEST(guardsWhoAreTooFarAwayAreCalledBackOnce) {
     using Join = test::Recorded<natives::pedJoinCrew>;
     constexpr Vec3 away = {.x = 100.0F};
+    constexpr Vec3 almostBack = {.x = 50.0F};
     meet(PersonGroup::HatesPlayer);
     test::Recorded<natives::playerCrew>::use();
     test::Recorded<natives::playerCrew>::result = 1;
@@ -291,9 +501,12 @@ TEST(guardsWhoAreTooFarAwayAreCalledBackOnce) {
     Street::place(0, fake::playerPosition + away);
     Street::StopTasks::use();
     Join::use();
-    CHECK_EQUAL(attacks(), 0);
+    test::frames(35);
+    CHECK_EQUAL(Attack::count, 1);
     CHECK_EQUAL(Street::StopTasks::count, 1);
     CHECK_EQUAL(Join::count, 1);
+    Street::place(0, fake::playerPosition + almostBack);
+    CHECK_EQUAL(attacks(), 0); /* first they come all the way */
     Street::place(0, fake::playerPosition);
     CHECK_EQUAL(attacks(), 1);
     leave();
@@ -314,7 +527,8 @@ void currentWeapon(NativeContext *context) {
 }
 
 /* Everybody has two everyday outfits. */
-detail::GameOutfit findOutfit(uint64_t /*model*/, uint32_t variant) {
+detail::GameOutfit findOutfit(uint64_t model, uint32_t variant) {
+    Street::addModel(model);
     const bool isThere = variant == outfitNames[1].variant || variant == outfitNames[2].variant;
     return {.id = isThere ? variant : 1, .variant = variant};
 }

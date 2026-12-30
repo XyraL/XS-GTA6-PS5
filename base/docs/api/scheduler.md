@@ -20,7 +20,7 @@ void explodeSoon() {
 | | |
 |---|---|
 | `{.seconds = 5.0F}` | real seconds, also in slow motion |
-| `{.frames = 30}` | frames, of which the game shows about 30 in a second |
+| `{.frames = 30}` | 30 of these are a second, also when the game shows 60 frames |
 | `{}` | the next frame |
 
 ## Stopping a task

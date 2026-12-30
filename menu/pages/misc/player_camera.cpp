@@ -2,6 +2,8 @@
 #include "misc/crash_camera.hpp"
 #include "misc/misc.hpp"
 #include "misc/photo.hpp"
+#include "self/character_size.hpp"
+#include "vehicle/size.hpp"
 
 using namespace ol;
 
@@ -30,8 +32,8 @@ static_assert(offsetof(GameView, fieldOfView) == 0x50, "it must match the game")
 
 /* How far the camera moves from its normal place, in metres. */
 struct Shift {
-    float forward;
-    float up;
+    float forward = 0.0F;
+    float up = 0.0F;
 };
 
 constexpr const char *drivingViewNames[] = {"Normal", "Close", "Far", "Very far", "High", nullptr};
@@ -41,11 +43,112 @@ constexpr Shift drivingShifts[] = {
 };
 static_assert(count(drivingViewNames) == count(drivingShifts) + 1, "one name for each view");
 
+/* Between somebody of another size and the camera, where a wall may be. */
+struct Sight {
+    Vec3 from;
+    Vec3 to;
+    bool isOn = false;
+};
+
+/* Moves the camera as far away as it fits the size of the player. On the camera's thread, except for what the comments
+ * say. */
+class SizedCamera {
+  public:
+    /* In the menu's frame. */
+    static void update(const characterSize::View &wanted) {
+        wanted_.write(wanted);
+        const Sight sight = sight_.read();
+        RayEnd end;
+        const bool isBlocked = sight.isOn && areKnown(needs<rayNeeds>) &&
+                               castRay(sight.from, sight.to, RayKind::World, Player::current(), end) && end.hit;
+        float free = isBlocked ? sight.from.distance(end.position) : anywhere;
+        __atomic_store(&free_, &free, __ATOMIC_RELEASE);
+    }
+
+    /* On any thread. */
+    static bool isOn() { return __atomic_load_n(&isOn_, __ATOMIC_ACQUIRE); }
+
+    /* Where the camera goes from there. */
+    static Vec3 move(const characterSize::View &wanted, const Vec3 &middle, const Vec3 &now) {
+        constexpr float smoothness = 0.1F; /* of the way in each frame */
+        constexpr float close = 0.002F;
+        factor_ += (wanted.factor - factor_) * smoothness;
+        factor_ = __builtin_fabsf(wanted.factor - factor_) < close ? wanted.factor : factor_;
+        __atomic_store_n(&isOn_, factor_ != 1.0F, __ATOMIC_RELEASE);
+        if (factor_ == 1.0F) {
+            stop();
+            return now;
+        }
+        const float ground = middle.z + wanted.ground;
+        return wanted.isFirstPerson ? fromTheEyes(wanted, middle, now, ground) : fromBehind(middle, now, ground);
+    }
+
+    static void stop() {
+        factor_ = 1.0F;
+        share_ = 1.0F;
+        __atomic_store_n(&isOn_, false, __ATOMIC_RELEASE);
+        sight_.write({});
+    }
+
+    static characterSize::View wanted() { return wanted_.read(); }
+
+  private:
+    static constexpr float anywhere = 1000.0F; /* metres */
+
+    /* The game may already have the camera in the head of the right size, or still in that of the normal one. */
+    static Vec3 fromTheEyes(const characterSize::View &wanted, const Vec3 &middle, const Vec3 &now, float ground) {
+        const float head = middle.z + wanted.head;
+        const float normalHead = ground + ((head - ground) / wanted.factor);
+        sight_.write({});
+        if (__builtin_fabsf(now.z - head) <= __builtin_fabsf(now.z - normalHead)) {
+            return now;
+        }
+        return now + Vec3{.z = (normalHead - ground) * (factor_ - 1.0F)};
+    }
+
+    /* The camera turns around a point above the shoulders. That one moves with the size, and so does the distance. Any
+     * closer than this the game hides the player. */
+    static Vec3 fromBehind(const Vec3 &middle, const Vec3 &now, float ground) {
+        constexpr float shoulders = 0.6F; /* metres above the middle */
+        constexpr float closest = 1.35F;
+        constexpr float margin = 0.15F; /* to a wall */
+        constexpr float least = 0.25F;
+        constexpr float smoothness = 0.1F;
+        const Vec3 normalPoint = middle + Vec3{.z = shoulders};
+        const Vec3 point = {.x = middle.x, .y = middle.y, .z = ground + ((normalPoint.z - ground) * factor_)};
+        const Vec3 way = now - normalPoint;
+        const float length = way.length();
+        if (length < least) {
+            sight_.write({});
+            return now + (point - normalPoint);
+        }
+        const float nearest = length < closest ? length : closest;
+        const float scaled = length * factor_;
+        const float wanted = scaled > nearest ? scaled : nearest;
+        const Vec3 direction = way * (1.0F / length);
+        sight_.write({.from = point, .to = point + (direction * (wanted + margin)), .isOn = true});
+
+        /* Closer at once, as nobody wants to see the inside of a wall, and slowly back. */
+        float free = anywhere;
+        __atomic_load(&free_, &free, __ATOMIC_ACQUIRE);
+        const float share = clamp((free - margin) / wanted, least / wanted, 1.0F);
+        share_ = share < share_ ? share : share_ + ((share - share_) * smoothness);
+        return point + (direction * (wanted * share_));
+    }
+
+    static inline Handover<characterSize::View> wanted_;
+    static inline Handover<Sight> sight_;
+    static inline float free_ = anywhere;
+    static inline float factor_ = 1.0F;
+    static inline float share_ = 1.0F; /* of the distance that it should have */
+    static inline bool isOn_;
+};
+
 /* Changes what the camera shows, right after the game has worked it out. The camera is an object of the game, and gets
  * a copy of its table of functions with one of ours in it. */
 class CameraHook {
   public:
-    /* The view is the index of a driving view. The mount goes before both. */
+    /* The view is the index of a driving view. The mount goes before it. */
     static void update(int32_t percent, int32_t view, const CameraMount &mount) {
         mount_.write(mount);
         __atomic_store_n(&percent_, percent, __ATOMIC_RELEASE);
@@ -56,7 +159,8 @@ class CameraHook {
             return;
         }
         const auto now = memory::read<uintptr_t>(camera);
-        const bool isWanted = percent != normalFieldOfView || view != 0 || mount.object != 0;
+        const bool isWanted = percent != normalFieldOfView || view != 0 || mount.object != 0 || size::isOn() ||
+                              characterSize::isOn() || SizedCamera::isOn();
         if (now != normal && !isCopy(now)) {
             return;
         }
@@ -101,6 +205,8 @@ class CameraHook {
     /* Runs in the game's camera update, possibly on another thread. */
     static void finish(void *camera) {
         normalFinish_(camera);
+        size::apply();
+        characterSize::apply();
         auto &view = *reinterpret_cast<GameView *>(static_cast<uint8_t *>(camera) + menu::values::gameCameraView.get());
         if (moveTo(view, mount_.read())) {
             shift_ = {};
@@ -108,6 +214,7 @@ class CameraHook {
         }
         widen(view);
         move(view);
+        moveForSize(view);
     }
 
     /* The game cuts the map into squares of 32 metres. It keeps a position as the place in one of them, and the numbers
@@ -127,22 +234,36 @@ class CameraHook {
         const Vec3 inSquare = {.x = view.position.x, .y = view.position.y, .z = view.position.z};
         const Vec3 inWorld = inSquare + squareOf(view.position);
         place = inWorld.distance(object) <= inSquare.distance(object) ? inWorld : inSquare;
-        const float away = place.distance(object);
-        bodycam::cameraIsAway(away);
-        return away <= farthest;
+        return place.distance(object) <= farthest;
+    }
+
+    static constexpr uint64_t longest = 500000; /* microseconds; the object may be gone after that */
+
+    static void moveForSize(GameView &view) {
+        const characterSize::View wanted = SizedCamera::wanted();
+        Vec3 now;
+        if (wanted.object == 0 || clockMicroseconds() - wanted.since > longest) {
+            SizedCamera::stop();
+            return;
+        }
+        const Vec3 middle = objectPosition(wanted.object);
+        if (findCamera(view, middle, now)) {
+            view.position += SizedCamera::move(wanted, middle, now) - now;
+        }
     }
 
     /* Works out the place here and not in the frame of the menu, as the object has moved since then. Returns false for
      * a normal view, which is also the one through a scope. */
     static bool moveTo(GameView &view, const CameraMount &mount) {
-        constexpr float scope = 22.0F;       /* degrees */
-        constexpr uint64_t longest = 500000; /* microseconds; the object may be gone after that */
+        constexpr float scope = 22.0F; /* degrees */
         if (mount.object == 0 || view.fieldOfView < scope || clockMicroseconds() - mount.since > longest) {
             return false;
         }
         const Vec3 object = objectPosition(mount.object);
         Vec3 now;
-        if (!findCamera(view, object, now)) {
+        const bool isFound = findCamera(view, object, now);
+        bodycam::cameraIsAway(now.distance(object));
+        if (!isFound) {
             return false;
         }
         const Vec3 right = axisOf(mount.object, values::entityRight);
@@ -173,11 +294,11 @@ class CameraHook {
     static void move(GameView &view) {
         constexpr float smoothness = 0.1F; /* of the way in each frame */
         const int32_t index = __atomic_load_n(&view_, __ATOMIC_ACQUIRE);
+        const Shift wanted = drivingShifts[index];
         if (index == 0) {
             shift_ = {};
             return;
         }
-        const Shift &wanted = drivingShifts[index];
         shift_.forward += (wanted.forward - shift_.forward) * smoothness;
         shift_.up += (wanted.up - shift_.up) * smoothness;
         view.position += (view.forward * shift_.forward) + Vec3{.z = shift_.up};
@@ -201,7 +322,7 @@ bool isFirstPerson() {
 void keepFirstPerson(bool wanted) {
     constexpr uint32_t applyFrames = 10;
     static bool isOurs;
-    if (frameNumber() % applyFrames != 0 || !menu::natives::gameCameraShown.call<bool>()) {
+    if (!isTick(applyFrames) || !menu::natives::gameCameraShown.call<bool>()) {
         return;
     }
     const bool isOn = isFirstPerson();
@@ -215,6 +336,7 @@ void frame() {
     const Player player = Player::current();
     const bool isDriving = player && player.vehicle();
     const bool isBehind = isDriving && !photoMode && !isFirstPerson();
+    SizedCamera::update(photoMode ? characterSize::View{} : characterSize::view(!isDriving && isFirstPerson()));
     CameraHook::update(photoMode ? photoZoom : fieldOfView, isBehind ? drivingView : 0, bodycam::mount());
     if (player) {
         keepFirstPerson(!bodycam::isShowing() && (isDriving ? firstPersonInVehicles : firstPersonOnFoot));

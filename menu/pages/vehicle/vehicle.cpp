@@ -7,6 +7,7 @@
 #include "vehicle/handling.hpp"
 #include "vehicle/personal.hpp"
 #include "vehicle/plate.hpp"
+#include "vehicle/size.hpp"
 #include "vehicle/stance.hpp"
 #include "vehicle/tuning.hpp"
 
@@ -76,18 +77,25 @@ constexpr Item items[] = {
         .about("Vehicles with the colours and parts that the game gives them"),
     Submenu("Spawn Options Menu", spawnOptionsPage).icon(icons::toolbox),
     Submenu("Garage Menu", garagePage).icon(icons::carSide),
-    Submenu("Personal vehicle", personalPage).icon(icons::carKey).about("One that stays yours: bring it to you from anywhere"),
+    Submenu("Personal vehicle", personalPage)
+        .icon(icons::carKey)
+        .about("One that stays yours: bring it to you from anywhere"),
     Section("Looks"),
     Submenu("Customize", customizePage).icon(icons::wrench),
     Submenu("Paint", paintPage).icon(icons::toolbox),
     Submenu("Stance & Wheels", stancePage),
+    Submenu("Vehicle size", sizePage).about("Giant and tiny vehicles"),
     Submenu("Plates", platesPage).about("Your own text on the plates"),
     Section("Driving"),
     Submenu("Driving", drivingPage),
     Submenu("Handling", handlingPage),
     Submenu("Vehicle Controls", controlsPage),
-    Submenu("Stunts & tricks", stuntsPage).icon(icons::raceFlag).about("Drift, hydraulics, two wheels, instant stop and auto-drive"),
-    Submenu("Car weapons & damage", carDamagePage).icon(icons::bomb).about("Guns and bombs on your car, and ways to wreck it"),
+    Submenu("Stunts & tricks", stuntsPage)
+        .icon(icons::raceFlag)
+        .about("Drift, hydraulics, two wheels, instant stop and auto-drive"),
+    Submenu("Car weapons & damage", carDamagePage)
+        .icon(icons::bomb)
+        .about("Guns and bombs on your car, and ways to wreck it"),
     Submenu("Engine sound", engineSoundPage).about("Your vehicle sounds like another one"),
     Toggle("Max performance", maxPerformance)
         .needs(needs<Vehicle::partNeeds>)

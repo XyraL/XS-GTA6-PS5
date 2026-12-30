@@ -74,7 +74,7 @@ class PersonSpawner {
         request_ = request;
         ready_ = ready;
         step_ = Step::LoadingModel;
-        started_ = frameNumber();
+        started_ = tickNumber();
         requestModel(request.model);
         return true;
     }
@@ -83,7 +83,7 @@ class PersonSpawner {
         if (step_ == Step::Idle) {
             return;
         }
-        if (frameNumber() - started_ > waitFrames) {
+        if (tickNumber() - started_ > waitFrames) {
             finish(Person());
         } else if (step_ == Step::LoadingModel && isModelLoaded(request_.model)) {
             outfit_ = Outfit::startLoading(request_.model, 0);
@@ -160,6 +160,10 @@ Person PersonSpawner::create() const {
 PersonSpawner spawner;
 
 } // namespace
+
+bool isModelInGame(uint64_t model) {
+    return !addresses::modelTable.isKnown() || findModel(model) != 0;
+}
 
 bool requestPerson(const PersonRequest &request, PersonReady ready) {
     return spawner.start(request, ready);

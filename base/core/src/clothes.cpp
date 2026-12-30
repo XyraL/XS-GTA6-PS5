@@ -356,7 +356,7 @@ class Tailor {
             return false;
         }
         wearer_ = Person(wearer.handle());
-        started_ = frameNumber();
+        started_ = tickNumber();
         isBusy_ = natives::outfitDraftCopy.call<bool>(wearer_, draft_) && fill(putOn, takeOff, dressed) && load();
         if (!isBusy_) {
             free();
@@ -374,7 +374,7 @@ class Tailor {
         if (isLoaded && wearer_) {
             wearer_.wear(outfit_);
         }
-        if (isLoaded || frameNumber() - started_ > waitFrames) {
+        if (isLoaded || tickNumber() - started_ > waitFrames) {
             free();
         }
     }

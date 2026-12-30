@@ -74,12 +74,12 @@ class Chauffeur {
 
     void goTo(Step step) {
         step_ = step;
-        since_ = frameNumber();
+        since_ = tickNumber();
     }
 
     [[nodiscard]] bool isLate() const {
         constexpr uint32_t patience = 300; /* frames */
-        return frameNumber() - since_ > patience;
+        return tickNumber() - since_ > patience;
     }
 
     void swap();
@@ -259,7 +259,7 @@ void Chauffeur::update() {
     constexpr uint32_t retryFrames = 10;
     if (step_ == Step::Driving) {
         drive();
-    } else if (step_ != Step::None && frameNumber() % retryFrames == 0) {
+    } else if (step_ != Step::None && isTick(retryFrames)) {
         if (step_ == Step::Swapping) {
             swap();
         } else if (step_ == Step::Leaving) {

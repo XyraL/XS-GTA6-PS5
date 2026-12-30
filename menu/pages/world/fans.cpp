@@ -105,7 +105,7 @@ void frame() {
         fans.clear();
         return;
     }
-    if (frameNumber() % framesBetween != 0) {
+    if (!isTick(framesBetween)) {
         return;
     }
     for (int32_t i = fans.size() - 1; i >= 0; i--) {

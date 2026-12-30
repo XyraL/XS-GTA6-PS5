@@ -237,7 +237,7 @@ Vehicle vehicleToChange() {
 
 /* A vehicle that stands still does not move to its new height until something wakes it. */
 void settle() {
-    changedAt = frameNumber();
+    changedAt = tickNumber();
     isSettling = true;
 }
 
@@ -286,12 +286,12 @@ void reset() {
 void frame() {
     constexpr uint32_t settleFrames = 60;
     constexpr uint32_t framesBetween = 10;
-    if (frameNumber() % framesBetween != 0) {
+    if (!isTick(framesBetween)) {
         return;
     }
     if (isSettling) {
         menu::natives::entityWake.call(shown);
-        isSettling = frameNumber() - changedAt < settleFrames;
+        isSettling = tickNumber() - changedAt < settleFrames;
     }
     if (isMenuOpen() && Player::current().lastVehicle() != shown) {
         shown = Player::current().lastVehicle();

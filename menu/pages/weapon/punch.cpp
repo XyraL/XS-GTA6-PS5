@@ -28,13 +28,13 @@ class Hit {
         constexpr float upwards = 0.35F;
         const float speed = leastSpeed + (static_cast<float>(punchPower) * speedStep);
         entity_ = entity;
-        frame_ = frameNumber();
+        frame_ = tickNumber();
         velocity_ = directionTo(entity) * speed;
         velocity_.z = speed * upwards;
     }
 
     void update() {
-        const uint32_t age = frameNumber() - frame_;
+        const uint32_t age = tickNumber() - frame_;
         if (!entity_) {
             return;
         }
@@ -67,9 +67,9 @@ class Fight {
                 target_ = now;
                 health_ = now.health();
             }
-            seenAt_ = frameNumber();
+            seenAt_ = tickNumber();
         }
-        if (!target_ || frameNumber() - seenAt_ > rememberFrames) {
+        if (!target_ || tickNumber() - seenAt_ > rememberFrames) {
             target_ = {};
             return;
         }

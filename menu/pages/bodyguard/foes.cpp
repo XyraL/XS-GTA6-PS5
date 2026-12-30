@@ -86,9 +86,9 @@ class Foes::Search {
         foe.distance = person.distanceTo(Player::current());
         if (attacksUs(person, guards_) && !isFriend(person)) {
             foe.isAttacker = true;
-            foe.attackedAt = frameNumber();
+            foe.attackedAt = tickNumber();
         } else if (foe.isAttacker) {
-            foe.isAttacker = frameNumber() - foe.attackedAt < attackerFrames;
+            foe.isAttacker = tickNumber() - foe.attackedAt < attackerFrames;
         }
         if (foe.isAttacker || (foe.distance < farthestOther && isWanted(person, targets_))) {
             add(foe);
@@ -130,12 +130,12 @@ bool Foes::has(const Person &person) const {
     return false;
 }
 
-Person Foes::nearestTo(const Person &person) const {
+Person Foes::nearestTo(const Person &person, const Person &butNot) const {
     Person nearest;
     float best = 0.0F;
     for (const Foe &foe : foes_) {
         const float distance = foe.person.distanceTo(person);
-        if (foe.person.isAlive() && (!nearest || distance < best)) {
+        if (foe.person != butNot && foe.person.isAlive() && (!nearest || distance < best)) {
             nearest = foe.person;
             best = distance;
         }

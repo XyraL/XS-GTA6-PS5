@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/mod_room.hpp"
+#include "core/settings_places.hpp"
 #include "core/shared.hpp"
 #include "ol/input.hpp"
 #include "ol/native.hpp"
@@ -37,6 +39,10 @@ struct Host {
 
     uint64_t (*clock)(); /* microseconds; may be nullptr */
 
+    /* The part of the memory around an address and what may be done with it. Returns 0 when there is one. May be
+     * nullptr. */
+    int32_t (*memoryRights)(const void *address, void **start, void **end, uint32_t *rights);
+
     Picture headers[mostHeaders]; /* the ones after headerCount are empty */
     int32_t headerCount;
     Picture footer;
@@ -46,6 +52,9 @@ struct Host {
 
     const char *settings; /* the saved text, or nullptr */
     size_t settingsLength;
+
+    SettingsPlaces settingsPlaces; /* of the game's own settings */
+    ModRoom mods;                  /* for those that were made for the PC */
 
     SharedBlock *shared;
 };

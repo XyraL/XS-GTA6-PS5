@@ -2,8 +2,6 @@
 
 using namespace ol;
 
-namespace {
-
 Pace paceFor(float distance) {
     constexpr float nearby = 5.0F; /* metres */
     constexpr float far = 20.0F;
@@ -12,6 +10,8 @@ Pace paceFor(float distance) {
     }
     return distance > nearby ? Pace::Run : Pace::Walk;
 }
+
+namespace {
 
 Vec3 positionOf(const FormationPlace &place) {
     const Player player = Player::current();
@@ -60,6 +60,16 @@ bool FormationOrders::Order::isLike(const Order &other) const {
     return person == other.person && pace == other.pace && place.distance(other.place) < smallStep;
 }
 
+bool FormationOrders::Order::isStuck() {
+    constexpr float step = 0.3F; /* metres */
+    constexpr float near = 3.0F;
+    constexpr int32_t patience = 4;
+    const Vec3 now = person.position();
+    stood = now.distance(seenAt) < step && now.distance(place) > near ? stood + 1 : 0;
+    seenAt = now;
+    return stood >= patience;
+}
+
 void FormationOrders::forget() {
     for (Order &order : orders_) {
         order = {};
@@ -79,7 +89,7 @@ void FormationOrders::update(List<const Person> people, Formation formation, flo
         }
         const Vec3 place = positionOf(placeIn(formation, i, people.size(), spacing));
         const Order next = {.person = person, .place = place, .pace = paceFor(person.distanceTo(place))};
-        if (!next.isLike(last)) {
+        if (!next.isLike(last) || last.isStuck()) {
             last = next;
             person.walkTo(next.place, next.pace);
         }

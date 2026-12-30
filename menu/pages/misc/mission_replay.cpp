@@ -79,7 +79,7 @@ void MissionReplay::putBack() {
  * then, until it is switched off. */
 void MissionReplay::update() {
     constexpr uint32_t checkFrames = 30;
-    if (!isPending() || frameNumber() % checkFrames != 0) {
+    if (!isPending() || !isTick(checkFrames)) {
         return;
     }
     const MissionPart &part = readPart();

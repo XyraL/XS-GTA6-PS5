@@ -10,6 +10,9 @@ void requestModel(uint64_t model);
 bool isModelLoaded(uint64_t model);
 void releaseModel(uint64_t model);
 
+/* Whether this version of the game has it, so that nobody waits for one that never loads. True when it cannot tell. */
+bool isModelInGame(uint64_t model);
+
 inline constexpr auto modelNeeds = listOf<natives::modelRequest, natives::modelLoaded, natives::modelRelease>;
 
 } // namespace ol

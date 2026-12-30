@@ -111,7 +111,7 @@ void NearbyPick::update(List<const Item> page) {
     if (selected < page.begin() || selected >= page.end()) {
         return;
     }
-    if (frameNumber() % framesBetween == 0) {
+    if (isTick(framesBetween)) {
         around_ = NearbyList::find(kind_);
         if (!one_) {
             choose();
@@ -258,7 +258,7 @@ void NearbySwitch::change() {
 }
 
 void NearbySwitch::update() {
-    const bool isTime = framesBetween_ != onlyOnce && frameNumber() % framesBetween_ == 0;
+    const bool isTime = framesBetween_ != onlyOnce && isTick(framesBetween_);
     for (int32_t i = entities_.size() - 1; i >= 0; i--) {
         if (!entities_[i]) {
             entities_.remove(i);

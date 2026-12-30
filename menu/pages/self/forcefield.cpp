@@ -73,7 +73,7 @@ void frame() {
     constexpr float vehicleRadius = 20.0F;
     constexpr float personRadius = 6.0F;
     const auto force = static_cast<Force>(forcefield);
-    if (force == Force::None || frameNumber() % framesBetween != 0) {
+    if (force == Force::None || !isTick(framesBetween)) {
         return;
     }
     const Effect effect = effectOf(force);

@@ -164,7 +164,7 @@ class Look {
         }
         const bool onGuards = guardsToo && chosen_ != 0;
         const bool isNew = applied_ != chosen_ || onGuards_ != onGuards || player_ != player;
-        if (!isNew && (chosen_ == 0 || frameNumber() % repeatFrames != 0)) {
+        if (!isNew && (chosen_ == 0 || !isTick(repeatFrames))) {
             return;
         }
         if (applied_ != 0 || chosen_ != 0) {

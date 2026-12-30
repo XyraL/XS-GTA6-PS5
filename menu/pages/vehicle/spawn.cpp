@@ -64,14 +64,14 @@ class OldVehicles {
     void add(const Vehicle &vehicle) {
         if (vehicle && !personal::isIt(vehicle)) {
             vehicles_.add(vehicle);
-            emptySince_ = frameNumber();
+            emptySince_ = tickNumber();
         }
     }
 
     void update() {
         constexpr uint32_t framesBetween = 5;
         constexpr uint32_t gettingOut = 30;
-        if (vehicles_.isEmpty() || frameNumber() % framesBetween != 0) {
+        if (vehicles_.isEmpty() || !isTick(framesBetween)) {
             return;
         }
         vehicles_.forgetGone();
@@ -79,9 +79,9 @@ class OldVehicles {
             const Vehicle vehicle = vehicles_[i];
             const bool isUsedNow = isUsed(vehicle);
             if (isUsedNow) {
-                emptySince_ = frameNumber();
+                emptySince_ = tickNumber();
             }
-            const bool isPlayerOut = Player::current().vehicle() || frameNumber() - emptySince_ > gettingOut;
+            const bool isPlayerOut = Player::current().vehicle() || tickNumber() - emptySince_ > gettingOut;
             if (!isUsedNow && isPlayerOut && vehicle.remove()) {
                 vehicles_.forget(vehicle);
             }

@@ -117,7 +117,8 @@ class PersonalVehicles {
         if (!isWaiting_ || Player::isTeleporting()) {
             return;
         }
-        isWaiting_ = !enterThere() && ++waited_ < patience;
+        waited_ += isTick(1) ? 1 : 0;
+        isWaiting_ = !enterThere() && waited_ < patience;
     }
 
     void reset() { isWaiting_ = false; }

@@ -18,6 +18,11 @@ namespace ol::memory {
 /* Whether `size` bytes at this address may be game data. */
 bool isReadable(uintptr_t address, size_t size);
 
+/* Whether it is really there, for a place that was guessed. This asks the console, so it is slow: not for everything in
+ * every frame. Also false when the console can't tell. */
+enum class MemoryUse : uint8_t { Read, Write };
+bool isMapped(uintptr_t address, size_t size, MemoryUse use = MemoryUse::Read);
+
 /* Fills `out` with zeros when it may not be read. */
 bool readBytes(uintptr_t address, void *out, size_t size);
 bool writeBytes(uintptr_t address, const void *data, size_t size);

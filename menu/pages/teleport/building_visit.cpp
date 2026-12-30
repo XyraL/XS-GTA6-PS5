@@ -137,7 +137,7 @@ bool BuildingVisit::start(const Vec3 &place) {
         return false;
     }
     isRunning_ = true;
-    started_ = frameNumber();
+    started_ = tickNumber();
     settled_ = 0;
     tried_ = 0;
     player_ = player;
@@ -157,7 +157,7 @@ void BuildingVisit::update() {
     constexpr uint32_t mostFrames = 600;
     constexpr uint32_t toSettle = 20; /* for the walls */
     constexpr int32_t triesPerFrame = 2;
-    const uint32_t waited = frameNumber() - started_;
+    const uint32_t waited = tickNumber() - started_;
     if (!isRunning_ || waited < firstLook) {
         return;
     }

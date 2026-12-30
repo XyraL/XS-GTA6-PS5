@@ -24,7 +24,7 @@ void keepZoom() {
         appliedZoom = unknownZoom;
         return;
     }
-    const bool isTime = minimapZoom != 0 && frameNumber() % applyFrames == 0;
+    const bool isTime = minimapZoom != 0 && isTick(applyFrames);
     if (minimapZoom != appliedZoom || isTime) {
         menu::natives::minimapZoom.call(zooms[minimapZoom]);
         appliedZoom = minimapZoom;

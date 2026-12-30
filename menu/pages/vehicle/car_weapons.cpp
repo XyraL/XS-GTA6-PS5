@@ -57,7 +57,7 @@ class Falling {
         const Vec3 from = position_;
         velocity_.z -= gravity * frameSeconds();
         position_ += velocity_ * frameSeconds();
-        if (loadParticles(sparks.file) && frameNumber() % framesBetween == 0) {
+        if (loadParticles(sparks.file) && isTick(framesBetween)) {
             burstParticleAt(sparks, position_, 1.0F);
         }
         RayEnd end;
@@ -199,8 +199,8 @@ void update() {
     }
     const CarWeapon &chosen = weapons[weapon - 1];
     const Vehicle vehicle = Player::current().vehicle();
-    if (vehicle && frameNumber() - last >= chosen.framesBetween) {
-        last = frameNumber();
+    if (vehicle && tickNumber() - last >= chosen.framesBetween) {
+        last = tickNumber();
         chosen.fire(vehicle);
     }
 }

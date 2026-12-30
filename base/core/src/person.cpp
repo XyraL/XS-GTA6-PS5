@@ -105,7 +105,7 @@ void Person::followPlayer() const {
     }
     natives::pedSetGroup.call(handle(), groupOfPlayer, 0);
     natives::pedJoinCrew.call(handle(), crew);
-    natives::pedNeverLeavesCrew.call(handle(), crew, 0);
+    natives::pedCrewTeleport.call(handle(), crew, 0);
 }
 
 void Person::stopFollowing() const {

@@ -46,7 +46,8 @@ float secondsPassed() {
 }
 
 void countDown(Slot &slot, float seconds) {
-    slot.left.frames--;
+    const bool isNext = slot.wait.frames <= 1;
+    slot.left.frames -= isNext || isTick(1) ? 1 : 0;
     slot.left.seconds -= seconds;
     slot.isDue = slot.left.frames <= 0 && slot.left.seconds <= 0.0F;
 }

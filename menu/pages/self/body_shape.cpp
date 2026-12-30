@@ -220,7 +220,7 @@ class BodyChanger {
             finish();
         } else if (changed_ != 0) {
             start();
-        } else if (isUnsaved_ && frameNumber() - wornSince_ >= saveFrames) {
+        } else if (isUnsaved_ && tickNumber() - wornSince_ >= saveFrames) {
             save();
         }
     }
@@ -247,7 +247,7 @@ class BodyChanger {
             }
         }
         body_ = list_.startLoading();
-        loadStart_ = frameNumber();
+        loadStart_ = tickNumber();
         isLoading_ = static_cast<bool>(body_);
         if (!isLoading_) {
             list_.close();
@@ -268,9 +268,9 @@ class BodyChanger {
         if (Player::current() == player_) {
             if (body_.isLoaded()) {
                 player_.wear(body_);
-                wornSince_ = frameNumber();
+                wornSince_ = tickNumber();
                 isUnsaved_ = true;
-            } else if (frameNumber() - loadStart_ < loadFrames) {
+            } else if (tickNumber() - loadStart_ < loadFrames) {
                 return;
             } else {
                 showHelp("The body did not load. Try again.");

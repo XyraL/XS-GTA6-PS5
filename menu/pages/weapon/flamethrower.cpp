@@ -12,7 +12,7 @@ namespace {
 void showFlames(const Vec3 &from, const Vec3 &way) {
     constexpr Particle flames = Particle::named("ent_sht_dir_flame", "ent_core");
     constexpr uint32_t framesBetween = 2;
-    if (!loadParticles(flames.file) || frameNumber() % framesBetween != 0) {
+    if (!loadParticles(flames.file) || !isTick(framesBetween)) {
         return;
     }
     const float pitch = headingOf(-way.z, way.horizontalLength());
@@ -26,15 +26,14 @@ void burn(const Vec3 &from, const Vec3 &way) {
     constexpr uint32_t groundFrames = 30;
     const Player player = Player::current();
     RayEnd end;
-    if (frameNumber() % framesBetween != 0 || !castRay(from, from + (way * reach), RayKind::Everything, player, end) ||
-        !end.hit) {
+    if (!isTick(framesBetween) || !castRay(from, from + (way * reach), RayKind::Everything, player, end) || !end.hit) {
         return;
     }
     if (end.entity) {
         if (!menu::natives::entityBurning.call<bool>(end.entity)) {
             menu::natives::entityBurn.call(end.entity, 1.0F, 0, 0);
         }
-    } else if (frameNumber() % groundFrames == 0 && player.distanceTo(end.position) > leastDistance) {
+    } else if (isTick(groundFrames) && player.distanceTo(end.position) > leastDistance) {
         explodeAt(end.position, ExplosionKind::Molotov, 1.0F);
     }
 }

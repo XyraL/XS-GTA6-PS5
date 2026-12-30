@@ -87,10 +87,10 @@ void pushAway(const Entity &vehicle) {
 void frame() {
     constexpr uint32_t applyFrames = 6;
     constexpr uint32_t crazyFrames = 45;
-    if (crazy && frameNumber() % crazyFrames == 0) {
+    if (crazy && isTick(crazyFrames)) {
         eachNear(EntityKind::Vehicle, radius, goCrazy);
     }
-    if (frameNumber() % applyFrames != 0) {
+    if (!isTick(applyFrames)) {
         return;
     }
     for (TrafficSwitch &each : switches) {

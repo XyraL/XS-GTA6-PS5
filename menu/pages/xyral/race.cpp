@@ -171,7 +171,7 @@ class Builder {
         constexpr uint32_t patience = 600;
         constexpr float near = 250.0F; /* metres; farther away the world may not be loaded */
         constexpr uint8_t mostTries = 3;
-        if (frameNumber() % everyFrames != 0 || (loading_ != none && frameNumber() - asked_ < patience)) {
+        if (!isTick(everyFrames) || (loading_ != none && tickNumber() - asked_ < patience)) {
             return;
         }
         loading_ = none;
@@ -187,7 +187,7 @@ class Builder {
                                          .forward = {.x = -sin(heading), .y = cos(heading)}};
             if (requestProp(request, appeared)) {
                 loading_ = i;
-                asked_ = frameNumber();
+                asked_ = tickNumber();
                 tries_[i]++;
             }
             return;
@@ -452,7 +452,7 @@ void updateMark() {
     constexpr uint32_t everyFrames = 15;
     if (!race.isOn()) {
         mark.hide();
-    } else if (frameNumber() % everyFrames == 0) {
+    } else if (isTick(everyFrames)) {
         mark.show(track().gate(race.next()));
     }
 }

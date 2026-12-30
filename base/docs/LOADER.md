@@ -71,6 +71,7 @@ consoles nothing changes. This way needs kstuff, which makes system calls inside
 | Let the core run | `process.cpp` | Its code and the trampolines can be run but not written, and the rest the other way round. |
 | Place the hooks | `hooks.cpp` | Only those in the game's data. `script_slot` gives the frames instead of the calls inside two natives. |
 | Hooks of a menu | `code_hooks.cpp` | Refused. The options that need a [`CodeHook`](api/code-hooks.md) do nothing. |
+| The tab in the settings | `settings_places.cpp` | Not looked for. There is [no tab](api/settings-tab.md). |
 
 **Never touch hidden code through the physical memory, not even to read it: the whole console goes down.**
 `writeDataPage` looks at the page tables first and refuses every page that can be run. The functions `kernel_proc_copyin`

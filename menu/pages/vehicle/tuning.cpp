@@ -81,7 +81,7 @@ class PerformanceKit {
 void showRainbow(const Vehicle &vehicle) {
     constexpr int32_t framesForOne = 60; /* at the lowest speed */
     static uint32_t step;
-    if (vehicle && frameNumber() % static_cast<uint32_t>(framesForOne / rainbowSpeed) == 0) {
+    if (vehicle && isTick(static_cast<uint32_t>(framesForOne / rainbowSpeed))) {
         paintRainbow(vehicle, step++);
     }
 }
@@ -90,7 +90,7 @@ void frame() {
     constexpr uint32_t kitFrames = 30;
     static PerformanceKit kit;
     const Vehicle vehicle = Player::current().vehicle();
-    if (frameNumber() % kitFrames == 0) {
+    if (isTick(kitFrames)) {
         kit.update(vehicle);
     }
     if (rainbow) {

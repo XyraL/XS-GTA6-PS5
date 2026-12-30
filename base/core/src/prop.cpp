@@ -41,12 +41,14 @@ class PropSpawner {
         request_ = request;
         const float length = request.forward.horizontalLength();
         request_.forward = {.x = 0.0F, .y = 1.0F};
-        if (length > 0.0F) {
+        if (leans()) {
+            request_.forward = request.forward.normalized();
+        } else if (length > 0.0F) {
             request_.forward = {.x = request.forward.x / length, .y = request.forward.y / length};
         }
         ready_ = ready;
         step_ = Step::LoadingModel;
-        started_ = frameNumber();
+        started_ = tickNumber();
         requestModel(request.model);
         return true;
     }
@@ -55,7 +57,7 @@ class PropSpawner {
         if (step_ == Step::Idle) {
             return;
         }
-        if (frameNumber() - started_ > waitFrames) {
+        if (tickNumber() - started_ > waitFrames) {
             finish({});
         } else if (step_ == Step::LoadingModel && isModelLoaded(request_.model)) {
             if (create()) {
@@ -80,6 +82,8 @@ class PropSpawner {
         ready_(prop);
     }
 
+    [[nodiscard]] bool leans() const { return !request_.lying && request_.up.lengthSquared() > 0.0F; }
+
     /* Whether an object has the model and place of the request. */
     [[nodiscard]] bool isAlike(uintptr_t object) const {
         return modelOf(object) == request_.model &&
@@ -96,7 +100,12 @@ class PropSpawner {
         return false;
     }
 
+    /* Only those of now, as the game uses the numbers of removed objects again. */
     void rememberAlike() {
+        for (uint32_t &known : before_) {
+            known = UINT32_MAX;
+        }
+        nextBefore_ = 0;
         for (const uintptr_t object : EntityList(EntityKind::Object)) {
             if (isAlike(object)) {
                 before_[nextBefore_] = numberOf(object);
@@ -129,7 +138,7 @@ bool PropSpawner::create() {
     alignas(32) static PropOptions options;
     alignas(32) static uint8_t result[0x20];
     auto *const make = addresses::objectCreate.function<CreateProp>();
-    auto *const nextNumber = addresses::objectNumber.function<void(uint32_t *number)>();
+    auto *const nextNumber = addresses::objectNumber.function<void(uint32_t * number)>();
     const uintptr_t queue = memory::readPointer(addresses::objectQueue.get());
     if (!make || !nextNumber || !queue || isQueueFull(queue)) {
         return false;
@@ -139,10 +148,17 @@ bool PropSpawner::create() {
     const Vec3 ahead = request_.forward;
     const Vec3 up = {.z = 1.0F};
     const Vec3 forward = request_.lying ? up : ahead;
-    const Vec3 top = request_.lying ? ahead : up;
+    Vec3 top = request_.lying ? ahead : up;
     const float side = request_.lying ? -1.0F : 1.0F;
+    Vec3 right = {.x = ahead.y * side, .y = -ahead.x * side};
+    if (leans()) {
+        top = request_.up.normalized();
+        right = {.x = (ahead.y * top.z) - (ahead.z * top.y),
+                 .y = (ahead.z * top.x) - (ahead.x * top.z),
+                 .z = (ahead.x * top.y) - (ahead.y * top.x)};
+    }
     options = {
-        .right = {ahead.y * side, -ahead.x * side},
+        .right = {right.x, right.y, right.z},
         .forward = {forward.x, forward.y, forward.z},
         .up = {top.x, top.y, top.z},
         .position = {position.x, position.y, position.z, position.x},

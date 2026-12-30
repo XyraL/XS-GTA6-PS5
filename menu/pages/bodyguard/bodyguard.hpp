@@ -43,6 +43,7 @@ extern const ol::Feature playerActionsFeature;
 /* Convoy: guards who follow in their own cars */
 extern const ol::Page convoyPage;
 extern const ol::Feature convoyFeature;
+bool isConvoyOn();
 bool isInConvoy(const ol::Person &guard);
 bool isDrivingInConvoy(const ol::Person &guard);
 

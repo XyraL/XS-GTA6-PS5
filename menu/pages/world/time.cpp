@@ -40,7 +40,7 @@ void keepRealTime() {
     constexpr int32_t hourMinutes = 60;
     constexpr int32_t dayMinutes = 24 * hourMinutes;
     constexpr int32_t tolerance = 2;
-    if (!followRealTime || frozen || frameNumber() % checkFrames != 0) {
+    if (!followRealTime || frozen || !isTick(checkFrames)) {
         return;
     }
     int32_t now[6] = {}; // NOLINT(misc-const-correctness): the native writes year, month, day, hour, minute and second
@@ -64,7 +64,7 @@ void keepSpeed() {
     static int32_t applied = World::normalMinute;
     const int32_t running = followRealTime ? World::realMinute : minuteLengths[speed];
     const int32_t wanted = frozen ? World::endlessMinute : running;
-    const bool isTime = wanted != World::normalMinute && frameNumber() % applyFrames == 0;
+    const bool isTime = wanted != World::normalMinute && isTick(applyFrames);
     if (wanted != applied || isTime) {
         World::setMinuteLength(wanted);
         applied = wanted;

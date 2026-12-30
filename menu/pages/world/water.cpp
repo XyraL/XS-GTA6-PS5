@@ -97,7 +97,7 @@ void keepHeight() {
         wasLevelWanted = false;
         appliedHeight = unknown;
     }
-    const bool isTime = height != 0 && frameNumber() % applyFrames == 0;
+    const bool isTime = height != 0 && isTick(applyFrames);
     if ((height != appliedHeight || isTime) && menu::natives::waterHeight.isKnown()) {
         menu::natives::waterHeight.call(static_cast<float>(height));
         appliedHeight = height;

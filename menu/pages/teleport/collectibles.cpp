@@ -203,7 +203,7 @@ class Finder {
             return;
         }
         constexpr uint32_t searchFrames = 45;
-        if (frameNumber() % searchFrames == 0 || target_.spot == nullptr) {
+        if (isTick(searchFrames) || target_.spot == nullptr) {
             look();
         }
         if (target_.spot != nullptr) {
@@ -293,7 +293,7 @@ class Finder {
 
     /* As seen from where the player looks. */
     static const char *sideOf(const Vec3 &way) {
-        constexpr const char *sides[] = {"AHEAD", "AHEAD LEFT",   "LEFT",  "BEHIND LEFT",
+        constexpr const char *sides[] = {"AHEAD",  "AHEAD LEFT",   "LEFT",  "BEHIND LEFT",
                                          "BEHIND", "BEHIND RIGHT", "RIGHT", "AHEAD RIGHT"};
         constexpr float part = fullTurn / static_cast<float>(count(sides));
         const Vec3 look = cameraForward();

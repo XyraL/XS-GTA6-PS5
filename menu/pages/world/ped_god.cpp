@@ -42,7 +42,7 @@ void changed() {
 
 void frame() {
     constexpr uint32_t framesBetween = 20;
-    if ((allies || everyone || !picked.isEmpty()) && frameNumber() % framesBetween == 0) {
+    if ((allies || everyone || !picked.isEmpty()) && isTick(framesBetween)) {
         eachNear(EntityKind::Person, radius, protectChosen);
     }
 }

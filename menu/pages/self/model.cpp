@@ -37,12 +37,12 @@ class WeaponKeeper {
   public:
     void remember() {
         weapons_ = playerLoadout();
-        changedAt_ = frameNumber();
+        changedAt_ = tickNumber();
     }
 
     void update() {
         constexpr uint32_t settleFrames = 60;
-        if (weapons_.isEmpty() || frameNumber() - changedAt_ < settleFrames) {
+        if (weapons_.isEmpty() || tickNumber() - changedAt_ < settleFrames) {
             return;
         }
         giveMissingWeapons(weapons_);
@@ -191,7 +191,7 @@ bool wear(uint64_t model, uint32_t variant) {
     isReturning = false;
     noticeCharacter();
     loading = Outfit::startLoading(model, variant);
-    loadStart = frameNumber();
+    loadStart = tickNumber();
     if (!loading) {
         showHelp("The game does not have this one.");
         return false;
@@ -218,7 +218,7 @@ void wearLoaded() {
         Player::current().wear(loading);
         allowNewOutfit();
         worn = isReturning ? Look() : wanted;
-        changedAt = frameNumber();
+        changedAt = tickNumber();
         held.hold(loading);
         loading = {};
         hasShown = false;
@@ -233,7 +233,7 @@ void wearLoaded() {
         }
         return;
     }
-    if (frameNumber() - loadStart < mostLoadFrames) {
+    if (tickNumber() - loadStart < mostLoadFrames) {
         return;
     }
     showHelp("It did not load. Try again.");
@@ -263,8 +263,8 @@ void returnAfterDeath() {
     }
     if (!player.isAlive()) {
         hasDied = true;
-        backAt = frameNumber();
-    } else if (hasDied && frameNumber() - backAt > settleFrames && !loading) {
+        backAt = tickNumber();
+    } else if (hasDied && tickNumber() - backAt > settleFrames && !loading) {
         hasDied = false;
         if (!keepAfterDeath && !keepForGood) {
             if (worn.model != ownModel) {
@@ -294,8 +294,8 @@ class ModelKeeper {
             return;
         }
         if (loading || !player || !player.isAlive() || player.vehicle()) {
-            waitStart_ = frameNumber();
-        } else if (frameNumber() - waitStart_ > settleFrames) {
+            waitStart_ = tickNumber();
+        } else if (tickNumber() - waitStart_ > settleFrames) {
             isWaiting_ = false;
             wearChosen();
         }
@@ -318,14 +318,14 @@ class ModelKeeper {
     void noticeBody(const Player &player) {
         constexpr uint32_t ownChangeFrames = 120;
         const Body now = {.handle = player.handle(), .object = player.object()};
-        const bool isOwnChange = changedAt != 0 && frameNumber() - changedAt < ownChangeFrames;
+        const bool isOwnChange = changedAt != 0 && tickNumber() - changedAt < ownChangeFrames;
         if (isOwnChange || isInAnotherBody()) {
             isNew_ = false;
             isWaiting_ = false;
         } else if (now != body_) {
             isNew_ = true;
             isWaiting_ = true;
-            waitStart_ = frameNumber();
+            waitStart_ = tickNumber();
         }
         body_ = now;
     }

@@ -14,7 +14,7 @@ class ClearedField {
 
     void update() {
         constexpr uint32_t repeatFrames = 30;
-        const bool isRepeat = on_ && frameNumber() % repeatFrames == 0;
+        const bool isRepeat = on_ && isTick(repeatFrames);
         if (on_ == applied_ && !isRepeat) {
             return;
         }

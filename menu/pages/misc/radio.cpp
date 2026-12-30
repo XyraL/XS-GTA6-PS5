@@ -94,11 +94,11 @@ template <NativeId find> void writeSong(TextWriter &out) {
     static uint32_t lookedAt;
     static char text[64];
     const auto key = find.call<uint32_t>(radioOwner());
-    if (key != shown || frameNumber() - lookedAt > framesBetweenLooks) {
+    if (key != shown || tickNumber() - lookedAt > framesBetweenLooks) {
         const char *const now = gameText(key);
         TextWriter(text).append(now ? now : "");
         shown = key;
-        lookedAt = frameNumber();
+        lookedAt = tickNumber();
     }
     out.append(key != 0 && text[0] != '\0' ? text : "-");
 }

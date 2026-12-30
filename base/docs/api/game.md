@@ -7,11 +7,14 @@
 | `gameVersion()`, `gameTitle()` | such as `"01.003.001"` and `"PPSA01547"` |
 | `isInPlay()` | whether the player is in control |
 | `frameNumber()` | frames since the menu was loaded |
+| `tickNumber()` | the same, but always 30 in a second, also when the game shows 60 frames |
+| `isTick(30)` | true once every so many ticks, so once a second here |
 | `frameSeconds()` | how long the last frame took |
 | `clockMicroseconds()` | the time since the game started |
 | `cpuTemperature()`, `chipTemperature()`, `fanSpeed()` | what the console says about itself |
 
-To do something every so many frames or seconds, use the [Scheduler](scheduler.md). `frameSeconds()` is for things that
+To do something every so many frames or seconds, use the [Scheduler](scheduler.md). Count waits in ticks and not in
+frames, or they are half as long for players who switch on 60 FPS. `frameSeconds()` is for things that
 move: what goes 5 metres in a second goes `5.0F * frameSeconds()` in this frame.
 
 `version::menuName`, `version::menu` and `version::base` are the name and version of your menu, and the version of the

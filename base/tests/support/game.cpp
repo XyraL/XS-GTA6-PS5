@@ -7,7 +7,11 @@
 #include "core/view.hpp"
 #include "ol/game.hpp"
 
+#include <unistd.h>
+
+#include <algorithm>
 #include <cstring>
+#include <iterator>
 #include <string>
 
 namespace ol::test {
@@ -22,6 +26,23 @@ SharedBlock shared;
 
 uint64_t readClock() {
     return game.clock;
+}
+
+/* Asks the computer that runs the tests. */
+int32_t findRights(const void *address, void **start, void **end, uint32_t *rights) {
+    constexpr uint32_t readAndWrite = 3;
+    const auto page = static_cast<uintptr_t>(getpagesize());
+    const uintptr_t first = reinterpret_cast<uintptr_t>(address) & ~(page - 1);
+    /* A pipe takes only what may be read, and says so otherwise. */
+    static int ends[2] = {-1, -1};
+    uint8_t byte = 0;
+    if ((ends[0] < 0 && pipe(ends) != 0) || write(ends[1], address, 1) != 1 || read(ends[0], &byte, 1) != 1) {
+        return -1;
+    }
+    *start = reinterpret_cast<void *>(first);
+    *end = reinterpret_cast<void *>(first + page);
+    *rights = game.hasReadOnlyMemory ? 1 : readAndWrite;
+    return 0;
 }
 
 void showHelpBox(uintptr_t manager, const char *text) {
@@ -100,6 +121,7 @@ void startWithoutHud(const char *settings) {
     Host &host = game.host;
     putOffsets();
     host.clock = readClock;
+    host.memoryRights = findRights;
     host.gameVersion = "01.003.001";
     host.gameTitle = "PPSA01547";
     static std::string file; /* it stays in memory, as the loader puts it next to the core */
@@ -190,6 +212,11 @@ bool choose(const char *label) {
 
 bool shows(const char *text) {
     return fakeGfx.text.find(text) != std::string::npos;
+}
+
+bool logged(const char *text) {
+    return std::any_of(std::begin(shared.logLines), std::end(shared.logLines),
+                       [text](const char *line) { return std::strstr(line, text) != nullptr; });
 }
 
 } // namespace ol::test

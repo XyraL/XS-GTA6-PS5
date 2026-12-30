@@ -24,14 +24,14 @@ class Deposit {
         }
         account_ = account;
         left_ = amount;
-        next_ = frameNumber();
+        next_ = tickNumber();
     }
 
     [[nodiscard]] bool isBusy() const { return left_ > 0; }
 
     void update() {
         constexpr uint32_t framesBetween = 30;
-        if (left_ <= 0 || frameNumber() < next_) {
+        if (left_ <= 0 || tickNumber() < next_) {
             return;
         }
         const Player player = Player::current();
@@ -43,7 +43,7 @@ class Deposit {
             stop("The game did not accept the money.");
         } else {
             left_ -= part;
-            next_ = frameNumber() + framesBetween;
+            next_ = tickNumber() + framesBetween;
         }
     }
 
@@ -114,7 +114,7 @@ void frame() {
         }
     }
     deposit.update();
-    if (frameNumber() % lockFrames == 0) {
+    if (isTick(lockFrames)) {
         cash.update();
         bank.update();
     }

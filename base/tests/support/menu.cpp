@@ -25,6 +25,7 @@ Events events;
 void (*onFrame)();
 void (*onRender)();
 void (*onHudGone)();
+bool wantsTab = true;
 
 namespace {
 
@@ -104,6 +105,20 @@ void useQuickWheel(bool on) {
 
 } // namespace test
 
-const MenuDefinition menuDefinition = {.firstPage = test::mainPage, .features = test::features};
+namespace {
+
+constexpr Item tabItems[] = {
+    Section("First part"),
+    Toggle("Flag", test::flag).about("Something to try"),
+    Toggle("Missing", test::flag).needs(needs<addresses::textForms>),
+    Section("Second part"),
+    Choice("Accent", test::color, accentNames),
+};
+const SettingsTab settingsTab = {.title = "My Tab", .items = tabItems, .isWanted = test::wantsTab};
+
+} // namespace
+
+const MenuDefinition menuDefinition = {
+    .firstPage = test::mainPage, .features = test::features, .settingsTab = &settingsTab};
 
 } // namespace ol

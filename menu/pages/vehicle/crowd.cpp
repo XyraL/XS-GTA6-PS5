@@ -44,8 +44,8 @@ void blowUpOnCrash(float speed) {
     constexpr uint32_t framesBetween = 30;
     static float before;
     static uint32_t last;
-    if (before - speed > crash && frameNumber() - last > framesBetween) {
-        last = frameNumber();
+    if (before - speed > crash && tickNumber() - last > framesBetween) {
+        last = tickNumber();
         explodeAt(center + (ahead.horizontal() * distance), ExplosionKind::Rocket, 1.0F);
     }
     before = speed;
@@ -72,7 +72,7 @@ void passThrough(const Vehicle &own) {
         menu::natives::entityPassThroughNone.call(passing);
         passing = {};
     }
-    if (!own || frameNumber() % framesBetween != 0) {
+    if (!own || !isTick(framesBetween)) {
         return;
     }
     passing = own;
@@ -120,7 +120,7 @@ void update() {
     if (collisionBomb) {
         blowUpOnCrash(speed);
     }
-    if (frameNumber() % framesBetween != 0) {
+    if (!isTick(framesBetween)) {
         return;
     }
     if (magnet) {

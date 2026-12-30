@@ -30,7 +30,7 @@ void keepThin(const Player &player) {
 void flash(const Player &player) {
     constexpr uint32_t flashFrames = 8;
     static bool isHidden;
-    if (flashing ? frameNumber() % flashFrames == 0 : isHidden) {
+    if (flashing ? isTick(flashFrames) : isHidden) {
         isHidden = !isHidden;
         player.setVisible(!isHidden);
     }
@@ -93,7 +93,7 @@ void keepOtherWalk(const Player &player) {
         }
         walker = {};
     }
-    if (character != noCharacter && player.isAlive() && (!walker.handle() || frameNumber() % repeatFrames == 0)) {
+    if (character != noCharacter && player.isAlive() && (!walker.handle() || isTick(repeatFrames))) {
         menu::natives::pedWalkStyle.call(player, walks[characterCount - 1 - character]);
         walker = player;
     }

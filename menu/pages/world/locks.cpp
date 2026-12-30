@@ -143,7 +143,7 @@ void updateDoors() {
     constexpr float reach = 6.0F;       /* metres */
     constexpr float vaultReach = 12.0F; /* a vault is often behind bars */
     if (masterKey || openVaults) {
-        if (frameNumber() % frames == 0) {
+        if (isTick(frames)) {
             eachObjectNear(EntityKind::Object, openVaults ? vaultReach : reach, openVaults ? openVault : unlock);
         }
         return;
@@ -165,7 +165,7 @@ void keepQuiet() {
     menu::natives::alarmsOff.call();
     menu::natives::angerOff.call();
     menu::natives::crimesIgnore.call(Player::current(), true);
-    if (frameNumber() % clearFrames == 0) {
+    if (isTick(clearFrames)) {
         menu::natives::alarmsClear.call(0);
     }
 }

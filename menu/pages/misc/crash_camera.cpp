@@ -62,7 +62,7 @@ void frame() {
     if (!noCrashCamera && isAllowed) {
         return;
     }
-    if (areKnown(crashCameraNeeds) && frameNumber() % checkFrames == 0 && allow(!noCrashCamera)) {
+    if (areKnown(crashCameraNeeds) && isTick(checkFrames) && allow(!noCrashCamera)) {
         isAllowed = !noCrashCamera;
     }
 }

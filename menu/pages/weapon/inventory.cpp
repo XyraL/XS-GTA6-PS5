@@ -33,7 +33,7 @@ class Storing {
 
     void update() {
         constexpr uint32_t framesBetween = 5; /* the game needs some time for each weapon */
-        if (triesLeft_ == 0 || frameNumber() % framesBetween != 0) {
+        if (triesLeft_ == 0 || !isTick(framesBetween)) {
             return;
         }
         triesLeft_--;
@@ -122,10 +122,10 @@ void frame() {
     constexpr uint32_t emptyFrames = 5; /* the game needs some time for each weapon */
     constexpr uint32_t checkFrames = 60;
     storing.update();
-    if (isEmptying && frameNumber() % emptyFrames == 0) {
+    if (isEmptying && isTick(emptyFrames)) {
         isEmptying = putNextAway();
     }
-    if (endlessParachutes && frameNumber() % checkFrames == 0) {
+    if (endlessParachutes && isTick(checkFrames)) {
         const Inventory inventory = Player::current().inventory();
         if (inventory.amountOf(ItemId::Parachute) <= 0) {
             inventory.giveItem(ItemId::Parachute);

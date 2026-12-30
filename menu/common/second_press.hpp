@@ -9,11 +9,11 @@ class SecondPress {
      * Shows the question for the others. */
     bool confirms(const char *question, int32_t thing = 0) {
         constexpr uint32_t patience = 150; /* frames */
-        if (askedAt_ != 0 && thing == askedFor_ && ol::frameNumber() - askedAt_ <= patience) {
+        if (askedAt_ != 0 && thing == askedFor_ && ol::tickNumber() - askedAt_ <= patience) {
             askedAt_ = 0;
             return true;
         }
-        askedAt_ = ol::frameNumber();
+        askedAt_ = ol::tickNumber();
         askedFor_ = thing;
         ol::showHelp(question);
         return false;

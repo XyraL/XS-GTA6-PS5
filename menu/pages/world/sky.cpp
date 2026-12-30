@@ -73,7 +73,7 @@ void pullPerson(const Entity &person) {
     if ((holePulls == pulls::people && isAnimal) || (holePulls == pulls::animals && !isAnimal)) {
         return;
     }
-    if (frameNumber() % knockFrames == 0) {
+    if (isTick(knockFrames)) {
         knockOverAt(person.position());
     }
     pull(person);
@@ -146,7 +146,7 @@ class Meteor {
         }
         position_ += direction * (speed * frameSeconds());
         isFalling_ = position_.z > ground_;
-        if (!isFalling_ || frameNumber() % trailFrames == 0) {
+        if (!isFalling_ || isTick(trailFrames)) {
             explodeByNobodyAt(position_, ExplosionKind::Rocket, 1.0F);
         }
     }
@@ -163,7 +163,7 @@ Meteor meteors[4];
 
 void updateMeteors() {
     constexpr uint32_t framesBetween = 40;
-    bool isNext = meteorShower && frameNumber() % framesBetween == 0;
+    bool isNext = meteorShower && isTick(framesBetween);
     for (Meteor &meteor : meteors) {
         if (isNext && !meteor.isFalling()) {
             meteor.drop();
@@ -204,10 +204,10 @@ void frame() {
     constexpr float radius = 60.0F; /* metres */
     updateHole();
     updateMeteors();
-    if (fireworks && frameNumber() % fireworkFrames == 0) {
+    if (fireworks && isTick(fireworkFrames)) {
         lightFirework();
     }
-    if (moneyRain && frameNumber() % moneyFrames == 0) {
+    if (moneyRain && isTick(moneyFrames)) {
         dropMoney();
     }
     if (noGravity) {

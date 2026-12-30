@@ -98,7 +98,7 @@ class Dresser {
     void start(uint32_t variant);
 
     /* Somebody new, once they are out in the world. */
-    void add(const Person &guard) { waiting_.add({.guard = guard, .variant = anyVariant, .addedAt = frameNumber()}); }
+    void add(const Person &guard) { waiting_.add({.guard = guard, .variant = anyVariant, .addedAt = tickNumber()}); }
 
     void update() {
         constexpr uint32_t mostFrames = 300;
@@ -110,7 +110,7 @@ class Dresser {
             if (guard_ && guard_.isAlive()) {
                 guard_.wear(outfit_);
             }
-        } else if (frameNumber() - since_ < mostFrames) {
+        } else if (tickNumber() - since_ < mostFrames) {
             return;
         }
         outfit_.release();
@@ -144,7 +144,7 @@ class Dresser {
             return;
         }
         const Wish wish = waiting_[0];
-        const bool isNew = wish.addedAt != 0 && frameNumber() - wish.addedAt < arrivalFrames;
+        const bool isNew = wish.addedAt != 0 && tickNumber() - wish.addedAt < arrivalFrames;
         if (isNew && wish.guard && !wish.guard.isOut()) {
             return;
         }
@@ -159,7 +159,7 @@ class Dresser {
             return;
         }
         outfit_ = Outfit::startLoading(guard_.model(), variant);
-        since_ = frameNumber();
+        since_ = tickNumber();
     }
 
     FixedList<Wish, 16> waiting_;
@@ -210,13 +210,13 @@ class WeaponCopy {
 
     void update() {
         constexpr uint32_t arrivalFrames = 30;
-        if (step_ == Step::None || frameNumber() - since_ <= arrivalFrames) {
+        if (step_ == Step::None || tickNumber() - since_ <= arrivalFrames) {
             return;
         }
         if (step_ == Step::Giving) {
             eachArmed(equip);
             step_ = Step::Fitting;
-            since_ = frameNumber();
+            since_ = tickNumber();
         } else {
             eachArmed([](const Person &guard, Weapon weapon) { guard.inventory().gun(weapon).useParts(); });
             step_ = Step::None;
@@ -265,7 +265,7 @@ void WeaponCopy::start() {
     for (const Person &guard : guards_) {
         if (!guard.isAnimal() && (guard.inventory().hasWeapon(weapon_) || guard.inventory().giveWeapon(weapon_))) {
             step_ = Step::Giving;
-            since_ = frameNumber();
+            since_ = tickNumber();
         }
     }
     if (step_ == Step::None) {

@@ -505,13 +505,13 @@ static_assert(count(surpriseNames) == count(surpriseSeconds) + 1, "one name for 
 class NewBody {
   public:
     void notice() {
-        noticedAt_ = frameNumber();
+        noticedAt_ = tickNumber();
         isSettling_ = true;
     }
 
     [[nodiscard]] bool isSettling() {
         constexpr uint32_t settleFrames = 90;
-        isSettling_ = isSettling_ && frameNumber() - noticedAt_ < settleFrames;
+        isSettling_ = isSettling_ && tickNumber() - noticedAt_ < settleFrames;
         return isSettling_;
     }
 
@@ -585,7 +585,7 @@ class OutfitLock {
             hasPieces_ = false;
             return;
         }
-        if (Clothes::isChanging() || newBody.isSettling() || frameNumber() % framesBetween != 0) {
+        if (Clothes::isChanging() || newBody.isSettling() || !isTick(framesBetween)) {
             return;
         }
         const Player player = Player::current();
@@ -713,6 +713,27 @@ void wearRememberedClothes() {
         remembered.load();
         allowNewOutfit();
     }
+}
+
+List<const uint32_t> wornOutfit() {
+    static SavedOutfit worn;
+    worn.save();
+    const List<uint32_t> numbers = worn.numbers();
+    return {numbers.begin(), numbers.size()};
+}
+
+bool wearOutfit(List<const uint32_t> numbers) {
+    static SavedOutfit wanted;
+    wanted.clear();
+    for (int32_t i = 0; i < numbers.size() && i < wanted.numbers().size(); i++) {
+        wanted.numbers()[i] = numbers[i];
+    }
+    if (wanted.isEmpty() || wanted.madeFor() != Dresser::clothes().madeFor()) {
+        return false;
+    }
+    wanted.load();
+    allowNewOutfit();
+    return true;
 }
 
 const Feature wardrobeFeature = {

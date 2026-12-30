@@ -12,6 +12,7 @@
 
 #include "ol_build.hpp"
 #include "ol_loader/code_hooks.hpp"
+#include "ol_loader/file_desk.hpp"
 #include "ol_loader/files.hpp"
 #include "ol_loader/inject.hpp"
 #include "ol_loader/log.hpp"
@@ -34,7 +35,7 @@ namespace {
 
 /* In percent. Only one of the system's libraries has the function, and it may not be there. */
 std::optional<int32_t> readFanSpeed() {
-    using GetDuty = int32_t(uint16_t *duty, void *details);
+    using GetDuty = int32_t(uint16_t * duty, void *details);
     constexpr int32_t fullDuty = 1024;
     static auto *const getDuty = [] {
         void *const library = dlopen("libkernel_sys.sprx", RTLD_LAZY);
@@ -211,6 +212,7 @@ int main() {
     const CodeHooks codeHooks(game->process, core->shared + offsetof(SharedBlock, codeHooks), core->codeHooks);
     MusicPlayer music(game->process, core->shared + offsetof(SharedBlock, music), files::music);
     ScriptFolder scripts(game->process, core->shared + offsetof(SharedBlock, scripts), files::scripts);
+    FileDesk desk(game->process, core->shared + offsetof(SharedBlock, files), files::xml, files::mods);
     constexpr uint32_t stepsBetweenPolls = 5;
     for (uint32_t step = 0; !game->process.isGone(); step++) {
         const bool isPollDue = step % stepsBetweenPolls == 0;
@@ -218,6 +220,7 @@ int main() {
             mailbox.poll();
             codeHooks.poll();
             scripts.poll();
+            desk.poll();
         }
         if (isPollDue || music.isPlaying()) {
             music.poll();

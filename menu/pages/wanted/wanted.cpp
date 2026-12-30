@@ -35,7 +35,7 @@ void applyDifficulty(const Player &player) {
     constexpr float difficulties[] = {0.0F, 0.01F, 0.25F, 0.5F, 0.75F, 1.0F};
     static bool changed;
     if (difficulty != 0) {
-        if (!changed || frameNumber() % repeatFrames == 0) {
+        if (!changed || isTick(repeatFrames)) {
             menu::natives::policeDifficulty.call(player, difficulties[difficulty]);
             changed = true;
         }
@@ -65,7 +65,7 @@ void applyLimit() {
         }
         return;
     }
-    if (frameNumber() % repeatFrames != 0) {
+    if (!isTick(repeatFrames)) {
         return;
     }
     const int32_t now = mostStarsNow();
@@ -97,7 +97,7 @@ class PoliceMarks {
     static void update() {
         constexpr uint32_t framesBetween = 4;
         constexpr float reach = 250.0F; /* metres */
-        if (policeOnMap && frameNumber() % framesBetween != 0) {
+        if (policeOnMap && !isTick(framesBetween)) {
             return;
         }
         shown_ = 0;

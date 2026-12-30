@@ -79,7 +79,7 @@ uint32_t shownFrame; /* when the page was last on the screen */
 /* A row about the target, or a line when there is none. */
 template <void (*write)(TextWriter &out)> constexpr Item about(const char *label) {
     return Info(label, [](TextWriter &out) {
-        shownFrame = frameNumber();
+        shownFrame = tickNumber();
         if (target) {
             write(out);
         } else {
@@ -141,7 +141,7 @@ void showOnScreen() {
 
 void frame() {
     constexpr uint32_t pageFrames = 2;
-    if (!isOnScreen && frameNumber() - shownFrame > pageFrames) {
+    if (!isOnScreen && tickNumber() - shownFrame > pageFrames) {
         return;
     }
     look();

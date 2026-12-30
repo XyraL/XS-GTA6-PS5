@@ -34,7 +34,7 @@ class MutedShakes {
     constexpr MutedShakes(const bool &on, List<const uint32_t> names) : on_(on), names_(names) {}
 
     void update() {
-        const bool isRepeat = on_ && frameNumber() % repeatFrames == 0;
+        const bool isRepeat = on_ && isTick(repeatFrames);
         if (on_ != muted_ || isRepeat) {
             muteShakes(names_, on_);
             muted_ = on_;
@@ -62,15 +62,15 @@ void applyKick() {
     constexpr uint32_t restFrames = 60;
     static uint32_t lastShot;
     if (!noRecoil) {
-        lastShot = frameNumber();
+        lastShot = tickNumber();
         setKick(true);
         return;
     }
     if (isPlayerShooting()) {
-        lastShot = frameNumber();
+        lastShot = tickNumber();
     }
     /* The aim would stay where the last shot moved it, so this waits until it is back. */
-    if (frameNumber() - lastShot > restFrames) {
+    if (tickNumber() - lastShot > restFrames) {
         setKick(false);
     }
 }

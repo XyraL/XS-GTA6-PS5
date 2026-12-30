@@ -37,7 +37,7 @@ void frame() {
     constexpr float nearest = 3.0F; /* metres */
     constexpr float farthest = 14.0F;
     constexpr Vec3 sky = {.z = 15.0F};
-    if (!isRaining || frameNumber() % framesBetween != 0) {
+    if (!isRaining || !isTick(framesBetween)) {
         return;
     }
     rain.forgetGone();

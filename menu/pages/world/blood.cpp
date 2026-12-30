@@ -62,7 +62,7 @@ void addBlood() {
         people.clear();
         return;
     }
-    if (frameNumber() % framesBetween != 0) {
+    if (!isTick(framesBetween)) {
         return;
     }
     for (Seen &seen : people) {
@@ -146,7 +146,7 @@ void removeBlood() {
         return;
     }
     keepNoBlood();
-    if (blood::amount == blood::none && frameNumber() % framesBetween == 0) {
+    if (blood::amount == blood::none && isTick(framesBetween)) {
         eachNear(EntityKind::Person, reach, cleanTheHurt);
         clean(Player::current()); /* who may lose nothing in god mode, but still bleeds */
     }

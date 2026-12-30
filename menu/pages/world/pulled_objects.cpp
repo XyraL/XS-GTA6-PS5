@@ -14,7 +14,7 @@ void PulledObjects::update(const Vec3 &center, float reach, Pull pull) {
     constexpr uint32_t framesBetween = 15;
     center_ = center;
     reach_ = reach;
-    if (frameNumber() % framesBetween == 0) {
+    if (isTick(framesBetween)) {
         forgetGone();
         nearest_.clear();
         looking = this;

@@ -16,7 +16,7 @@ void Lookalike::update() {
             }
         }
         finish();
-    } else if (frameNumber() - since_ > mostFrames) {
+    } else if (tickNumber() - since_ > mostFrames) {
         showHelp("Your look did not load. Try again.");
         finish();
     }
@@ -27,7 +27,7 @@ void Lookalike::load() {
     if (list_) {
         list_.copyWorn(Player::current());
         look_ = list_.startLoading();
-        since_ = frameNumber();
+        since_ = tickNumber();
     }
     if (!look_) {
         showHelp("Your look cannot be copied now.");

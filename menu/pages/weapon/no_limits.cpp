@@ -16,7 +16,7 @@ class Permission {
         if (person_.handle() && (!shootAnywhere || person_ != player)) {
             giveBack();
         }
-        if (!shootAnywhere || !player || (person_ == player && frameNumber() % framesBetween != 0)) {
+        if (!shootAnywhere || !player || (person_ == player && !isTick(framesBetween))) {
             return;
         }
         person_ = player;
@@ -201,7 +201,7 @@ void unprotectTarget(const Player &player) {
     }
     wasOn = true;
     const bool isAiming = padInput().isHeld(buttons::l2) && !player.vehicle();
-    const bool looksNow = isAiming && frameNumber() % framesBetween == 0;
+    const bool looksNow = isAiming && isTick(framesBetween);
     RayEnd end;
     if ((looksNow || isPlayerShooting()) && cameraRay(reach, end) &&
         (end.entity.asPerson() || end.entity.asVehicle())) {

@@ -26,7 +26,7 @@
  */
 class FakeStreet {
   public:
-    static constexpr int32_t size = 12;
+    static constexpr int32_t size = 160;
     static constexpr int32_t seatCount = 4;
 
     using Entities = ol::test::FakeEntities<size>;
@@ -44,6 +44,7 @@ class FakeStreet {
         carModels.clear();
         lookModel = 0;
         std::memcpy(archetype, &human, sizeof human);
+        setLowest(0.0F);
         positions.clear();
         seated.clear();
         gone.clear();
@@ -120,6 +121,12 @@ class FakeStreet {
     /* What all cars and people are. */
     static void setModel(uint64_t model) { std::memcpy(archetype + modelField, &model, sizeof model); }
 
+    /* Makes it one of the game's models. The street does it by itself, but not for a test with its own outfitFind. */
+    static void addModel(uint64_t model) { wanted = model; }
+
+    /* How far all of them reach below their middle, in metres. */
+    static void setLowest(float height) { std::memcpy(archetype + lowestField, &height, sizeof height); }
+
     /* As somebody whom the menu made is a moment later. */
     static void bringOut(int32_t slot) { Entities::set(slot, originField, uint32_t{0x4}); }
 
@@ -154,6 +161,7 @@ class FakeStreet {
 
   private:
     static constexpr size_t archetypeField = 0x20;
+    static constexpr size_t lowestField = 0x38; /* of the archetype */
     static constexpr size_t kindField = 0x30;
     static constexpr size_t idField = 0x9c;
     static constexpr size_t originField = 0xe8;

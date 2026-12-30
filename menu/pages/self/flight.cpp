@@ -272,7 +272,7 @@ void floatAround(const Player &player) {
     constexpr float followSpeed = 3.0F; /* for each metre it is off */
     constexpr float turnSpeed = 0.5F;   /* radians per second */
     static float turn;
-    if (frameNumber() % searchFrames == 0) {
+    if (isTick(searchFrames)) {
         eachNear(EntityKind::Vehicle, radius, lift);
     }
     turn = withinTurn(turn + (turnSpeed * frameSeconds()));

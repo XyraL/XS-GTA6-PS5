@@ -1,4 +1,5 @@
 #include "common/fixed_list.hpp"
+#include "pcmods/pcmods.hpp"
 #include "scripts/scripts.hpp"
 #include "settings/settings.hpp"
 #include "style/style.hpp"
@@ -92,9 +93,9 @@ template <typename Function> void eachRow(const Page &page, int32_t level, Funct
     }
     for (const Item &item : page.items) {
         const bool isPage = item.kind() == ItemKind::Submenu;
-        /* Scripts are started and stopped as a whole, so their rows do not count. */
+        /* Scripts and PC mods are started and stopped as a whole, so their rows do not count. */
         const bool hasMods = isPage && &item.page() != &settingsPage && &item.page() != &customizeMenuPage &&
-                             &item.page() != &scriptsPage;
+                             &item.page() != &scriptsPage && &item.page() != &pcModsPage;
         if (hasMods && level < mostLevels) {
             eachRow(item.page(), level + 1, function);
         }
@@ -189,6 +190,9 @@ void openActive(const Page & /*page*/) {
     if (scripts::isAnyOn()) {
         rows.add(Submenu("Vexx Scripts", scriptsPage).icon(icons::laptop));
     }
+    if (pcMods::isAnyOn()) {
+        rows.add(Submenu("PC mods", pcModsPage).icon(icons::laptop));
+    }
     if (rows.isEmpty()) {
         rows.add(Info("No mod is on", nullptr));
     }
@@ -225,13 +229,15 @@ void switchAllOff() {
         }
     });
     scripts::stopAll();
+    pcMods::stopAll();
     showHelp("All mods are off.");
 }
 
 void undoAllOff() {
-    const bool areScriptsBack = scripts::undoStopAll();
+    const bool areModsBack = pcMods::undoStopAll();
+    const bool areScriptsBack = scripts::undoStopAll() || areModsBack;
     if (switchedOff.isEmpty()) {
-        showHelp(areScriptsBack ? "Your scripts are on again." : "There is nothing to undo.");
+        showHelp(areScriptsBack ? "Your scripts and mods are on again." : "There is nothing to undo.");
         return;
     }
     /* What the user changed since stays as it is. */

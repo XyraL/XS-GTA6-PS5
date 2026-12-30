@@ -24,7 +24,7 @@ class TaskWork;
 
 /* How long to wait. Give one of the two. With both, the longer one counts. */
 struct Wait {
-    int32_t frames = 0;   /* 1 is the next frame, and so is 0 */
+    int32_t frames = 0;   /* 30 are a second, also at 60 FPS. 1 is the next frame, and so is 0 */
     float seconds = 0.0F; /* real ones, also in slow motion */
 };
 

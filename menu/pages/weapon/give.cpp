@@ -37,7 +37,7 @@ class WeaponGiver {
         }
         constexpr uint32_t retryFrames = 10;
         constexpr uint32_t waitFrames = 240;
-        const uint32_t waited = frameNumber() - askedAt_;
+        const uint32_t waited = tickNumber() - askedAt_;
         if (isDropping_) {
             drop(waited);
         } else if (isReplacing_) {
@@ -52,7 +52,7 @@ class WeaponGiver {
             inventory().equip(expected_);
             if (isForGround_) {
                 isDropping_ = true;
-                askedAt_ = frameNumber();
+                askedAt_ = tickNumber();
             } else {
                 finish();
             }
@@ -74,7 +74,7 @@ class WeaponGiver {
     void giveNext() {
         expected_ = queue_[0];
         queue_.remove(0);
-        askedAt_ = frameNumber();
+        askedAt_ = tickNumber();
         mustRetry_ = false;
         if (inventory().hasWeapon(expected_)) {
             if (isForGround_) {

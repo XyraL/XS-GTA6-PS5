@@ -33,13 +33,13 @@ class Launch {
         bracePlayer();
         knockOverAt(entity.position());
         flying_.add(entity);
-        frame_ = frameNumber();
+        frame_ = tickNumber();
     }
 
     void update() {
         constexpr uint32_t pushFrames = 6;
         constexpr Vec3 velocity = {.z = 28.0F};
-        if (frameNumber() - frame_ > pushFrames) {
+        if (tickNumber() - frame_ > pushFrames) {
             flying_.clear();
         }
         for (const Entity &entity : flying_) {

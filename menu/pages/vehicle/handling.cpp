@@ -217,7 +217,7 @@ void frame() {
     constexpr uint32_t framesBetween = 15;
     isTopSpeedChanged = topSpeed != normalPercent;
     topSpeedSwitch.update(Player::current().vehicle());
-    if (frameNumber() % framesBetween != 0) {
+    if (!isTick(framesBetween)) {
         return;
     }
     const Vehicle vehicle = Player::current().vehicle();

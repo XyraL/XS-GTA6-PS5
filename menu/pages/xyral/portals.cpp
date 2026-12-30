@@ -44,7 +44,7 @@ void put(const Vec3 &ground, const Vec3 &forward) {
                        : "Both portals are there. Walk or drive through one.");
     next = 1 - next;
     constexpr uint32_t wait = 45; /* frames */
-    closedUntil = frameNumber() + wait;
+    closedUntil = tickNumber() + wait;
 }
 
 /* On the ground there, or in front of the wall that was hit. */
@@ -64,8 +64,7 @@ void putAt(const Vec3 &hit) {
 
 /* The same direction, seen from the other portal: what goes into one comes out of the other. */
 Vec3 turnedThrough(const Vec3 &way, const Portal &from, const Portal &to) {
-    const float turn =
-        headingOf(to.forward.x, to.forward.y) - headingOf(-from.forward.x, -from.forward.y);
+    const float turn = headingOf(to.forward.x, to.forward.y) - headingOf(-from.forward.x, -from.forward.y);
     const float c = cos(turn);
     const float s = sin(turn);
     return {.x = (way.x * c) - (way.y * s), .y = (way.x * s) + (way.y * c), .z = way.z};
@@ -83,7 +82,7 @@ bool isIn(const Vec3 &place, const Portal &portal, float depth) {
 void leave(const Entity &body, const Portal &from, const Portal &to) {
     constexpr float outside = 3.2F; /* metres */
     constexpr float loaded = 180.0F;
-    constexpr uint32_t wait = 40; /* frames */
+    constexpr uint32_t wait = 40;   /* frames */
     constexpr float slowest = 2.0F; /* so that it does not stay in the ring */
     const float above = body.position().z - from.middle.z;
     const Vec3 place = to.middle + (to.forward * outside) + Vec3{.z = above + 0.2F};
@@ -92,7 +91,7 @@ void leave(const Entity &body, const Portal &from, const Portal &to) {
         velocity = to.forward * slowest;
     }
     const bool isPlayer = body == Player::current() || body == Player::current().vehicle();
-    closedUntil = isPlayer ? frameNumber() + wait : closedUntil;
+    closedUntil = isPlayer ? tickNumber() + wait : closedUntil;
     if (isPlayer && from.middle.distance(to.middle) > loaded) {
         Player::teleport(place); /* which loads the world there first */
         return;
@@ -120,11 +119,11 @@ void useThem() {
     if (!both[0].isThere || !both[1].isThere || !player || Player::isTeleporting()) {
         return;
     }
-    if (frameNumber() >= closedUntil) {
+    if (tickNumber() >= closedUntil) {
         const Vehicle vehicle = player.vehicle();
         goThrough(vehicle ? Entity(vehicle) : Entity(player), vehicle ? driving : walking);
     }
-    if (carsToo && frameNumber() % trafficFrames == 0) {
+    if (carsToo && isTick(trafficFrames)) {
         eachNear(EntityKind::Vehicle, reach, [](const Entity &vehicle) { goThrough(vehicle, driving); });
     }
 }
@@ -168,7 +167,7 @@ void show(Portal &portal, uint32_t color) {
     if (areKnown(needs<screenBoxNeeds>)) {
         constexpr float pulse = 0.08F;
         constexpr uint32_t white = 0xFFFFFF;
-        const float time = static_cast<float>(frameNumber() % 3600U) * 0.16F;
+        const float time = static_cast<float>(tickNumber() % 3600U) * 0.16F;
         const float size = 1.0F + (pulse * sin(withinTurn(time)));
         const float line = clamp(160.0F / (distance + 1.0F), 3.0F, 26.0F);
         drawRing(portal, size, color, line);
@@ -180,7 +179,7 @@ void show(Portal &portal, uint32_t color) {
 void frame() {
     constexpr float reach = 250.0F; /* metres */
     RayEnd end;
-    if (isGunOn && !isMenuOpen() && isPlayerShooting() && frameNumber() >= closedUntil && cameraRay(reach, end) &&
+    if (isGunOn && !isMenuOpen() && isPlayerShooting() && tickNumber() >= closedUntil && cameraRay(reach, end) &&
         end.hit) {
         putAt(end.position);
     }

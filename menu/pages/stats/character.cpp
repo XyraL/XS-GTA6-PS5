@@ -237,7 +237,7 @@ void keepTrained() {
         return;
     }
     Fitness::search();
-    if (frameNumber() % framesBetween != 0) {
+    if (!isTick(framesBetween)) {
         return;
     }
     for (const Character who : allCharacters) {
@@ -260,7 +260,7 @@ void frame() {
         return;
     }
     Fitness::search();
-    if (frameNumber() % refreshFrames == 0) {
+    if (isTick(refreshFrames)) {
         lucia.refresh();
         jason.refresh();
     }

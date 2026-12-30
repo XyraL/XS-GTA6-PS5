@@ -29,6 +29,7 @@ inline constexpr auto quickEventNeeds =
 /* Overlay Menu: the frame rate beside the minimap. */
 extern const ol::Page overlayPage;
 extern const ol::Feature overlayFeature;
+int32_t frameRateNow(); /* pictures per second, or 0 when it is not known yet */
 
 /* Radio Menu: in vehicles, and through headphones on foot */
 extern const ol::Page radioPage;

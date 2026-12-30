@@ -39,7 +39,7 @@ class VehicleSpawner {
         if (step_ == Step::Idle) {
             return;
         }
-        if (frameNumber() - started_ > waitFrames) {
+        if (tickNumber() - started_ > waitFrames) {
             fail(step_ == Step::LoadingModel ? VehicleResult::NotLoaded : VehicleResult::Refused);
         } else if (step_ == Step::LoadingModel && isModelLoaded(model())) {
             goTo(Step::Creating);
@@ -62,7 +62,7 @@ class VehicleSpawner {
 
     void goTo(Step step) {
         step_ = step;
-        started_ = frameNumber();
+        started_ = tickNumber();
     }
 
     void finish(const Vehicle &vehicle, VehicleResult result) {

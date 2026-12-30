@@ -238,7 +238,7 @@ constexpr Item items[] = {
     Toggle("FPS", showRate).about("How many pictures the game shows in each second"),
     Toggle("Frame time (ms)", showFrameTime).about("How long one picture takes; only shown together with FPS"),
     Toggle("CPU temperature", showCpu),
-    Toggle("GPU temperature (whole chip)", showChip),
+    Toggle("GPU temperature (whole chip)", showChip).about("How hot the main chip of the PS5 is right now"),
     Toggle("Fan speed", showFan),
     Toggle("Police status", showPolice)
         .needs(policeNeeds)
@@ -247,6 +247,10 @@ constexpr Item items[] = {
 };
 
 } // namespace
+
+int32_t frameRateNow() {
+    return meter.rate();
+}
 
 const Feature overlayFeature = {
     .settings = settings,

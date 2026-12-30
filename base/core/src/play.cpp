@@ -32,7 +32,7 @@ void updatePlay() {
         return;
     }
     const bool settled = addresses::focus.variable<int32_t>() == 0 && addresses::warp.variable<uint8_t>() == 0;
-    settledFrames = settled ? settledFrames + 1 : 0;
+    settledFrames = settled ? settledFrames + (isTick(1) ? 1 : 0) : 0;
     ready = settledFrames >= settleFrames;
 }
 

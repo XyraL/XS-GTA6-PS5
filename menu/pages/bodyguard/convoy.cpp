@@ -48,7 +48,7 @@ class ConvoyCar {
   public:
     ConvoyCar() = default;
     ConvoyCar(const Vehicle &vehicle, bool isBorrowed)
-        : vehicle_(vehicle), isBorrowed_(isBorrowed), since_(frameNumber()) {
+        : vehicle_(vehicle), isBorrowed_(isBorrowed), since_(tickNumber()) {
         vehicle.setInvincible(true);
     }
 
@@ -89,7 +89,7 @@ class ConvoyCar {
         vehicle_.setInvincible(false);
         makeFaster(false);
         step_ = Step::GivenUp;
-        since_ = frameNumber();
+        since_ = tickNumber();
     }
 
     /* Whether it was given up and can be taken away. */
@@ -174,7 +174,7 @@ bool ConvoyCar::isDone() const {
     const int32_t seatCount = vehicle_.seatCount();
     for (int32_t i = 0; i < seatCount; i++) {
         if (!vehicle_.isSeatFree(seatOf(i))) {
-            return frameNumber() - since_ > longestFrames;
+            return tickNumber() - since_ > longestFrames;
         }
     }
     return true;
@@ -198,7 +198,7 @@ void ConvoyCar::startBoarding() {
     constexpr int32_t noLimit = -1;
     constexpr float pace = 2.0F;
     step_ = Step::Boarding;
-    since_ = frameNumber();
+    since_ = tickNumber();
     for (int32_t i = 0; i < mostRiders; i++) {
         if (riders_[i] && !isSeated(i)) {
             menu::natives::pedEnterVehicle.call(riders_[i], vehicle_, noLimit, seatOf(i), pace, 1);
@@ -211,8 +211,8 @@ void ConvoyCar::board(const Vehicle &target) {
     constexpr uint32_t patience = 75; /* frames */
     constexpr float near = 20.0F;     /* metres */
     constexpr float leaving = 2.0F;   /* metres per second */
-    const bool isLate = frameNumber() - since_ > patience || target.speed() > leaving;
-    droveAt_ = frameNumber(); /* nobody expects it to move yet */
+    const bool isLate = tickNumber() - since_ > patience || target.speed() > leaving;
+    droveAt_ = tickNumber(); /* nobody expects it to move yet */
     for (int32_t i = 0; i < mostRiders; i++) {
         const Person &rider = riders_[i];
         if (rider && !isSeated(i) && (isLate || rider.distanceTo(vehicle_) > near)) {
@@ -231,7 +231,7 @@ void ConvoyCar::drive(const Vehicle &target, int32_t place) {
     step_ = Step::Driving;
     target_ = target;
     distance_ = distance;
-    droveAt_ = frameNumber();
+    droveAt_ = tickNumber();
     menu::natives::pedDriverSkill.call(riders_[0], 1.0F);
     menu::natives::pedFollowVehicle.call(riders_[0], vehicle_, target, speed, style, distance, 0);
 }
@@ -258,9 +258,9 @@ bool ConvoyCar::isStuck(const Vehicle &target) {
     constexpr float slow = 1.0F;
     constexpr uint32_t patience = 150;
     if (vehicle_.speed() > slow || vehicle_.distanceTo(target) < near) {
-        droveAt_ = frameNumber();
+        droveAt_ = tickNumber();
     }
-    return frameNumber() - droveAt_ > patience;
+    return tickNumber() - droveAt_ > patience;
 }
 
 void ConvoyCar::catchUp(const Vehicle &target, int32_t place) {
@@ -268,13 +268,13 @@ void ConvoyCar::catchUp(const Vehicle &target, int32_t place) {
     constexpr float nearest = 40.0F;
     constexpr uint32_t framesBetween = 300;
     const bool isLost = isStuck(target) || vehicle_.distanceTo(target) > lost;
-    if (!catchesUp || !isLost || frameNumber() - movedAt_ < framesBetween) {
+    if (!catchesUp || !isLost || tickNumber() - movedAt_ < framesBetween) {
         return;
     }
     const float distance = nearest + (carLength * static_cast<float>(place));
     if (const Trail::Point *const point = trail.behind(target.position(), distance)) {
         put(vehicle_, *point);
-        movedAt_ = frameNumber();
+        movedAt_ = tickNumber();
         target_ = {}; /* the order has to be given again */
     }
 }
@@ -540,10 +540,10 @@ void frame() {
     }
     const Player player = Player::current();
     const Vehicle vehicle = player.vehicle();
-    if (vehicle && frameNumber() % trailFrames == 0 && vehicle.height() < onGround) {
+    if (vehicle && isTick(trailFrames) && vehicle.height() < onGround) {
         trail.follow({.position = vehicle.position(), .forward = vehicle.forward()});
     }
-    if (frameNumber() % thinkFrames == 0) {
+    if (isTick(thinkFrames)) {
         think(player, vehicle);
     }
 }
@@ -588,6 +588,10 @@ constexpr Item items[] = {
 };
 
 } // namespace
+
+bool isConvoyOn() {
+    return isOn;
+}
 
 bool isDrivingInConvoy(const Person &guard) {
     const ConvoyCar *const car = carOf(guard);

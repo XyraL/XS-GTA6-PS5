@@ -12,6 +12,7 @@ struct PropRequest {
     Vec3 position;
     Vec3 forward;
     bool lying = false; /* on its back, with the top forward */
+    Vec3 up;            /* when it leans: where its top points, at a right angle to forward. Not used with lying */
 };
 
 /* Gets an empty entity when it did not work. */

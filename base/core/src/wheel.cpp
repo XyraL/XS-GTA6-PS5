@@ -372,7 +372,7 @@ WheelFrame updateWheel(const Input &controller, const WheelConditions &condition
     const bool canShow = !wasPaused() && conditions.canShow && !conditions.isMenuOpen && !isTyping() && !opensMenu;
     const bool isEnded = !canShow || controller.isPressed(closeButtons) || (isOpen && !isPlayerAlive());
     bool hasControl = isOpen;
-    stickFrames = stickFrames > 0 && isTilted(controller.rightStick, 40) ? stickFrames - 1 : 0;
+    stickFrames = stickFrames > 0 && isTilted(controller.rightStick, 40) ? stickFrames - (isTick(1) ? 1 : 0) : 0;
     canOpen = isComboFree(conditions);
     if (isOpen) {
         point(controller.rightStick);

@@ -64,7 +64,7 @@ void freeGround() {
 /* The game leaves it alone once it is set, but a mission may change it. */
 void keepGround() {
     constexpr uint32_t applyFrames = 60;
-    const bool isTime = ground != 0 && frameNumber() % applyFrames == 0;
+    const bool isTime = ground != 0 && isTick(applyFrames);
     if ((ground == appliedGround && !isTime) || !areKnown(groundNeeds)) {
         return;
     }
@@ -110,7 +110,7 @@ void keepWind() {
     static bool wasWanted;
     if (isWindWanted) {
         isWindWanted = false;
-        if (!wasWanted || frameNumber() % applyFrames == 0) {
+        if (!wasWanted || isTick(applyFrames)) {
             menu::natives::windSet.call(windNow);
         }
         wasWanted = true;
@@ -120,7 +120,7 @@ void keepWind() {
         wasWanted = false;
         appliedWind = unknown;
     }
-    const bool isTime = wind != 0 && frameNumber() % applyFrames == 0;
+    const bool isTime = wind != 0 && isTick(applyFrames);
     if ((wind != appliedWind || isTime) && menu::natives::windSet.isKnown()) {
         menu::natives::windSet.call(winds[wind].speed);
         appliedWind = wind;

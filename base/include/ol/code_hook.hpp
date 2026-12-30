@@ -36,8 +36,13 @@ class CodeHook {
     /* `code` is what the game has there: whole instructions of at least 5 bytes together, that work at any address and
      * that nothing jumps into. */
     template <size_t size>
-    constexpr CodeHook(AddressId place, const uint8_t (&code)[size], Routine *routine)
-        : place_(place), routine_(routine), codeSize_(size) {
+    constexpr CodeHook(AddressId place, const uint8_t (&code)[size], Routine *routine) : CodeHook(code, routine) {
+        place_ = place;
+    }
+
+    /* One whose place is only known while the game runs, for installAt. */
+    template <size_t size>
+    constexpr CodeHook(const uint8_t (&code)[size], Routine *routine) : routine_(routine), codeSize_(size) {
         static_assert(size >= 5 && size <= sizeof code_, "a hook takes the place of 5 to 16 bytes");
         for (size_t i = 0; i < size; i++) {
             code_[i] = code[i];
@@ -47,6 +52,13 @@ class CodeHook {
     /* Takes a moment. Can be called again and again, and does nothing once it was. */
     void install() const;
     [[nodiscard]] bool isInstalled() const;
+
+    /* The game has other code there, or hides it. */
+    [[nodiscard]] bool isRefused() const;
+
+    void installAt(uintptr_t place) const;
+    [[nodiscard]] bool isInstalledAt(uintptr_t place) const;
+    [[nodiscard]] bool isRefusedAt(uintptr_t place) const;
 
   private:
     AddressId place_;

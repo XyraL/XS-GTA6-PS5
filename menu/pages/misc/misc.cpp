@@ -3,6 +3,7 @@
 #include "common/slow_motion.hpp"
 #include "misc/bodycam.hpp"
 #include "misc/drone.hpp"
+#include "misc/graphics.hpp"
 #include "misc/photo.hpp"
 
 using namespace ol;
@@ -91,7 +92,7 @@ bool showHud(bool on) {
 void updateHud() {
     constexpr uint32_t checkFrames = 60;
     static bool applied;
-    const bool isTime = alwaysHud && frameNumber() % checkFrames == 0;
+    const bool isTime = alwaysHud && isTick(checkFrames);
     if ((alwaysHud != applied || isTime) && showHud(alwaysHud)) {
         applied = alwaysHud;
     }
@@ -111,19 +112,28 @@ constexpr Setting settings[] = {
 
 constexpr Item items[] = {
     Section("Cameras"),
-    Submenu("Bodycam", bodycamPage).icon(icons::cctv).about("The picture of a police camera, with date, time and badge"),
+    Submenu("Bodycam", bodycamPage)
+        .icon(icons::cctv)
+        .about("The picture of a police camera, with date, time and badge"),
     Submenu("Photo Mode", photoPage).icon(icons::square).about("Stop the world and fly around with a camera"),
     Submenu("FPV & attack drone", dronePage)
         .icon(icons::helicopter)
         .about("Fly a drone yourself, drop bombs or crash it into something"),
-    Submenu("Player Camera", playerCameraPage).icon(icons::person).about("First person, field of view and the driving camera"),
+    Submenu("Player Camera", playerCameraPage)
+        .icon(icons::person)
+        .about("First person, field of view and the driving camera"),
     Submenu("Camera", cameraPage).about("Free cam, top-down cam and a camera that circles around you"),
-    Choice("Camera shake", cameraShake::kind, cameraShake::names).onChange(cameraShake::stop).needs(needs<cameraShake::needed>),
+    Choice("Camera shake", cameraShake::kind, cameraShake::names)
+        .onChange(cameraShake::stop)
+        .needs(needs<cameraShake::needed>),
     Number("Shake amount", cameraShake::amount, cameraShake::amountRange)
         .onChange(cameraShake::stop)
         .needs(needs<cameraShake::needed>)
         .about("For Camera shake"),
     Section("Picture"),
+    Submenu("Frame Rate & Graphics", graphicsPage)
+        .icon(icons::engine)
+        .about("60 FPS, and what the game may leave out to reach it"),
     Submenu("Effects Menu", picturePage).about("Colours, light and sharpness of the picture"),
     Submenu("Screen Effects", effectsPage).icon(icons::screen),
     Submenu("Clean Picture", cleanPicturePage).about("Takes away what the game puts over the picture"),

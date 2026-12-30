@@ -36,7 +36,7 @@ int32_t startAt(NativeId native, const Particle &particle, const Vec3 &position,
 /* Goes from 1 to 0 and back in two of the three parts of the rainbow. */
 float rainbowShade(uint32_t part) {
     constexpr uint32_t partFrames = 60;
-    const uint32_t frame = (frameNumber() + (part * partFrames)) % (3 * partFrames);
+    const uint32_t frame = (tickNumber() + (part * partFrames)) % (3 * partFrames);
     const float way = static_cast<float>(frame) / static_cast<float>(partFrames);
     if (way >= 2.0F) {
         return 0.0F;
@@ -124,11 +124,10 @@ bool ParticleLoop::isRunning() const {
 void ParticleLoop::update(const Particle *particle, const Entity &entity, float scale, int32_t color) {
     constexpr uint32_t checkFrames = 30;
     constexpr uint32_t paintFrames = 6;
-    const uint32_t now = frameNumber();
     const bool wanted = particle && entity;
     const bool same =
         wanted && particle->effect == shown_.effect && entity == entity_ && scale == scale_ && color == color_;
-    if (entity_ && (!same || (now % checkFrames == 0 && !isRunning()))) {
+    if (entity_ && (!same || (isTick(checkFrames) && !isRunning()))) {
         stop();
     }
     if (wanted && !entity_ && loadParticles(particle->file)) {
@@ -138,7 +137,7 @@ void ParticleLoop::update(const Particle *particle, const Entity &entity, float 
         color_ = color;
         start();
     }
-    if (entity_ && now % paintFrames == 0) {
+    if (entity_ && isTick(paintFrames)) {
         for (const int32_t number : numbers_) {
             paint(number, color);
         }

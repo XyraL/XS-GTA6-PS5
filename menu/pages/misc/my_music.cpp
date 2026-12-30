@@ -191,12 +191,12 @@ class MyMusic {
 
     void begin(State state) {
         state_ = state;
-        began_ = frameNumber();
+        began_ = tickNumber();
     }
 
     [[nodiscard]] bool hasWaited() const {
         constexpr uint32_t patience = 180; /* frames */
-        return frameNumber() - began_ > patience;
+        return tickNumber() - began_ > patience;
     }
 
     void waitForStation() {

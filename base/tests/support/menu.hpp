@@ -27,6 +27,7 @@ extern void (*onFrame)();
 /* The same for the hooks on the render thread. */
 extern void (*onRender)();
 extern void (*onHudGone)();
+extern bool wantsTab; /* the one in the settings of the game */
 
 /* Whether the menu has the quick wheel. Set it before test::start. */
 void useQuickWheel(bool on);

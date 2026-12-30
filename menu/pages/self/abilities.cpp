@@ -39,7 +39,7 @@ constexpr int32_t flickeringAura = 8;
 uint8_t rainbow(uint32_t shift) {
     constexpr uint32_t speed = 4;
     constexpr uint32_t shades = 256;
-    const uint32_t at = ((frameNumber() * speed) + (shift * shades)) % (3 * shades);
+    const uint32_t at = ((tickNumber() * speed) + (shift * shades)) % (3 * shades);
     if (at >= 2 * shades) {
         return 0;
     }
@@ -54,7 +54,7 @@ Color auraColor() {
     if (aura == policeAura) {
         constexpr Color red = {.red = 255, .green = 0, .blue = 0};
         constexpr Color blue = {.red = 0, .green = 0, .blue = 255};
-        return (frameNumber() / blinkFrames) % 2 == 0 ? red : blue;
+        return (tickNumber() / blinkFrames) % 2 == 0 ? red : blue;
     }
     if (aura == flickeringAura) {
         return auraColors[0];
@@ -68,9 +68,9 @@ bool isFlickeredOff() {
     constexpr int32_t longer = 18;
     static bool isOff;
     static uint32_t changesAt;
-    if (frameNumber() >= changesAt) {
+    if (tickNumber() >= changesAt) {
         isOff = !isOff;
-        changesAt = frameNumber() + shortest + static_cast<uint32_t>(randomBelow(longer));
+        changesAt = tickNumber() + shortest + static_cast<uint32_t>(randomBelow(longer));
     }
     return isOff;
 }

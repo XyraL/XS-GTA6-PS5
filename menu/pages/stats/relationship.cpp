@@ -117,8 +117,7 @@ void changeTier() {
 
 void update() {
     constexpr uint32_t refreshFrames = 30;
-    if (!settling && isMenuOpen() && frameNumber() % refreshFrames == 0 &&
-        menu::natives::relationshipPoints.isKnown()) {
+    if (!settling && isMenuOpen() && isTick(refreshFrames) && menu::natives::relationshipPoints.isKnown()) {
         points = static_cast<int32_t>(menu::natives::relationshipPoints.call<float>() + 0.5F);
         tier = tierOf(points);
     }

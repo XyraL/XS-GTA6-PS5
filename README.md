@@ -36,9 +36,9 @@ and many of the features. The looks, the Customize page and the Vexx mods are ou
 > stats, change things that the game saves.
 
 > [!NOTE]
-> **v1.0 is our biggest update so far**, with 17 new mods: natural disasters, time and portal powers, an attack drone,
-> a bodycam, police vehicles, Purge night and animals to ride. It also runs **Lua scripts** now, and
-> everything is in 10 tabs instead of 16. Your settings, outfits and saved cars stay. If something does not work for you, please [tell me](https://github.com/XyraL/XS-GTA6-PS5/issues).
+> **New in v1.1:** 60 FPS and graphics options, also in the game's own settings menu. Giant and tiny people and cars.
+> Maps, cars and outfits from **XML files**, and mods that were made for the PC version (**.asi and .dll**, full use may only work with the PKG version).
+> Your settings, outfits and saved cars stay. If something does not work for you, please [tell me](https://github.com/XyraL/XS-GTA6-PS5/issues).
 
 ## What it supports
 
@@ -67,7 +67,7 @@ To check your game version, highlight the game on the PS5 home screen, press **O
 ## How to inject it
 
 1. Back up your save.
-2. Download `vexx-gta6-v1.0.1.elf` from [Releases](https://github.com/XyraL/XS-GTA6-PS5/releases).
+2. Download `vexx-gta6-v1.1.elf` from [Releases](https://github.com/XyraL/XS-GTA6-PS5/releases).
 3. Jailbreak your PS5 and make sure your ELF loader is running. With a retail copy, load kstuff now.
 4. Open GTA 6 and load all the way into the game. If another menu is already loaded, close the game and open it again first.
 5. In NetCat GUI, enter your PS5's IP address and port `9021`, drag the file in, and click **Inject Payload**.
@@ -91,9 +91,24 @@ Mods that only this menu has. Your records are kept.
 | Midas Touch | Every car you get into turns to gold, silver, bronze, hot pink, purple, blue or black. Cars near you too, if you like |
 | Money Rain | Bags of cash appear around you |
 
+## New in v1.1
+
+![The pages Frame Rate & Graphics, Character Size, Vehicle Size, XML Files and PC Mods, and the tab Vexx, of the Vexx GTA 6 mod menu](menu/docs/new-in-v1.1.png)
+
+| | What it does |
+|---|---|
+| 60 FPS | The game runs at up to 60 pictures a second instead of 30. How often it gets there depends on where you are |
+| Graphics options | A smaller picture size, and less in shadows, reflections, fog and the distance, to get closer to 60 |
+| Vexx tab in the game's settings | These options and more under **Pause > Settings > Vexx**. PKG version only; everywhere else they are in the menu |
+| Character size | Be a giant or tiny, everybody else too, or a mix. A giant's steps shake the ground and knock people and cars over |
+| Vehicle size | Your car as big as a house or as small as a toy, or everybody's near you |
+| Object size | For objects that you place |
+
+[XML files](#maps-cars-and-outfits-from-xml-files) and [PC mods](#pc-mods-asi-and-dll) are new too.
+
 ## Powers and disasters
 
-![The pages FPV & attack drone, Bodycam, Natural disasters, Powers, Ride animals and Zombies & Purge of the Vexx GTA 6 mod menu](menu/docs/new.png)
+![The pages FPV & attack drone, Bodycam, Natural disasters, Powers, Police vehicles and Zombies & Purge of the Vexx GTA 6 mod menu](menu/docs/powers.png)
 
 | | What it does |
 |---|---|
@@ -107,7 +122,6 @@ Mods that only this menu has. Your records are kept.
 | Bodycam | See the game through a police camera, on foot and in the car, with the date, the time and a badge number. Chest, shoulder or helmet, and a dashcam |
 | Police vehicles | 32 of them, in 193 looks |
 | Purge night | Sirens at 22:00, the city goes dark, and everybody fights until 06:00. Nothing is a crime, and they come for you too if you like |
-| Ride animals | Sit on the back of an alligator, a horse, a bear, a tiger or, in the water, a shark, and steer it yourself |
 
 ## Lua scripts
 
@@ -121,6 +135,25 @@ like Vexx itself, so that you need no FTP.
 
 **Want to write one?** The [script guide](menu/docs/SCRIPTS.md) has everything with examples: rows in the menu, cars, people,
 marks on the map, texts on the screen, and events.
+
+## Maps, cars and outfits from XML files
+
+Put `.xml` files that others made with **Menyoo** for GTA 5 into `/data/xyralscripts/xml/`, and load them under **Vexx > XML files**.
+You can also save your own map, car or outfit there and share the file.
+
+- Things that GTA 6 does not have are left out, and the page says how many.
+- A map from GTA 5 can be put in front of you, as the city is another one.
+
+## PC mods (.asi and .dll)
+
+Vexx can run mods that were made for the PC version with the script hook **ViceHook**. Put them into
+`/data/xyralscripts/mods/`, start the game and Vexx, and switch them on under **Vexx > PC mods**.
+
+- **Full use may only work with the PKG version of the game.** Retail copies do not take code from others.
+- Not every mod can work: those that change the PC version's code or draw with DirectX do not.
+- None are included. Only use mods from people you trust.
+
+The [guide for PC mods](menu/docs/PC_MODS.md) says what works and how to make one.
 
 ## Also only in Vexx
 
@@ -151,8 +184,8 @@ Everything about how the menu looks is under **Settings > Customize Menu**:
 
 | Tab | What it does |
 |---|---|
-| Vexx | Vexx Originals, powers, one-tap modes, Chaos Roulette, Race & Stunt Maker, your Lua scripts and Performance mode |
-| Self | God mode, health, movement, flying, abilities, animations, cash and stats, body and face shape, outfits, other characters, and animals to ride |
+| Vexx | Vexx Originals, powers, one-tap modes, Chaos Roulette, Race & Stunt Maker, your Lua scripts, XML files, PC mods and Performance mode |
+| Self | God mode, health, movement, flying, abilities, animations, cash and stats, body and face shape, outfits, other characters, and their size |
 | Vehicles | Spawn, customize, paint, your own license plate, handling, driving, stunts, protection, towing, the radio and your own music |
 | Weapons | Give weapons, ammo, aimbot, special bullets and fun guns |
 | Police | Your wanted level: set, clear or freeze it, what the police do, and police vehicles |
@@ -219,6 +252,7 @@ unless changed in the settings. The log and settings are in `/data/xyralscripts/
 ## More
 
 - [SCRIPTS.md](menu/docs/SCRIPTS.md): write your own Lua scripts for Vexx
+- [PC_MODS.md](menu/docs/PC_MODS.md): mods for the PC version in Vexx
 - [FORKING.md](base/docs/FORKING.md): make your own menu, with an example, and keep it up to date
 - [API.md](base/docs/API.md): what a page or feature can use
 - [OFFSETS.md](base/docs/OFFSETS.md): game addresses, and supporting another game version
@@ -234,7 +268,11 @@ unless changed in the settings. The log and settings are in `/data/xyralscripts/
   collectibles and holds doors open
 - **[LeonidaX](https://github.com/a0yark/LeonidaX)** by a0yark (MIT), Basic Menu and gta6karte.de: where the collectibles are
 - **[Kerosene](https://github.com/ACDevkit/Kerosene)** (MIT): when a cutscene can be skipped
-- **[rage.tools](https://github.com/ragetools/rage.tools)** (MIT): the names of the animations that riders use
+- **[rage.tools](https://github.com/ragetools/rage.tools)** (MIT): names of animations
+- **[VISE](https://github.com/letilav0/VISE)** by letilav0 (MIT): how the game keeps the bones of people
+- **[ML6](https://github.com/ClumsyPandal1/ML6)** by ClumsyPandali and the ML6 contributors (MIT): how the game's settings menu is put together
+- **[ViceTuner](https://github.com/HSgod/ViceTuner)** and **[ViceFX](https://github.com/windystrife/ps5-vicefx)**: they showed that 60 FPS and other graphics are possible on PS5. The code here is our own
+- **[ViceHook](https://github.com/0x000NULL/vicehook)** by 0x000NULL (MIT): the functions that PC mods use, by its public header
 - **[Lua](https://www.lua.org/)** 5.4 by Lua.org, PUC-Rio (MIT): the language of the scripts
 - **[zodyking](https://github.com/zodyking)**: testing
 - **XyraLScripts**: the looks, the themes, the Vexx mods and the script support

@@ -1,5 +1,21 @@
 # Changelog
 
+## v1.1
+
+- *Frame Rate & Graphics*: 60 FPS, a smaller picture size, and less in shadows, reflections, fog and the distance to reach it
+- A *Vexx* tab in the game's own settings (pause menu, Settings), with these rows and others such as *Skip cutscenes*. Not in copies of the game that hide their code; there, all of it is in the menu only
+- New hotkey: 60 FPS
+- Mods and the menu run at the same speed at 30 and 60 FPS
+- *Vehicle size*: giant and tiny vehicles, yours or everybody's near you
+- *Character size*: be a giant or tiny, everybody else too, or a mix of both. A giant's steps shake the ground and knock people and cars over
+- *Object size* for objects that you place, from a toy to a giant
+- *XML files*: load maps, cars and outfits that others made with Menyoo, and save your own to share. Put them into `/data/xyralscripts/xml/`
+- *PC mods (.asi, .dll)*: runs mods that were made for the PC version with ViceHook, from `/data/xyralscripts/mods/`. **Full use may only work with the PKG version of the game**, and not every PC mod can work. None are included. More in `menu/docs/PC_MODS.md`
+- Bodyguards do not just stand there any more. When the game drops them from your group, as it does while the police chase you, they run after you and join again. They also let go of somebody they cannot get at, and come to you when you left them far behind
+- *Get in my car at once* in the Bodyguard Menu: your guards sit in the free seats as soon as you get in
+- Lucia or Jason no longer turns up beside you when you are back in your own body after *Possess* or playing as an animal
+- *Ride animals* is out for now
+
 ## v1.0.1
 
 - Bodyguards fight back: they attack whoever attacks you or one of them, police and gangs included. Each one takes the nearest, and gets going again when they stop. Before, *My enemies* only meant people the menu had turned against you

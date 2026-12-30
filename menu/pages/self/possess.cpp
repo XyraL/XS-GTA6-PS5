@@ -3,6 +3,7 @@
 #include "common/open_place.hpp"
 #include "common/spawned.hpp"
 #include "common/topple.hpp"
+#include "self/story_partner.hpp"
 
 using namespace ol;
 
@@ -16,6 +17,7 @@ bool holdSquare;
 /* --- Possess --------------------------------------------------------------------------------- */
 
 Person own; /* the player's own body while they are somebody else, or empty */
+StoryPartner partner;
 
 enum class Wanted : uint8_t { Anybody, Animal };
 
@@ -82,6 +84,9 @@ void leaveMadeAnimal() {
 
 bool moveInto(const Person &person) {
     const Player before = Player::current();
+    if (!own.handle()) {
+        partner.leave(before);
+    }
     keep(before);
     keep(person);
     if (!become(person)) {
@@ -93,6 +98,7 @@ bool moveInto(const Person &person) {
     }
     if (person == own) {
         own = {};
+        partner.comeBack();
     } else if (!own.handle()) {
         own = before;
     }
@@ -125,6 +131,7 @@ void goBack() {
         showHelp("Your body is gone. Load your save to get it back.");
     } else if (become(own)) {
         own = {};
+        partner.comeBack();
         if (isInMadeAnimal) {
             leaveMadeAnimal();
         }
@@ -171,7 +178,7 @@ class AnimalAttack {
         target_ = inFrontOf(player);
         if (target_) {
             attacker_ = player;
-            since_ = frameNumber();
+            since_ = tickNumber();
             isClose_ = false;
             goOn();
         }
@@ -180,7 +187,7 @@ class AnimalAttack {
     void goOn() {
         constexpr uint32_t framesBetween = 30; /* from one bite to the next */
         constexpr float biteReach = 2.2F;      /* metres */
-        if ((frameNumber() - since_) % framesBetween != 0) {
+        if (!isTick(1) || (tickNumber() - since_) % framesBetween != 0) {
             return;
         }
         const bool wasClose = isClose_;
@@ -281,6 +288,7 @@ float heldSeconds; /* how long Square is held */
 void frame() {
     constexpr float holdSeconds = 1.0F;
     animalAttack.update(Player::current());
+    partner.update();
     if (!holdSquare || !padInput().isHeld(buttons::square)) {
         heldSeconds = 0.0F;
         return;
@@ -298,6 +306,7 @@ void reset() {
     leftAnimal = {};
     isInMadeAnimal = false;
     animalAttack.forget();
+    partner.forget();
     clones.forgetAll();
     heldSeconds = 0.0F;
 }
@@ -310,7 +319,8 @@ constexpr Setting settings[] = {
     {"possess_animal_attack", attacksAsAnimal, false},
 };
 
-constexpr const OffsetId *possessNeeds = needs<menu::natives::playerBecome, natives::entityKeep, nearbyNeeds>;
+constexpr const OffsetId *possessNeeds =
+    needs<menu::natives::playerBecome, natives::entityKeep, nearbyNeeds, StoryPartner::needs>;
 
 constexpr Item items[] = {
     Section("Possess"),
@@ -375,8 +385,8 @@ void endPlayingAsAnimal() {
 
 const OffsetId *const playAsAnimalNeeds =
     needs<menu::natives::playerBecome, natives::entityKeep, personNeeds, Entity::removeNeeds, natives::pedStopTasks,
-          natives::entityFreeze, natives::entityVisible, menu::natives::entityCollision,
-          menu::natives::pedIgnoreEvents>;
+          natives::entityFreeze, natives::entityVisible, menu::natives::entityCollision, menu::natives::pedIgnoreEvents,
+          StoryPartner::needs>;
 
 const Feature possessFeature = {.settings = settings, .init = reset, .frame = frame};
 

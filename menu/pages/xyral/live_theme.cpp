@@ -31,7 +31,7 @@ uint32_t mix(uint32_t from, uint32_t to, float part) {
 
 /* Goes from 0 to 1 and back. */
 float swing(uint32_t frames, uint32_t behind) {
-    const uint32_t place = (frameNumber() + behind) % (2 * frames);
+    const uint32_t place = (tickNumber() + behind) % (2 * frames);
     const float way = static_cast<float>(place) / static_cast<float>(frames);
     return way > 1.0F ? 2.0F - way : way;
 }
@@ -79,7 +79,7 @@ Bar barNow() {
     case Live::Shine: { /* a glint that runs over the bar, and then a pause */
         constexpr uint32_t frames = 26;
         constexpr uint32_t pause = 130;
-        const uint32_t place = frameNumber() % (pause + (3 * frames));
+        const uint32_t place = tickNumber() % (pause + (3 * frames));
         const auto glint = [place](uint32_t from) {
             constexpr float brightest = 0.75F;
             if (place < from || place >= from + (2 * frames)) {

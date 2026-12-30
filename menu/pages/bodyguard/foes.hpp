@@ -22,7 +22,7 @@ class Foes {
     [[nodiscard]] bool has(const ol::Person &person) const;
 
     /* Nobody when there are none. */
-    [[nodiscard]] ol::Person nearestTo(const ol::Person &person) const;
+    [[nodiscard]] ol::Person nearestTo(const ol::Person &person, const ol::Person &butNot = {}) const;
 
     /* Whether somebody fights any of them right now. */
     [[nodiscard]] bool areFoughtBy(const ol::Person &person) const;

@@ -123,7 +123,7 @@ void frame() {
     for (EntitySwitch &each : switches) {
         each.update(vehicle);
     }
-    if (indicators == indicator::hazards && frameNumber() % hazardFrames == 0 && vehicle) {
+    if (indicators == indicator::hazards && isTick(hazardFrames) && vehicle) {
         isOtherSide = !isOtherSide;
         applyIndicators(vehicle, true);
     }

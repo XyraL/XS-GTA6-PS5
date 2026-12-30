@@ -15,7 +15,7 @@ class NightGoggles {
   public:
     void update(bool on) {
         constexpr uint32_t checkFrames = 30;
-        if (frameNumber() % checkFrames != 0 || Clothes::isChanging()) {
+        if (!isTick(checkFrames) || Clothes::isChanging()) {
             return;
         }
         const Player player = Player::current();

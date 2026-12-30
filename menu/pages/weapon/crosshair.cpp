@@ -59,7 +59,7 @@ void frame() {
         giveBack();
         return;
     }
-    if (frameNumber() % framesBetween != 0) {
+    if (!isTick(framesBetween)) {
         return;
     }
     const uint32_t style = styles[crosshair - 1];

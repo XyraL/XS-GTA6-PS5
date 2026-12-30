@@ -61,7 +61,7 @@ void changeWalk() {
 void frame() {
     constexpr uint32_t checkFrames = 30;
     constexpr float arrived = 5.0F; /* metres */
-    if (!isWalking || choice == walk::wander || frameNumber() % checkFrames != 0) {
+    if (!isWalking || choice == walk::wander || !isTick(checkFrames)) {
         return;
     }
     if ((Player::current().position() - destination).horizontalLength() < arrived) {

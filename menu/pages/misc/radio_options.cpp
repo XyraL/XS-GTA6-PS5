@@ -21,7 +21,7 @@ class FootRadio {
         const bool isWanted = radioOnFoot && !Player::current().vehicle();
         if (!isWanted) {
             stop();
-        } else if (frameNumber() % checkFrames == 0 && !menu::natives::radioHeadphonesOn.call<bool>()) {
+        } else if (isTick(checkFrames) && !menu::natives::radioHeadphonesOn.call<bool>()) {
             isOn_ |= askHeadphones({.station = last_});
         }
     }
@@ -48,7 +48,7 @@ class StreetRadios {
   public:
     void update() {
         constexpr uint32_t checkFrames = 30;
-        if (station() != 0 && frameNumber() % checkFrames == 0) {
+        if (station() != 0 && isTick(checkFrames)) {
             eachNear(EntityKind::Vehicle, reach, [](const Entity &vehicle) { radios().tuneNew(vehicle); });
             tuneMine();
         }

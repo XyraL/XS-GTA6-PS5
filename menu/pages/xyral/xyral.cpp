@@ -1,7 +1,9 @@
 #include "xyral/xyral.hpp"
 
 #include "common/performance.hpp"
+#include "files/files.hpp"
 #include "originals/originals.hpp"
+#include "pcmods/pcmods.hpp"
 #include "scripts/scripts.hpp"
 #include "settings/settings.hpp"
 #include "xyral/powers.hpp"
@@ -46,9 +48,13 @@ constexpr Item items[] = {
     Submenu("Race & Stunt Maker", racePage)
         .icon(icons::raceFlag)
         .about("Build a track with gates and ramps, then race against your best time"),
-    Submenu("Vexx Scripts", scriptsPage)
+    Submenu("Vexx Scripts", scriptsPage).icon(icons::laptop).about("Your own Lua scripts, each with its own page"),
+    Submenu("XML files", xmlPage)
         .icon(icons::laptop)
-        .about("Your own Lua scripts, each with its own page"),
+        .about("Load maps, cars and outfits that others made, and save your own to share"),
+    Submenu("PC mods (.asi, .dll)", pcModsPage)
+        .icon(icons::laptop)
+        .about("Mods made for the PC with ViceHook; full use may only work with the PKG version"),
     Toggle("Performance mode", performanceMode)
         .icon(icons::engine)
         .onChange(performanceChanged)

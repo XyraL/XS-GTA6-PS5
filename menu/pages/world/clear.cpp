@@ -87,7 +87,7 @@ void frame() {
     if (clearing.isClearingObjects) {
         clearObjects();
     }
-    if (clearing.framesLeft == 0) {
+    if (clearing.framesLeft == 0 || !isTick(1)) {
         return;
     }
     clearing.framesLeft--;

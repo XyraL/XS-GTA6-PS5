@@ -55,7 +55,7 @@ void watchShots() {
     constexpr float reach = 250.0F; /* metres */
     RayEnd end;
     if (isPlayerShooting() && cameraRay(reach, end) && end.hit) {
-        shot = {.place = end.position, .frame = frameNumber(), .isKnown = true};
+        shot = {.place = end.position, .frame = tickNumber(), .isKnown = true};
     }
 }
 
@@ -63,7 +63,7 @@ void watchShots() {
 uint32_t boneHit(const Person &person) {
     constexpr uint32_t recent = 8; /* frames */
     constexpr float farthest = 1.0F;
-    if (!shot.isKnown || frameNumber() - shot.frame > recent) {
+    if (!shot.isKnown || tickNumber() - shot.frame > recent) {
         return 0;
     }
     uint32_t best = 0;
@@ -96,7 +96,7 @@ bool bleed(const Wound &wound) {
     constexpr uint32_t shortTime = 20; /* frames */
     constexpr uint32_t longTime = 100;
     constexpr uint32_t framesBetween = 5;
-    const uint32_t age = frameNumber() - wound.since;
+    const uint32_t age = tickNumber() - wound.since;
     if (!wound.person || age > (wound.isDeadly ? longTime : shortTime)) {
         return false;
     }
@@ -146,7 +146,7 @@ void hurt(const Person &person, int32_t lost, bool isDead) {
     if (wounds.isFull()) {
         wounds.remove(0);
     }
-    wounds.add({.person = person, .bone = bone, .since = frameNumber(), .isDeadly = isDead});
+    wounds.add({.person = person, .bone = bone, .since = tickNumber(), .isDeadly = isDead});
     if (isDead) {
         throwBody(person);
     }

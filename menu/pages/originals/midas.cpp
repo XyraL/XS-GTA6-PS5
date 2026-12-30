@@ -48,7 +48,7 @@ void touchOneNearby(float radius) {
 void frame() {
     constexpr uint32_t everyFrames = 12;
     constexpr float radius = 25.0F; /* metres */
-    if (!isOn || frameNumber() % everyFrames != 0) {
+    if (!isOn || !isTick(everyFrames)) {
         return;
     }
     touch(Player::current().vehicle());

@@ -66,7 +66,8 @@ class WayToStart {
 
     void update() {
         constexpr int32_t mostFrames = 60; /* to get out */
-        if (isGoing_ && (!Player::current().vehicle() || ++frames_ > mostFrames)) {
+        frames_ += isTick(1) ? 1 : 0;
+        if (isGoing_ && (!Player::current().vehicle() || frames_ > mostFrames)) {
             isGoing_ = false;
             teleportToMark(start_);
         }

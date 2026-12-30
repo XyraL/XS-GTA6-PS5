@@ -1,6 +1,8 @@
 /* Runs the menu with the test stand-ins and writes what it draws as JSON, for preview.mjs. Not part of the payload.
  * Usage: preview <texts.txt>, with the widths of letters. Reads scenes from stdin: "name|settings with ;|steps". */
+#include "fake_files.hpp"
 #include "fake_gfx.hpp"
+#include "fake_mod_room.hpp"
 #include "game.hpp"
 
 #include "scripts/script.hpp"
@@ -197,6 +199,8 @@ template <typename T, typename Id> void wrap(T *&old, Id place, T *next) {
 
 void start(const char *settings) {
     test::startWithoutHud(settings);
+    FakeFiles::clear();
+    FakeModRoom::use();
     records.clear();
     wrap(oldInvoke, addresses::gfxInvoke, invoke);
     wrap(oldSet, addresses::gfxSetMember, setMember);
@@ -265,10 +269,14 @@ void step(const std::string &text) {
         {"l1", buttons::l1},    {"r1", buttons::r1},        {"x", buttons::cross},      {"o", buttons::circle}};
     if (text.rfind("script:", 0) == 0)
         return giveScript(text.substr(7));
+    if (text.rfind("xml:", 0) == 0) /* an empty file in the folder, before its page is opened */
+        return void(FakeFiles::xml()[text.substr(4)] = " ");
+    if (text.rfind("mod:", 0) == 0)
+        return void(FakeFiles::mods()[text.substr(4)] = " ");
     if (text == "open")
         return test::openMenu();
     if (text[0] == '+')
-        return test::frames(atoi(&text[1]));
+        return FakeFiles::frames(atoi(&text[1]));
     if (const auto button = buttonsOf.find(text); button != buttonsOf.end())
         return test::press(button->second);
     if (text[0] == '>') { /* the section with this title */
@@ -301,8 +309,11 @@ int main(int /*count*/, char **args) {
             letter = letter == ';' ? '\n' : letter;
         start(settings.c_str());
         std::istringstream steps(line.substr(b + 1));
-        for (std::string text; std::getline(steps, text, ',');)
+        for (std::string text; std::getline(steps, text, ',');) {
+            for (char &letter : text)
+                letter = letter == '~' ? ',' : letter; /* in the name of a row */
             step(text);
+        }
         std::cout << (isFirst ? "" : ",\n") << "{\"name\":" << quoted(line.substr(0, a)) << ",\"root\":";
         write(0, std::cout);
         std::cout << "}";

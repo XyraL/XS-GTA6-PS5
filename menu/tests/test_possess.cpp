@@ -5,6 +5,7 @@
 #include "common/topple.hpp"
 #include "recorded.hpp"
 #include "self/self.hpp"
+#include "self/story_partner.hpp"
 
 #include <cstring>
 #include <string>
@@ -53,7 +54,8 @@ template <typename Fill> void openPage(Fill fill) {
     Become::result = 1;
     Walk::use();
     Harm::use();
-    test::putRest(needs<nearbyNeeds, natives::entityKeep, Person::healthNeeds, Topple::needs, natives::pedWalkTo>);
+    test::putRest(needs<nearbyNeeds, natives::entityKeep, Person::healthNeeds, Topple::needs, natives::pedWalkTo,
+                        StoryPartner::needs>);
     fill();
     test::openMenu();
     CHECK(test::choose("Self Menu"));

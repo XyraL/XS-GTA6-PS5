@@ -102,7 +102,7 @@ class GettingOut {
         constexpr int32_t atOnce = 16;
         vehicle.setVelocity({});
         menu::natives::pedLeaveVehicle.call(person, 0, atOnce);
-        since_ = frameNumber();
+        since_ = tickNumber();
         if (!people_.has(person)) {
             people_.add(person);
         }
@@ -111,7 +111,7 @@ class GettingOut {
     /* Every frame. */
     void update() {
         constexpr uint32_t patience = 60;
-        if (people_.isEmpty() || frameNumber() - since_ < patience) {
+        if (people_.isEmpty() || tickNumber() - since_ < patience) {
             return;
         }
         for (const Person &person : people_) {
@@ -204,7 +204,7 @@ constexpr uint32_t hazardFrames = 20;
 
 /* Only one side can be on, so they take turns. */
 void setHazards(const Vehicle &vehicle, bool on) {
-    const auto side = static_cast<int32_t>(frameNumber() / hazardFrames % 2);
+    const auto side = static_cast<int32_t>(tickNumber() / hazardFrames % 2);
     menu::natives::vehicleIndicator.call(vehicle, 1 - side, false, 0);
     menu::natives::vehicleIndicator.call(vehicle, side, on, 0);
 }
@@ -226,7 +226,7 @@ constexpr uint32_t rainbowFrames = 20;
 
 void showRainbow(const Vehicle &vehicle, bool on) {
     if (on) {
-        paintRainbow(vehicle, frameNumber() / rainbowFrames);
+        paintRainbow(vehicle, tickNumber() / rainbowFrames);
     }
 }
 

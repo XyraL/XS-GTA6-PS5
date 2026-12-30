@@ -137,4 +137,5 @@ TEST(theDroneAndTheFreeCamAreNotOnTogether) {
     CHECK(test::choose("Camera"));
     CHECK(test::choose("Free cam (Square: land there)"));
     CHECK(!drone::isOn);
+    CHECK(test::choose("Free cam (Square: land there)")); /* off again for the next test */
 }

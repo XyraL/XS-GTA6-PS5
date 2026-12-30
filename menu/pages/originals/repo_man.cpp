@@ -22,8 +22,8 @@ constexpr int32_t mostFactor = 5;
 Vehicle target;
 Vec3 start; /* where the player got in */
 bool isStolen;
-float left;       /* seconds */
-float untilNext;  /* seconds until the menu looks for another car */
+float left;      /* seconds */
+float untilNext; /* seconds until the menu looks for another car */
 int32_t inARow;
 MapMark mark;
 
@@ -37,8 +37,8 @@ Vehicle findTarget() {
     found = 0;
     eachNear(EntityKind::Vehicle, farthest, [](const Entity &entity) {
         const Vehicle vehicle = entity.asVehicle();
-        const bool fits = vehicle.isStreetLife() && isRoadVehicle(vehicle) &&
-                          vehicle.distanceTo(Player::current()) > nearest;
+        const bool fits =
+            vehicle.isStreetLife() && isRoadVehicle(vehicle) && vehicle.distanceTo(Player::current()) > nearest;
         if (fits && randomBelow(++found) == 0) {
             chosen = vehicle;
         }
@@ -122,7 +122,7 @@ void hunt(float passed) {
     }
     if (!isInside) {
         drawTarget();
-        if (frameNumber() % markFrames == 0 && areKnown(needs<mapMarkNeeds>)) {
+        if (isTick(markFrames) && areKnown(needs<mapMarkNeeds>)) {
             mark.show(target.position());
         }
     } else {

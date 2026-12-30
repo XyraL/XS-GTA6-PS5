@@ -106,7 +106,7 @@ void frame() {
         return;
     }
     freeOwn();
-    if (frameNumber() % framesBetween == 0) {
+    if (isTick(framesBetween)) {
         forgetGone();
         const auto reach = static_cast<float>(radius);
         eachNear(EntityKind::Vehicle, reach, stopVehicle);

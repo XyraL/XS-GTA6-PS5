@@ -25,7 +25,7 @@ void updateShake() {
             menu::natives::cameraStopShake.call(1);
             shownShake = 0.0F;
         }
-    } else if (frameNumber() % framesBetween == 0 && __builtin_fabsf(wanted - shownShake) > step) {
+    } else if (isTick(framesBetween) && __builtin_fabsf(wanted - shownShake) > step) {
         menu::natives::cameraShake.call(handShake, wanted);
         shownShake = wanted;
     }
@@ -144,19 +144,18 @@ class Quake {
         constexpr uint32_t vehicleFrames = 5;
         constexpr uint32_t personFrames = 25;
         constexpr float objectReach = 30.0F;
-        const uint32_t frame = frameNumber();
-        if (frame % vehicleFrames == 0) {
+        if (isTick(vehicleFrames)) {
             eachNear(EntityKind::Vehicle, reach, joltVehicle);
             if (const Vehicle own = Player::current().vehicle()) {
                 jolt(own);
             }
         }
-        if (frame % personFrames == 0) {
+        if (isTick(personFrames)) {
             eachNear(EntityKind::Person, reach, frighten);
         }
         objects.update(Player::current().position(), objectReach, [](const Entity &object) {
             constexpr int32_t oneIn = 6;
-            if (randomBelow(oneIn) == 0) {
+            if (isTick(1) && randomBelow(oneIn) == 0) {
                 jolt(object);
             }
         });
@@ -168,7 +167,7 @@ class Quake {
         constexpr float enough = 0.5F;
         constexpr float nearest = 22.0F; /* metres */
         constexpr float farthest = 70.0F;
-        if (power_ < enough || frameNumber() % framesBetween != 0 || randomBelow(100) >= 25) {
+        if (power_ < enough || !isTick(framesBetween) || randomBelow(100) >= 25) {
             return;
         }
         const Vec3 place = randomAround(Player::current().position(), nearest, farthest);

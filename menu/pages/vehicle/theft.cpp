@@ -27,7 +27,7 @@ bool isMade(const Vehicle &vehicle) {
 /* Expensive models have one, also when the menu made the vehicle, and nobody is to look for that. */
 void removeTracker() {
     constexpr uint32_t framesBetween = 30;
-    if (frameNumber() % framesBetween != 0) {
+    if (!isTick(framesBetween)) {
         return;
     }
     const Vehicle vehicle = Player::current().vehicle();
@@ -152,7 +152,7 @@ void updateLocks() {
         openedVehicles.clear();
         return;
     }
-    if (frameNumber() % framesBetween == 0 && !Player::current().vehicle()) {
+    if (isTick(framesBetween) && !Player::current().vehicle()) {
         eachNear(EntityKind::Vehicle, reach, open);
     }
 }

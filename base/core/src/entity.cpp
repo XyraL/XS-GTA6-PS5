@@ -46,7 +46,7 @@ uintptr_t Entity::object() const {
 
 Entity Entity::of(uintptr_t object) {
     enum Mode : int32_t { Find = 0, Make = 2 };
-    auto *const find = addresses::entityHandle.function<void(uintptr_t object, Handle *out, int32_t mode)>();
+    auto *const find = addresses::entityHandle.function<void(uintptr_t object, Handle * out, int32_t mode)>();
     Handle handle;
     if (find && object) {
         find(object, &handle, Find);
@@ -174,10 +174,10 @@ void EntitySwitch::update(const Entity &entity) {
         apply_(entity_, false);
         entity_ = {};
     }
-    if (wanted.handle() && (!entity_.handle() || frameNumber() - applied_ >= applyFrames)) {
+    if (wanted.handle() && (!entity_.handle() || tickNumber() - applied_ >= applyFrames)) {
         apply_(wanted, true);
         entity_ = wanted;
-        applied_ = frameNumber();
+        applied_ = tickNumber();
     }
 }
 

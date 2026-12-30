@@ -36,8 +36,7 @@ void shootRapidly() {
     constexpr int32_t damage = 40;
     const Input &input = padInput();
     const Player player = Player::current();
-    if (frameNumber() % framesBetween != 0 || !input.isHeld(buttons::r2) || !input.isHeld(buttons::l2) ||
-        player.vehicle()) {
+    if (!isTick(framesBetween) || !input.isHeld(buttons::r2) || !input.isHeld(buttons::l2) || player.vehicle()) {
         return;
     }
     RayEnd end;
