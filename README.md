@@ -24,260 +24,146 @@
 
 ---
 
-It is built on [OpenLeonidaMenu](https://github.com/jamesst20/OpenLeonidaMenu) by James St-Pierre, which does the hard part
-and many of the features. The looks, the Customize page and the Vexx mods are ours.
-
-![Drawings of the Vexx GTA 6 mod menu on PS5 in the themes Iced Out, Neon Sign, Deep Freeze and Redline](menu/docs/menu.png)
-
-<sub>This is a drawing of the menu, not a screenshot. In the game it uses the game's own fonts and icons.</sub>
+![The Vexx menu in four themes](menu/docs/menu.png)
 
 > [!WARNING]
-> **Offline only**, on your own console. Back up your save first: some options, such as cash and
-> stats, change things that the game saves.
-
-> [!NOTE]
-> **New in v1.1:** 60 FPS and graphics options, also in the game's own settings menu. Giant and tiny people and cars.
-> Maps, cars and outfits from **XML files**, and mods that were made for the PC version (**.asi and .dll**, full use may only work with the PKG version).
-> Your settings, outfits and saved cars stay. If something does not work for you, please [tell me](https://github.com/XyraL/XS-GTA6-PS5/issues).
+> **Offline only.** Back up your save first. Cash and stats stay in your save.
 
 ## What it supports
 
-| Game version | Title ID | PS5 firmware | PKG | Retail (PSN) |
-|---|---|---|---|---|
-| **V3** (`01.003.001`) | `PPSA01547`, `PPSA38500`, `PPSA29660` | 14.40 to 14.42 | Yes | Yes, load kstuff first |
-| **V2** (`01.002.001`) | `PPSA01547`, `PPSA38500` | 14.40 to 14.42 | Yes | Yes, load kstuff first |
+| Game version | Title ID | PS5 firmware |
+|---|---|---|
+| **V3** (`01.003.001`) | `PPSA01547`, `PPSA38500`, `PPSA29660` | 14.40 to 14.42 |
+| **V2** (`01.002.001`) | `PPSA01547`, `PPSA38500` | 14.40 to 14.42 |
 
-**Confirmed by players so far:** V3 `PPSA01547` on 14.40 by me, and V2 `PPSA38500` on 14.42 by
-[zodyking](https://github.com/zodyking).
+Works with PKG and retail (PSN) copies. On retail, load [kstuff-ng 14.xx](https://github.com/Fenix46/kstuff-ng-14.xx/releases) first. *Shoot anywhere* and *Hurt protected people* don't work there.
 
-- On retail copies, *Shoot anywhere* and *Hurt protected people* do nothing. Those two need to change code that a retail copy locks.
-- The menu leaves other game versions alone. Other firmware is untested.
-
-To check your game version, highlight the game on the PS5 home screen, press **Options** and choose **Information**.
-
-## What you need
-
-- A jailbroken PS5 with an **ELF loader listening on port 9021**
-- GTA 6 in a version from the table above
-- With a **retail** copy on 14.40 to 14.42: [kstuff-ng 14.xx](https://github.com/Fenix46/kstuff-ng-14.xx/releases), loaded before the menu
-- A PC on the same network as the PS5
-- **NetCat GUI** on the PC, or any other tool that sends a file to an IP address and port. NetCat GUI is not included, as
-  it is someone else's program. Be careful where you download it, since there are fake copies around.
+To check your version, highlight the game, press **Options** and choose **Information**.
 
 ## How to inject it
 
-1. Back up your save.
-2. Download `vexx-gta6-v1.1.elf` from [Releases](https://github.com/XyraL/XS-GTA6-PS5/releases).
-3. Jailbreak your PS5 and make sure your ELF loader is running. With a retail copy, load kstuff now.
-4. Open GTA 6 and load all the way into the game. If another menu is already loaded, close the game and open it again first.
-5. In NetCat GUI, enter your PS5's IP address and port `9021`, drag the file in, and click **Inject Payload**.
-   The IP is on the PS5 under **Settings > Network > Connection Status > View Connection Status**.
-6. The game shows which buttons open the menu: **R3 + D-pad Right**.
+You need a jailbroken PS5 with an ELF loader on port `9021`, and a PC on the same network.
 
-Nothing is installed and your game files are not changed. Send it again each time you start the game. Your settings and
-scripts are kept in `/data/xyralscripts/` on the PS5.
+1. Download `vexx-gta6-v1.1.elf` from [Releases](https://github.com/XyraL/XS-GTA6-PS5/releases).
+2. Start your ELF loader. On a retail copy, load kstuff too.
+3. Open GTA 6 and load into the game.
+4. Send the file to your PS5's IP address, port `9021`, with [XyraL Toolbox](https://github.com/XyraL/XS-Toolbox/releases) or NetCat GUI.
+5. Press **R3 + D-pad Right**.
 
-## Vexx Originals
+Send it again each time you start the game. Your settings are kept.
 
-Mods that only this menu has. Your records are kept.
+## Features
 
-| | What it does |
+| Tab | |
 |---|---|
-| Speed Bomb | Get your car up to speed and stay above it, or it blows up. Getting out counts as too slow |
-| Heat Check | The stars never go away. How long do you last? If you like, every minute pays |
-| Drift Points | Points while you slide, up to five times as much for a long one. A crash takes it all |
-| Repo Man | Find the marked car, steal it and get it 250 m away. Each one in a row pays more |
-| Ride Swap | Your car turns into another one every few seconds, at full speed |
-| Midas Touch | Every car you get into turns to gold, silver, bronze, hot pink, purple, blue or black. Cars near you too, if you like |
-| Money Rain | Bags of cash appear around you |
+| **Vexx** | Vexx Originals, powers, one-tap modes, Chaos Roulette, Race & Stunt Maker, Lua scripts, XML files, PC mods, Performance mode |
+| **Self** | God mode, health, movement, flying, animations, cash and stats, body, outfits, characters, giant or tiny |
+| **Vehicles** | Spawn, customize, paint, size, license plate, handling, stunts, towing, radio, your own music |
+| **Weapons** | Weapons, ammo, aimbot, special bullets, fun guns |
+| **Police** | Wanted level, what the police do, 32 police vehicles |
+| **People & Objects** | Bodyguards, companions, convoy, chauffeur, objects, people and animals |
+| **World** | Weather, time, gravity, traffic, natural disasters, zombies, Purge night, more gore, bank vaults (V3), skip cutscenes |
+| **Teleport** | Waypoint, places, hidden maps, saved locations, collectibles (V3) |
+| **Camera & HUD** | 60 FPS and graphics options, Bodycam, Photo Mode, drone, effects, map, ESP |
+| **Settings** | 30 themes, colours, fonts, layout, hotkeys, quick wheel, active mods |
 
-## New in v1.1
+**Vexx Originals**
 
-![The pages Frame Rate & Graphics, Character Size, Vehicle Size, XML Files and PC Mods, and the tab Vexx, of the Vexx GTA 6 mod menu](menu/docs/new-in-v1.1.png)
-
-| | What it does |
+| | |
 |---|---|
-| 60 FPS | The game runs at up to 60 pictures a second instead of 30. How often it gets there depends on where you are |
-| Graphics options | A smaller picture size, and less in shadows, reflections, fog and the distance, to get closer to 60 |
-| Vexx tab in the game's settings | These options and more under **Pause > Settings > Vexx**. PKG version only; everywhere else they are in the menu |
-| Character size | Be a giant or tiny, everybody else too, or a mix. A giant's steps shake the ground and knock people and cars over |
-| Vehicle size | Your car as big as a house or as small as a toy, or everybody's near you |
-| Object size | For objects that you place |
+| Speed Bomb | Stay above the speed or your car blows up |
+| Heat Check | Stars that never go away |
+| Drift Points | Points for every slide, up to five times as much for a long one |
+| Repo Man | Steal the marked car and get it 250 m away |
+| Ride Swap | Your car turns into another one every few seconds |
+| Midas Touch | Every car you get into turns to gold |
+| Money Rain | Bags of cash around you |
 
-[XML files](#maps-cars-and-outfits-from-xml-files) and [PC mods](#pc-mods-asi-and-dll) are new too.
+**Powers and disasters**
 
-## Powers and disasters
+![Drone, Bodycam, natural disasters, powers, police vehicles and zombies](menu/docs/powers.png)
 
-![The pages FPV & attack drone, Bodycam, Natural disasters, Powers, Police vehicles and Zombies & Purge of the Vexx GTA 6 mod menu](menu/docs/powers.png)
-
-| | What it does |
+| | |
 |---|---|
-| Rewind | Hold a button to go back up to 10 seconds, with your car, your speed and your health |
-| Stop time | Everybody and every car around you stands still, and you keep moving |
-| Portals | Put two, then walk or drive through. With a portal gun, and traffic can use them too |
-| Tornadoes | They come after you and pull in cars, people and things |
-| Earthquake | The ground shakes, cars jump, the lights go out, and two weaker ones follow |
-| Hurricane | Strong wind, lightning, power cuts, rising water, and tornadoes in it |
-| FPV & attack drone | Easy or acro controls. Drop bombs, or fly it into a target |
-| Bodycam | See the game through a police camera, on foot and in the car, with the date, the time and a badge number. Chest, shoulder or helmet, and a dashcam |
-| Police vehicles | 32 of them, in 193 looks |
-| Purge night | Sirens at 22:00, the city goes dark, and everybody fights until 06:00. Nothing is a crime, and they come for you too if you like |
+| Rewind | Go back up to 10 seconds, car included |
+| Stop time | Everything stands still except you |
+| Portals | Place two and walk or drive through |
+| Natural disasters | Tornadoes, earthquakes, hurricanes |
+| Attack drone | Drop bombs or fly it into a target |
+| Bodycam | Police camera on foot and in the car |
+| Purge night | From 22:00 to 06:00, nothing is a crime |
+
+**New in v1.1**
+
+![Frame Rate & Graphics, Character Size, Vehicle Size, XML Files and PC Mods](menu/docs/new-in-v1.1.png)
+
+| | |
+|---|---|
+| 60 FPS | Up to 60 instead of 30, depending on where you are |
+| Graphics options | Resolution, shadows, reflections, fog, distance |
+| Vexx tab | In the game under **Pause > Settings > Vexx**. PKG only |
+| Sizes | Giant or tiny people, cars and objects |
 
 ## Lua scripts
 
-Vexx runs small mods that people write in **Lua**. Put a `.lua` file into `/data/xyralscripts/scripts/` on the PS5, and it
-shows up under **Vexx > Vexx Scripts** with its own page, even while you play. A script can also come as an `.elf` that you send
-like Vexx itself, so that you need no FTP.
-
-- No scripts are included. You choose which ones you want.
-- A script can only use the game. It cannot reach your files or the internet.
-- When a script has a mistake, the menu shows the line, and everything else goes on.
-
-**Want to write one?** The [script guide](menu/docs/SCRIPTS.md) has everything with examples: rows in the menu, cars, people,
-marks on the map, texts on the screen, and events.
+Put `.lua` files into `/data/xyralscripts/scripts/` and open **Vexx > Vexx Scripts**. No scripts are included.
+Write your own: [script guide](menu/docs/SCRIPTS.md).
 
 ## Maps, cars and outfits from XML files
 
-Put `.xml` files that others made with **Menyoo** for GTA 5 into `/data/xyralscripts/xml/`, and load them under **Vexx > XML files**.
-You can also save your own map, car or outfit there and share the file.
-
-- Things that GTA 6 does not have are left out, and the page says how many.
-- A map from GTA 5 can be put in front of you, as the city is another one.
+Put Menyoo `.xml` files into `/data/xyralscripts/xml/` and open **Vexx > XML files**. You can save your own there too. Anything GTA 6 doesn't have is left out.
 
 ## PC mods (.asi and .dll)
 
-Vexx can run mods that were made for the PC version with the script hook **ViceHook**. Put them into
-`/data/xyralscripts/mods/`, start the game and Vexx, and switch them on under **Vexx > PC mods**.
+Put mods made for **ViceHook** into `/data/xyralscripts/mods/` and turn them on under **Vexx > PC mods**.
 
-- **Full use may only work with the PKG version of the game.** Retail copies do not take code from others.
-- Not every mod can work: those that change the PC version's code or draw with DirectX do not.
-- None are included. Only use mods from people you trust.
+- Full use may only work on PKG.
+- Mods that change the PC version's code or use DirectX don't work.
+- Only use mods from people you trust.
 
-The [guide for PC mods](menu/docs/PC_MODS.md) says what works and how to make one.
-
-## Also only in Vexx
-
-| | What it does |
-|---|---|
-| One-tap modes | *Untouchable*, *Gun show*, *Street racer*, *Superhero*, *Ghost* and *Stunt driver*, and *My mode*: keep the mods that are on now, and switch them all on again later |
-| Chaos Roulette | A countdown on the screen, then something random: a free car, fireworks, flying cars, a new ride, cash rain, three stars and more. With ready-made lists and three of your own |
-| Race & Stunt Maker | Drive around and drop gates, place ramps, containers and hay bales, then race in laps or one way against your best time. Five tracks are kept |
-| Photo Mode | The world stands still while you fly around with a camera: zoom, tilt, filters, cinema bars, and your character hidden if you like |
-| Performance mode | Fewer cars and people, no blur or glow, and the frame rate on the screen |
-| Surprise me, Fast car, Fireworks finale | One press, and it happens |
-
-## Make it yours
-
-Everything about how the menu looks is under **Settings > Customize Menu**:
-
-| | What it does |
-|---|---|
-| 30 themes | The first ten have a 3D header of their own: *Iced Out*, *Chrome Sunset*, *Neon Sign*, *Candy*, *Deep Freeze*, *Blackout*, *Redline*, *Ultraviolet*, *Platinum* and *Rose Gold* |
-| Header | The one of the theme, or always the same |
-| Menu looks | Layout, colours and fonts in one press, from *Iced Out* to the *First version* |
-| Live themes | Menu colours that move: *Vice sunset*, *RGB*, *Pulse*, *Police* and *Shine* |
-| Colours, fonts and layout | A colour for each part, the fonts, the size, the place and what is shown |
-| My looks | Keep up to three looks you made |
-| Name tag | Your own text in a corner, with the time and your speed |
-
-## Everything else
-
-| Tab | What it does |
-|---|---|
-| Vexx | Vexx Originals, powers, one-tap modes, Chaos Roulette, Race & Stunt Maker, your Lua scripts, XML files, PC mods and Performance mode |
-| Self | God mode, health, movement, flying, abilities, animations, cash and stats, body and face shape, outfits, other characters, and their size |
-| Vehicles | Spawn, customize, paint, your own license plate, handling, driving, stunts, protection, towing, the radio and your own music |
-| Weapons | Give weapons, ammo, aimbot, special bullets and fun guns |
-| Police | Your wanted level: set, clear or freeze it, what the police do, and police vehicles |
-| People & Objects | Bodyguards with formations and weapons, companions, a convoy, a chauffeur, and objects, people and animals to place |
-| World | Weather, time, gravity, traffic, natural disasters, zombies, Purge night, more gore, bank vaults (V3 only), smoke and other effects, missions and skip cutscenes |
-| Teleport | The waypoint, many places, hidden maps, your own saved locations, and a finder for collectibles (V3 only) |
-| Camera & HUD | Bodycam, Photo Mode, the drone, camera and screen effects, the map, the frame rate on the screen, and ESP |
-| Settings | Themes, headers, colours, fonts and your own looks, hotkeys, the quick wheel, and all active mods in one list |
-
-Long lists such as vehicles and weapons show a picture of what you are about to choose.
+More in the [PC mods guide](menu/docs/PC_MODS.md).
 
 ## Controls
 
-| Button | What it does |
+| Button | |
 |---|---|
-| R3 + D-pad Right | Open or close the menu |
-| R3 + D-pad Left | The quick wheel, while D-pad Left is held: point with the right stick, then let go of D-pad Left (Circle: use nothing) |
-| D-pad Up / Down | Move |
-| D-pad Left / Right | Change a value |
-| Cross | Choose |
-| Circle | Go back |
-| Triangle | Put the row on the quick wheel, or take it off |
-| L1 / R1 | The previous or next section. Not in the looks *One panel* and *First version* |
-| R3 | Search: type a word, and see the rows with it from the shown page and those below it, long lists included |
+| R3 + D-pad Right | Open or close |
+| R3 + D-pad Left | Quick wheel |
+| D-pad | Move, change a value |
+| Cross / Circle | Choose / back |
+| Triangle | Add to the quick wheel |
+| L1 / R1 | Change section |
+| R3 | Search |
 
-The game keeps the sticks and all other buttons, so you can walk and drive while the menu is open.
+You can walk and drive with the menu open.
 
 ## Problems
 
-| What you see | What to do |
+| What you see | Fix |
 |---|---|
-| NetCat GUI cannot connect | Check the IP, and that the PC and PS5 are on the same network. Make sure the ELF loader is running and the port is 9021. |
-| "Already running." | It is loaded. Press **R3 + D-pad Right** in the game. |
-| "Story mode did not start. Send the menu again." | Load all the way into the game, then send the file again |
-| "This copy of the game needs kstuff." | You have a retail copy. Load kstuff, then send the menu again. |
-| "The menu could not be loaded. See loader.log." | Your game version or copy is probably not supported. The log says why. |
-| You liked the old look more | *Settings > Customize Menu > My looks > Use look 3*, or *Settings > Customize Menu > Menu looks > First version* |
-| Anything else | [Open an issue](https://github.com/XyraL/XS-GTA6-PS5/issues) with your firmware, game version and `/data/xyralscripts/loader.log` |
+| Can't connect | Check the IP address and that your ELF loader is running on port 9021 |
+| "Already running." | Press R3 + D-pad Right in the game |
+| "Story mode did not start. Send the menu again." | Load into the game, then send it again |
+| "This copy of the game needs kstuff." | Load kstuff, then send it again |
+| "The menu could not be loaded. See loader.log." | Your game version is probably not supported |
+
+Anything else: [open an issue](https://github.com/XyraL/XS-GTA6-PS5/issues) with your firmware, game version and `/data/xyralscripts/loader.log`.
 
 ## Build
 
-The SDK must know the console's firmware, or the payload ends before it starts. Release v0.50 stops at 14.22; 14.40 and
-14.42 came later, in its source.
-
-You need `clang`, `ld.lld`, `llvm-objcopy` and `llvm-nm` (LLVM), Python 3.9 or newer, and for the
-payload the PS5 payload SDK (the ready-made release, which has the C++ library) in `/opt/ps5-payload-sdk` or wherever `PS5_PAYLOAD_SDK` points.
+You need LLVM (`clang`, `ld.lld`, `llvm-objcopy`, `llvm-nm`), Python 3.9+ and the PS5 payload SDK in `/opt/ps5-payload-sdk` or at `PS5_PAYLOAD_SDK`. SDK release v0.50 stops at firmware 14.22, so use its source for 14.40 and 14.42.
 
 ```sh
-make                              # build/xyralscripts.elf, with debug information
-make release                      # a build to give away, in build/release/
-make deploy PS5_HOST=<address>    # build it and send it to the console, port 9021
-make test                         # run the tests on your computer
-make check                        # everything that must pass before a commit
-make help                         # the other commands
+make release                      # build/release/
+make deploy PS5_HOST=<address>    # build and send to port 9021
+make test                         # run the tests
+make check                        # everything before a commit
 ```
 
-On macOS, put Homebrew's LLVM on the path first: `export PATH="$PATH:/opt/homebrew/opt/llvm/bin"`.
-`make check` also needs `clang-format`, `clang-tidy` and `ruff`.
+Docs: [Lua scripts](menu/docs/SCRIPTS.md) · [PC mods](menu/docs/PC_MODS.md) · [Make your own menu](base/docs/FORKING.md) · [API](base/docs/API.md) · [Offsets](base/docs/OFFSETS.md) · [Loader](base/docs/LOADER.md) · [Rendering](base/docs/RENDERING.md) · [Natives](base/docs/NATIVES.md) · [Hooks](base/docs/HOOKS.md)
 
-You can send the payload before starting the game or while playing. A notification shows that it is
-running. It waits for story mode, then the game shows which buttons open the menu: **R3 + D-pad Right**
-unless changed in the settings. The log and settings are in `/data/xyralscripts/` on the console.
+## Credits
 
-## More
+Built on [OpenLeonidaMenu](https://github.com/jamesst20/OpenLeonidaMenu) by James St-Pierre. Everyone else is in [CREDITS.md](CREDITS.md).
 
-- [SCRIPTS.md](menu/docs/SCRIPTS.md): write your own Lua scripts for Vexx
-- [PC_MODS.md](menu/docs/PC_MODS.md): mods for the PC version in Vexx
-- [FORKING.md](base/docs/FORKING.md): make your own menu, with an example, and keep it up to date
-- [API.md](base/docs/API.md): what a page or feature can use
-- [OFFSETS.md](base/docs/OFFSETS.md): game addresses, and supporting another game version
-- [LOADER.md](base/docs/LOADER.md): how the menu gets into the game
-- [RENDERING.md](base/docs/RENDERING.md): how it is drawn
-- [NATIVES.md](base/docs/NATIVES.md) and [HOOKS.md](base/docs/HOOKS.md): facts about the game
-
-## Credits and license
-
-- **James St-Pierre (jamesst20)**: OpenLeonidaMenu, which this menu is built on, and the way it loads into retail copies
-- **ziernaht, ReSo72 and toshixxxx**: their work on OpenLeonidaMenu v0.5, which v0.3 includes
-- **[OpenLeonidaModified](https://github.com/ThePirateStoner/OpenLeonidaModified)** by the VI Emotes contributors (MIT): how the game keeps
-  collectibles and holds doors open
-- **[LeonidaX](https://github.com/a0yark/LeonidaX)** by a0yark (MIT), Basic Menu and gta6karte.de: where the collectibles are
-- **[Kerosene](https://github.com/ACDevkit/Kerosene)** (MIT): when a cutscene can be skipped
-- **[rage.tools](https://github.com/ragetools/rage.tools)** (MIT): names of animations
-- **[VISE](https://github.com/letilav0/VISE)** by letilav0 (MIT): how the game keeps the bones of people
-- **[ML6](https://github.com/ClumsyPandal1/ML6)** by ClumsyPandali and the ML6 contributors (MIT): how the game's settings menu is put together
-- **[ViceTuner](https://github.com/HSgod/ViceTuner)** and **[ViceFX](https://github.com/windystrife/ps5-vicefx)**: they showed that 60 FPS and other graphics are possible on PS5. The code here is our own
-- **[ViceHook](https://github.com/0x000NULL/vicehook)** by 0x000NULL (MIT): the functions that PC mods use, by its public header
-- **[Lua](https://www.lua.org/)** 5.4 by Lua.org, PUC-Rio (MIT): the language of the scripts
-- **[zodyking](https://github.com/zodyking)**: testing
-- **XyraLScripts**: the looks, the themes, the Vexx mods and the script support
-
-MIT, see [LICENSE](LICENSE).
-
-Unofficial fan project, not affiliated with Rockstar Games, Take-Two or Sony. Grand Theft Auto artwork and logos belong to
-Rockstar Games and are not covered by the license. Use it at your own risk.
+[MIT](LICENSE). Not affiliated with Rockstar Games, Take-Two or Sony. Grand Theft Auto artwork belongs to Rockstar Games.
