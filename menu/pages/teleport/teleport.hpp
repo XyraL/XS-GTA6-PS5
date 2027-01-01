@@ -23,6 +23,9 @@ extern const ol::Feature toVehiclesFeature;
 extern bool showsAreaNames;
 extern const ol::Feature areaNamesFeature;
 
+/* Where the player is, in their language, or "". Not for every frame: it is searched for in all texts of the game. */
+const char *playerAreaName();
+
 inline constexpr auto areaNamesNeeds =
     ol::listOf<menu::addresses::personAreaPlace, menu::addresses::personAreas, menu::values::areaNames,
                menu::values::areaOnWater, ol::values::entityId, ol::addresses::textFiles>;

@@ -6,6 +6,10 @@
 extern int32_t trafficPercent;
 extern int32_t peoplePercent;
 
+/* No more than this of both, for as long as somebody needs it. It is not saved. */
+extern int32_t streetLimit;
+inline constexpr int32_t noStreetLimit = 1000;
+
 inline constexpr int32_t normalPercent = 100;
 inline constexpr ol::IntRange trafficRange = {.min = 0, .max = 300, .step = 20, .initial = normalPercent};
 inline constexpr ol::IntRange peopleRange = {.min = 0, .max = 160, .step = 20, .initial = normalPercent};

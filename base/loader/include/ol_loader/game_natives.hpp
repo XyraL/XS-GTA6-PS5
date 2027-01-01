@@ -14,4 +14,7 @@ namespace ol::loader {
  */
 std::vector<GameNative> findNatives(const Process &process, uint64_t start, uint64_t end);
 
+/* Where one of them is, or 0 when it was not found. */
+uint64_t handlerOf(const std::vector<GameNative> &natives, uint64_t id);
+
 } // namespace ol::loader

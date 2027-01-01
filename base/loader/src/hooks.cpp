@@ -152,31 +152,42 @@ std::optional<CallSite> readCall(const Game &game, AddressId place, uint64_t tra
     return CallSite{.address = address, .code = *code};
 }
 
+/* The places that give the frames, with `tick` in them. Empty when they are not as expected. */
+std::vector<Patch> frameHooks(const Game &game, const LoadedCore &core, FramesFrom frames,
+                              TrampolineWriter &trampolines) {
+    if (frames == FramesFrom::Scripts) { /* like the others, the tick comes after the routine, and leaves its result */
+        const std::optional<Slot> script = readSlot(game, "script", addresses::scriptSlot);
+        if (!script || !isExpected(game, *script, addresses::scriptRoutine)) {
+            return {};
+        }
+        return {script->patchTo(trampolines.add(renderTrampoline(script->routine, core.tick)))};
+    }
+    const std::optional<CallSite> first = readCall(game, addresses::frameHook, core.trampolines);
+    const std::optional<CallSite> second = readCall(game, addresses::secondFrameHook, core.trampolines);
+    if (!first || !second) {
+        return {};
+    }
+    const uint64_t target = trampolines.add(frameTrampoline(game.address(addresses::lockAcquire), core.tick));
+    return {first->patchTo(target), second->patchTo(target)};
+}
+
 } // namespace
 
-bool installHooks(const Game &game, const LoadedCore &core) {
-    const uint64_t lockAcquire = game.address(addresses::lockAcquire);
-    const std::optional<CallSite> frame = readCall(game, addresses::frameHook, core.trampolines);
-    const std::optional<CallSite> secondFrame = readCall(game, addresses::secondFrameHook, core.trampolines);
-    if (!frame || !secondFrame) {
-        return false;
-    }
-
-    const std::optional<Slots> slots = readSlots(game);
-    if (!slots) {
-        return false;
-    }
-
+bool installHooks(const Game &game, const LoadedCore &core, FramesFrom frames) {
     TrampolineWriter trampolines(core.trampolines);
-    const uint64_t frameTarget = trampolines.add(frameTrampoline(lockAcquire, core.tick));
-    const std::vector<Patch> patches = {
-        frame->patchTo(frameTarget),
-        secondFrame->patchTo(frameTarget),
-        slots->pad.patchTo(trampolines.add(padTrampoline(slots->pad.routine, core.pad))),
-        slots->render.patchTo(trampolines.add(renderTrampoline(slots->render.routine, core.render))),
-        slots->image.patchTo(trampolines.add(imageTrampoline(slots->image.routine, core.image))),
-        slots->sound.patchTo(trampolines.add(soundTrampoline(slots->sound.routine, core.sound))),
-    };
+    std::vector<Patch> patches = frameHooks(game, core, frames, trampolines);
+    const std::optional<Slots> slots = readSlots(game);
+    if (patches.empty() || !slots) {
+        return false;
+    }
+    for (const Patch &patch : {
+             slots->pad.patchTo(trampolines.add(padTrampoline(slots->pad.routine, core.pad))),
+             slots->render.patchTo(trampolines.add(renderTrampoline(slots->render.routine, core.render))),
+             slots->image.patchTo(trampolines.add(imageTrampoline(slots->image.routine, core.image))),
+             slots->sound.patchTo(trampolines.add(soundTrampoline(slots->sound.routine, core.sound))),
+         }) {
+        patches.push_back(patch);
+    }
     if (!trampolines.write(game.process)) {
         log("hooks: could not write the trampolines");
         return false;

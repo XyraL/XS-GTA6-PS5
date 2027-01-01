@@ -6,7 +6,7 @@ using namespace ol;
 
 namespace {
 
-constexpr int32_t characters = 8;
+constexpr int32_t characters = plate::longest;
 
 /* The pieces that a vehicle is drawn with. */
 constexpr uintptr_t groupCount = 0x844;
@@ -54,6 +54,19 @@ Glyphs glyphsOf(const Font &font, const char *text) {
         half = (half << 8U) | glyphOf(font, at >= 0 && at < length ? text[at] : ' ');
     }
     return glyphs;
+}
+
+/* The character with this picture, or a space. */
+char characterOf(const Font &font, uint8_t glyph) {
+    constexpr uint8_t digits = 10;
+    constexpr uint8_t letters = 26;
+    if (glyph >= font.firstDigit && glyph < font.firstDigit + digits) {
+        return static_cast<char>('0' + (glyph - font.firstDigit));
+    }
+    if (glyph >= font.firstLetter && glyph < font.firstLetter + letters) {
+        return static_cast<char>('A' + (glyph - font.firstLetter));
+    }
+    return ' ';
 }
 
 /* 0 when it has none, or a plain one without a font. */
@@ -120,8 +133,10 @@ const char *const texts[] = {
     "4 SALE", "NOT MINE", "OOPS",    "BYE BYE",  "NO PLATE", "00000000", nullptr,
 };
 
-bool write(const Vehicle &vehicle, const char *text) {
-    const uintptr_t drawing = drawingOf(vehicle.object()).drawing;
+namespace {
+
+/* Of a vehicle, or 0. */
+uintptr_t fontIn(uintptr_t drawing) {
     uintptr_t font = 0;
     if (drawing) {
         eachPlatePiece(drawing, [&font](uintptr_t piece) {
@@ -132,6 +147,42 @@ bool write(const Vehicle &vehicle, const char *text) {
             return font == 0;
         });
     }
+    return font;
+}
+
+} // namespace
+
+bool read(const Vehicle &vehicle, char (&out)[longest + 1]) {
+    const uintptr_t drawing = drawingOf(vehicle.object()).drawing;
+    const uintptr_t font = fontIn(drawing);
+    out[0] = '\0';
+    if (!font) {
+        return false;
+    }
+    Glyphs glyphs = {};
+    eachPlatePiece(drawing, [&glyphs](uintptr_t piece) {
+        glyphs = memory::read<Glyphs>(piece + shownGlyphs);
+        return false;
+    });
+    const auto known = memory::read<Font>(font);
+    int32_t length = 0;
+    int32_t used = 0;
+    for (int32_t i = 0; i < longest; i++) {
+        constexpr uint32_t bits = 8;
+        const uint32_t shift = (3U - (static_cast<uint32_t>(i) % 4U)) * bits;
+        const char character = characterOf(known, static_cast<uint8_t>(glyphs.halves[i / 4] >> shift));
+        if (character != ' ' || used > 0) {
+            out[used++] = character;
+        }
+        length = character != ' ' ? used : length;
+    }
+    out[length] = '\0';
+    return true;
+}
+
+bool write(const Vehicle &vehicle, const char *text) {
+    const uintptr_t drawing = drawingOf(vehicle.object()).drawing;
+    const uintptr_t font = fontIn(drawing);
     if (!font) {
         return false;
     }

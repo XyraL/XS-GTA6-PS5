@@ -112,13 +112,13 @@ std::string runOnce(const std::string &text) {
 
 TEST(formatsNumbersLikeTheUsualLibrary) {
     std::mt19937_64 random(1);
-    const char *const formats[] = {"%.14g", "%.17g", "%g",     "%.3f",  "%f",      "%10.2f", "%-12.3e|", "%+.0f",
-                                   "% g",   "%#g",   "%08.2f", "%.0e",  "%E",      "%G",     "%#.0f",    "%.30g",
-                                   "%.20f", "%5g",   "%-9g|",  "%+08g", "%.1f",    "%.2f",   "%.40e",    "%015.4g"};
-    const double special[] = {0.0,    -0.0,  1.0,    0.1,   0.5,     1.5,      2.5,       0.125, 9.995,  99.5,
-                              999.5,  1e15,  1e16,   1e17,  123456.0, 1234567.0, 0.0001,  1e-5,  1e300,  5e-324,
-                              1.7e308, 1e22, 1e23,   -1.25, INFINITY, -INFINITY, 4.35,    0.3,   1e100,
-                                   2.2250738585072014e-308};
+    const char *const formats[] = {"%.14g", "%.17g", "%g",     "%.3f",  "%f",   "%10.2f", "%-12.3e|", "%+.0f",
+                                   "% g",   "%#g",   "%08.2f", "%.0e",  "%E",   "%G",     "%#.0f",    "%.30g",
+                                   "%.20f", "%5g",   "%-9g|",  "%+08g", "%.1f", "%.2f",   "%.40e",    "%015.4g"};
+    const double special[] = {
+        0.0,     -0.0, 1.0,  0.1,   0.5,      1.5,       2.5,    0.125, 9.995, 99.5,
+        999.5,   1e15, 1e16, 1e17,  123456.0, 1234567.0, 0.0001, 1e-5,  1e300, 5e-324,
+        1.7e308, 1e22, 1e23, -1.25, INFINITY, -INFINITY, 4.35,   0.3,   1e100, 2.2250738585072014e-308};
     for (const char *const format : formats) {
         for (const double value : special) {
             CHECK_EQUAL(mine(format, value), theirs(format, value));
@@ -135,8 +135,8 @@ TEST(formatsNumbersLikeTheUsualLibrary) {
 }
 
 TEST(formatsWholeNumbersAndTextLikeTheUsualLibrary) {
-    const char *const formats[] = {"%d", "%5d", "%-5d|", "%05d", "%+d", "% d", "%.3d", "%8.3d", "%x", "%X", "%#x",
-                                   "%o", "%#o", "%u"};
+    const char *const formats[] = {"%d",    "%5d", "%-5d|", "%05d", "%+d", "% d", "%.3d",
+                                   "%8.3d", "%x",  "%X",    "%#x",  "%o",  "%#o", "%u"};
     for (const char *const format : formats) {
         for (const int value : {0, 1, -1, 42, -42, 1000, INT32_MAX, INT32_MIN}) {
             CHECK_EQUAL(mine(format, value), theirs(format, value));
@@ -163,10 +163,27 @@ TEST(readsNumbersLikeTheUsualLibrary) {
         CHECK_EQUAL(mineEnd - text.c_str(), theirEnd - text.c_str());
         CHECK(stepsBetween(my, their) <= 1);
     };
-    for (const char *const text : {"0", "1", "-1.5", ".5", "5.", "1e3", "1e+3x", "1e", "1e-", "  12 ", "", ".", "-",
+    for (const char *const text : {"0",
+                                   "1",
+                                   "-1.5",
+                                   ".5",
+                                   "5.",
+                                   "1e3",
+                                   "1e+3x",
+                                   "1e",
+                                   "1e-",
+                                   "  12 ",
+                                   "",
+                                   ".",
+                                   "-",
                                    "1.7976931348623157e308",
-                                   "1e400", "1e-400", "4.9e-324", "0.1", "0.30000000000000004",
-                                       "123456789012345678901234567890", "0e99999999999"}) {
+                                   "1e400",
+                                   "1e-400",
+                                   "4.9e-324",
+                                   "0.1",
+                                   "0.30000000000000004",
+                                   "123456789012345678901234567890",
+                                   "0e99999999999"}) {
         check(text);
     }
     int32_t different = 0;
@@ -187,8 +204,8 @@ TEST(calculatesLikeTheUsualLibrary) {
     const WideNumbers wide;
     std::mt19937_64 random(3);
     const auto isClose = [](double a, double b) { return stepsBetween(a, b) <= 1; };
-    const double special[] = {0.0, -0.0, 1.0, -1.0, 0.5, 2.0, -2.0, 3.0, 10.0, 1e-300, 1e300, 0.1, 100.0, INFINITY,
-                              -INFINITY, NAN};
+    const double special[] = {0.0,  -0.0,   1.0,   -1.0, 0.5,   2.0,      -2.0,      3.0,
+                              10.0, 1e-300, 1e300, 0.1,  100.0, INFINITY, -INFINITY, NAN};
     const auto checkOne = [&](double x) {
         CHECK(isClose(libc::floor(x), std::floor(x)));
         CHECK(isClose(libc::ceil(x), std::ceil(x)));
@@ -323,8 +340,8 @@ TEST(tellsWhereAnErrorIs) {
 
 TEST(scriptsCanDoNoHarm) {
     test::start();
-    for (const char *const name : {"io", "os", "debug", "package", "require", "dofile", "loadfile", "print", "warn",
-                                   "string.dump"}) {
+    for (const char *const name :
+         {"io", "os", "debug", "package", "require", "dofile", "loadfile", "print", "warn", "string.dump"}) {
         CHECK_EQUAL(runOnce("return tostring(" + std::string(name) + ")"), "nil");
     }
     CHECK_EQUAL(runOnce("return tostring(load('return 5')())"), "5");
@@ -366,13 +383,16 @@ TEST(stopsScriptsThatTakeTooLong) {
     Script script;
     lua_State *const state = script.state();
     char error[64];
-    CHECK(runLua(state, [](lua_State *lua) {
-        lua_register(lua, "sleep", [](lua_State *) {
-            test::game.clock += 1000;
+    CHECK(runLua(
+        state,
+        [](lua_State *lua) {
+            lua_register(lua, "sleep", [](lua_State *) {
+                test::game.clock += 1000;
+                return 0;
+            });
             return 0;
-        });
-        return 0;
-    }, nullptr, error));
+        },
+        nullptr, error));
     CHECK_EQUAL(script.run("for i = 1, 100 do sleep() end return 'done'"), "done");
     CHECK_EQUAL(script.run("while true do sleep() end"), "error: script:1: this ran too long without Wait()");
 }
@@ -387,15 +407,35 @@ TEST(limitsTheMemoryOfAScript) {
     CHECK(openLua(1000) == nullptr);
 }
 
+/* The stack of a program cannot grow at the limit, even when there is a lot that nobody uses. */
+TEST(cleansUpBeforeTheLimit) {
+    test::start();
+    constexpr int most = 0x20000;
+    Script script(most);
+    CHECK_EQUAL(script.run("kept = {} for i = 1, 700 do kept[i] = {i} end return #kept"), "700");
+    std::string wrong;
+    for (int run = 0; run < 3000 && wrong.empty(); run++) {
+        const std::string answer =
+            script.run("local function deep(n) if n == 0 then return 0 end return 1 + deep(n - 1) end "
+                       "for i = 1, 60 do local t = {i, i} end "
+                       "return coroutine.wrap(function() return deep(60) end)()");
+        if (answer != "60") {
+            wrong = answer;
+        }
+    }
+    CHECK_EQUAL(wrong, "");
+    CHECK_EQUAL(script.run("return #kept"), "700");
+}
+
 TEST(stopsCallsThatGoTooDeep) {
     test::start();
     CHECK_EQUAL(Script(0x200000).run("local function f() return 1 + f() end return f()"),
                 "error: script:1: stack overflow");
-    CHECK(runOnce("local function f(s) return (s:gsub('.', f)) end return f('a')")
-              .find("C stack overflow") != std::string::npos);
+    CHECK(runOnce("local function f(s) return (s:gsub('.', f)) end return f('a')").find("C stack overflow") !=
+          std::string::npos);
     CHECK(runOnce("return load(('('):rep(5000) .. '1' .. (')'):rep(5000))() ").substr(0, 6) == "error:");
-    CHECK(runOnce("local t = setmetatable({}, {}) getmetatable(t).__index = t return t.x")
-              .find("loop") != std::string::npos);
+    CHECK(runOnce("local t = setmetatable({}, {}) getmetatable(t).__index = t return t.x").find("loop") !=
+          std::string::npos);
 }
 
 TEST(hasManyProgramsAndGivesTheirMemoryBack) {

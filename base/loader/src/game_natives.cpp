@@ -137,4 +137,9 @@ std::vector<GameNative> findNatives(const Process &process, uint64_t start, uint
     return natives;
 }
 
+uint64_t handlerOf(const std::vector<GameNative> &natives, uint64_t id) {
+    const auto found = std::ranges::lower_bound(natives, id, {}, &GameNative::id);
+    return found != natives.end() && found->id == id ? found->handler : 0;
+}
+
 } // namespace ol::loader

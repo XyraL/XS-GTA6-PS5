@@ -15,8 +15,9 @@ namespace {
 struct Asker {
     SongFolder xml;
     SongFolder mods;
+    SongFolder looks;
     std::unique_ptr<FileBox> box = std::make_unique<FileBox>();
-    FileDesk desk{Process(1), reinterpret_cast<uint64_t>(box.get()), xml.path(), mods.path()};
+    FileDesk desk{Process(1), reinterpret_cast<uint64_t>(box.get()), {xml.path(), mods.path(), looks.path()}};
 
     FileBox::Answer ask(FileBox::Act act, FileBox::Folder folder, const std::string &name = "", uint32_t start = 0,
                         const std::string &text = "") {
@@ -42,6 +43,7 @@ struct Asker {
 
 constexpr auto xml = FileBox::Folder::Xml;
 constexpr auto mods = FileBox::Folder::Mods;
+constexpr auto looks = FileBox::Folder::Looks;
 
 } // namespace
 
@@ -54,12 +56,17 @@ TEST(listsTheFilesOfAFolder) {
     asker.mods.write("trainer.asi", "MZ");
     asker.mods.write("trainer.ini", "");
     asker.mods.write("virus.exe", "");
+    asker.looks.write("Noir.ini", "");
+    asker.looks.write("noir.txt", "");
     CHECK(asker.ask(FileBox::Act::List, xml) == FileBox::Answer::Done);
     CHECK_EQUAL(asker.box->total, 2U);
     CHECK_EQUAL(asker.listed(0), "Bridge.XML");
     CHECK_EQUAL(asker.listed(1), "ramps.xml");
     CHECK(asker.ask(FileBox::Act::List, mods) == FileBox::Answer::Done);
     CHECK_EQUAL(asker.box->total, 2U);
+    CHECK(asker.ask(FileBox::Act::List, looks) == FileBox::Answer::Done);
+    CHECK_EQUAL(asker.box->total, 1U);
+    CHECK_EQUAL(asker.listed(0), "Noir.ini");
     CHECK(hasMods(asker.mods.path()));
     CHECK(!hasMods(asker.xml.path()));
 }
@@ -97,4 +104,18 @@ TEST(staysInItsFolders) {
     CHECK(asker.ask(FileBox::Act::Write, mods, "x.log", 0, "one") == FileBox::Answer::Done);
     CHECK(asker.ask(FileBox::Act::Write, mods, "x.asi", 0, "MZ") == FileBox::Answer::NotAllowed);
     CHECK(asker.ask(FileBox::Act::None, mods, "x.ini") == FileBox::Answer::NotAllowed);
+    CHECK(asker.ask(FileBox::Act::Write, looks, "x.ini", 0, "a=1") == FileBox::Answer::Done);
+    for (const char *const name : {"../x.ini", "x.xml", "x.txt", "x.asi", ".ini"}) {
+        CHECK(asker.ask(FileBox::Act::Write, looks, name, 0, "no") == FileBox::Answer::NotAllowed);
+    }
+}
+
+TEST(knowsNoOtherFolders) {
+    Asker asker;
+    for (const uint32_t number : {FileBox::folderCount, UINT32_MAX}) {
+        const auto folder = static_cast<FileBox::Folder>(number);
+        CHECK(asker.ask(FileBox::Act::List, folder) == FileBox::Answer::NotAllowed);
+        CHECK(asker.ask(FileBox::Act::Read, folder, "x.ini") == FileBox::Answer::NotAllowed);
+        CHECK(asker.ask(FileBox::Act::Write, folder, "x.ini", 0, "a=1") == FileBox::Answer::NotAllowed);
+    }
 }

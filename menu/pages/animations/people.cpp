@@ -2,6 +2,7 @@
 
 #include "bodyguard/bodyguard.hpp"
 #include "common/fixed_list.hpp"
+#include "online/online.hpp"
 
 using namespace ol;
 
@@ -51,6 +52,9 @@ void stopPeople() {
     for (const Person &person : people) {
         if (person) {
             person.stop();
+        }
+        if (person == Player::current()) {
+            showAnimationToOthers(0, 0, false);
         }
     }
     people.clear();

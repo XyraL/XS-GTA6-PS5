@@ -1,6 +1,8 @@
 #include "core/inventory_abi.hpp"
 #include "groups.hpp"
 #include "weapon/ammo_abi.hpp"
+#include "weapon/carried.hpp"
+#include "weapon/gear.hpp"
 #include "weapon/weapon.hpp"
 
 #include "check.hpp"
@@ -10,6 +12,8 @@
 
 #include <algorithm>
 #include <cstring>
+#include <utility>
+#include <vector>
 
 /* The pages with vehicles and weapons, and how the player gets a weapon. */
 
@@ -37,9 +41,9 @@ struct WeaponItem {
 };
 
 uint8_t weaponType;
-uint32_t weaponInfos[2][4];
-WeaponItem items[2];
-const void *const itemList[] = {&items[0], &items[1]};
+uint32_t weaponInfos[4][4];
+WeaponItem items[4];
+const void *const itemList[] = {&items[0], &items[1], &items[2], &items[3]};
 
 InventoryData bag;
 const void *component[4] = {nullptr, nullptr, nullptr, &bag};
@@ -577,4 +581,109 @@ TEST(numbersSpecialWeaponsWithoutAName) {
     test::press(buttons::circle);
     CHECK(test::choose("Sports (1)"));
     CHECK(test::select("Basketball 1"));
+}
+
+/* --- Gear for a job --------------------------------------------------------------------------------- */
+
+namespace {
+
+/* What the player has on them. There is room for two small guns, and nothing arrives at once. */
+struct SmallBelt {
+    static constexpr int32_t room = 2;
+    static inline std::vector<Weapon> weapons;
+    static inline Weapon coming;
+    static inline int32_t wait;
+    static inline Weapon never; /* what the game says yes to, but does not bring */
+
+    static void use(const std::vector<Weapon> &before) {
+        startGiving();
+        test::frames(1);
+        weapons = before;
+        coming = Weapon::None;
+        never = Weapon::None;
+        list();
+        test::put(
+            natives::pedHasWeapon, +[](NativeContext *context) {
+                const auto weapon = static_cast<Weapon>(context->args[2].u);
+                context->result[0].u = std::ranges::find(weapons, weapon) != weapons.end() ? 1 : 0;
+            });
+        test::put(
+            addresses::inventoryAdd,
+            +[](uint32_t *request, void *contents, const detail::NewItem *item, const void *options) {
+                isFull =
+                    coming != Weapon::None || (roomOf(item->weapon) == Room::SmallGun && std::ssize(weapons) >= room);
+                addItem(request, contents, item, options);
+                if (!isFull && item->weapon != never) {
+                    coming = item->weapon;
+                    wait = 8;
+                }
+            });
+        test::put(
+            menu::natives::pedRemoveItem, +[](NativeContext *context) {
+                uint32_t id[4];
+                std::memcpy(id, context->args[2].p, sizeof id);
+                weapons.erase(weapons.begin() + ((id[1] - 100) / 10));
+                list();
+            });
+    }
+
+    static void frames(int32_t frames) {
+        for (int32_t i = 0; i < frames; i++) {
+            if (coming != Weapon::None && --wait == 0) {
+                weapons.push_back(std::exchange(coming, Weapon::None));
+                list();
+            }
+            test::frames(1);
+        }
+    }
+
+  private:
+    static void list() {
+        bag.count = 0;
+        for (int32_t i = 0; i < std::ssize(weapons); i++) {
+            carry(i, weapons[static_cast<size_t>(i)], 0, 100 + (static_cast<uint32_t>(i) * 10));
+        }
+    }
+};
+
+} // namespace
+
+TEST(gearComesOneAfterTheOther) {
+    SmallBelt::use({});
+    constexpr Weapon wanted[] = {Weapon::CoilShocker, Weapon::Duke1922, Weapon::Flashlight};
+    gear::take(wanted);
+    CHECK(gear::isTaking());
+    SmallBelt::frames(100);
+    CHECK(!gear::isTaking());
+    CHECK((SmallBelt::weapons == std::vector<Weapon>{Weapon::CoilShocker, Weapon::Duke1922, Weapon::Flashlight}));
+    CHECK_EQUAL(adds, 3);
+    CHECK_EQUAL(Equip::args[2].u, 0xa2719263U); /* with empty hands */
+}
+
+TEST(whatThePlayerBroughtMakesRoomForGear) {
+    SmallBelt::use({Weapon::KloseK17, Weapon::Duke1922});
+    constexpr Weapon wanted[] = {Weapon::CoilShocker, Weapon::Duke1922};
+    gear::take(wanted);
+    SmallBelt::frames(200);
+    CHECK(!gear::isTaking());
+    CHECK((SmallBelt::weapons == std::vector<Weapon>{Weapon::Duke1922, Weapon::CoilShocker}));
+}
+
+TEST(gearNeverThrowsOutOtherGear) {
+    SmallBelt::use({});
+    constexpr Weapon wanted[] = {Weapon::CoilShocker, Weapon::Duke1922, Weapon::KloseK17};
+    gear::take(wanted);
+    SmallBelt::frames(400);
+    CHECK(!gear::isTaking()); /* there is no room for the last one */
+    CHECK((SmallBelt::weapons == std::vector<Weapon>{Weapon::CoilShocker, Weapon::Duke1922}));
+}
+
+TEST(gearThatNeverArrivesDoesNotStopTheRest) {
+    SmallBelt::use({});
+    SmallBelt::never = Weapon::CoilShocker;
+    constexpr Weapon wanted[] = {Weapon::CoilShocker, Weapon::Duke1922};
+    gear::take(wanted);
+    SmallBelt::frames(1200);
+    CHECK(!gear::isTaking());
+    CHECK((SmallBelt::weapons == std::vector<Weapon>{Weapon::Duke1922}));
 }

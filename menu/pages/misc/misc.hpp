@@ -77,9 +77,15 @@ inline constexpr ol::Item wardrobeCamItem =
 extern const ol::Page picturePage;
 extern const ol::Feature effectsFeature;
 
+inline constexpr auto pictureNeeds =
+    ol::listOf<menu::natives::pictureEffectOn, menu::natives::pictureEffectStart, menu::natives::pictureEffectStop,
+               menu::natives::pictureEffectSide, menu::natives::pictureEffectStrength>;
+
 /* Clean Picture: takes away what the game puts over the picture */
 extern const ol::Page cleanPicturePage;
 extern const ol::Feature cleanPictureFeature;
+extern bool noVignette;
+extern bool noDarkEdges;
 
 /* View & Camera and Screen Effects */
 namespace cameraShake {
@@ -94,6 +100,11 @@ void stop();
 
 extern const ol::Page effectsPage;
 extern const ol::Feature viewFeature;
+
+/* The one that the player chose from the list, or 0, and how strong it is in percent. */
+uint32_t chosenScreenEffect();
+int32_t screenEffectStrength();
+void stopScreenEffect();
 
 /* Night vision while the player aims on foot. */
 extern bool aimNightVision;

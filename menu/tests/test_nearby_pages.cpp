@@ -40,7 +40,7 @@ template <typename Fill> void openPage(const char *page, Fill fill) {
               menu::natives::pedSeat, menu::natives::pedLeaveVehicle, menu::natives::pedIgnoreEvents,
               Entity::velocityNeeds, natives::entitySpin, natives::rayStart, natives::rayResult,
               natives::cameraPosition, addresses::cameraForward, natives::entityHealth, natives::pedSetGroup,
-              natives::pedStopTasks, menu::natives::pedCombatFlag, menu::natives::pedCombatMovement>);
+              natives::pedStopTasks, menu::natives::pedCombatFlag, menu::natives::pedCombatSkill>);
     fill();
     test::openMenu();
     CHECK(test::choose("People & Objects Menu"));

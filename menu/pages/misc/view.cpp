@@ -1,6 +1,7 @@
 #include "common/fixed_list.hpp"
 #include "common/picture_change.hpp"
 #include "misc/bodycam.hpp"
+#include "misc/film_look.hpp"
 #include "misc/misc.hpp"
 #include "misc/night_goggles.hpp"
 #include "misc/screen_effects.hpp"
@@ -98,6 +99,10 @@ void updateEffect(const Player &player) {
         effect = bodycam::lens();
         strength = bodycam::lensStrength();
     }
+    if (effect == noEffect && picture::shownStrength() > 0) {
+        effect = picture::look.filter;
+        strength = mixed(picture::look.filterStrength, lookRanges::fromZero, picture::shownStrength());
+    }
     if (effect != shown || (effect != noEffect && strength != shownStrength)) {
         showEffect(effect, strength);
         shown = effect;
@@ -192,12 +197,28 @@ constexpr Item effectItems[] = {
     Submenu("All screen effects", allEffectsPage).about("Every effect of the game; only one at a time"),
     Number("Strength", effectStrength, strengthRange, "%")
         .about("How strong the screen effect is, also for night vision"),
-    Action("Stop screen effect", [] { chosenEffect = noEffect; }),
+    Action("Stop screen effect",
+           [] {
+               stopScreenEffect();
+               picture::look.filter = noEffect;
+           }),
 };
 
 } // namespace
 
 bool aimNightVision;
+
+uint32_t chosenScreenEffect() {
+    return chosenEffect;
+}
+
+int32_t screenEffectStrength() {
+    return effectStrength;
+}
+
+void stopScreenEffect() {
+    chosenEffect = noEffect;
+}
 
 const Feature viewFeature = {.settings = settings, .frame = frame};
 

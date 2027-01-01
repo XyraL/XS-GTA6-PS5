@@ -90,15 +90,23 @@ class VehicleSpawner {
         }
     }
 
+    /* The street may get one of the same model in the same moment, so the nearest counts. */
     [[nodiscard]] Vehicle findNew() const {
         const EntityList vehicles(EntityKind::Vehicle);
+        Vehicle nearest;
+        float distance = 0.0F;
         for (uint32_t slot = 0; slot < vehicles.size() && slot < mostSlots; slot++) {
             const uintptr_t object = vehicles.at(slot);
             if (object && numberOf(object) != before_[slot] && modelOf(object) == model()) {
-                return Vehicle(Entity::of(object).handle());
+                const Vehicle vehicle(Entity::of(object).handle());
+                const float away = vehicle.position().distance(request_.position);
+                if (!nearest.handle() || away < distance) {
+                    nearest = vehicle;
+                    distance = away;
+                }
             }
         }
-        return {};
+        return nearest;
     }
 
     Step step_ = Step::Idle;

@@ -7,6 +7,7 @@ using namespace ol;
 int32_t trafficPercent = normalPercent;
 int32_t peoplePercent = normalPercent;
 bool packedStreets;
+int32_t streetLimit = noStreetLimit;
 
 namespace {
 
@@ -22,11 +23,13 @@ void raiseTraffic(float factor) {
 }
 
 int32_t lowered(int32_t percent, int32_t most) {
-    return performanceMode && percent > most ? most : percent;
+    const int32_t lowest = performanceMode && percent > most ? most : percent;
+    return lowest > streetLimit ? streetLimit : lowest;
 }
 
 void updateTraffic() {
-    const int32_t percent = packedStreets ? trafficRange.max : lowered(trafficPercent, performanceTraffic);
+    const bool isPacked = packedStreets && streetLimit == noStreetLimit;
+    const int32_t percent = isPacked ? trafficRange.max : lowered(trafficPercent, performanceTraffic);
     const float factor = static_cast<float>(percent) / 100.0F;
     if (factor < 1.0F) {
         menu::natives::trafficDensity.call(factor);

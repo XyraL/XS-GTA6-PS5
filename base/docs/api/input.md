@@ -23,6 +23,8 @@ row that it can reset, nor Triangle in a menu with the [quick wheel](quick-wheel
 either. The game keeps the sticks and all other buttons.
 
 `hideWhileHeld(buttons::r3, buttons::padUp)` keeps a button of your own from the game while another one is held.
+`hideFromGame(buttons::padUp | buttons::cross)` keeps buttons from the game in this frame, such as for a list of your
+own on the screen.
 `slowRightStick(0.5F)` lets the game see the right stick moved half as far in this frame, such as near something that
 the player wants to look at. Small movements stay as they are. `pretendRightStick({.x = 60})` lets the game see the
 stick there in this frame, wherever the player holds it.

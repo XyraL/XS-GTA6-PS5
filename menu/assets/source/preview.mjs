@@ -16,7 +16,8 @@ if (process.argv[2] === '--widths') {
 } else {
   const image = name => `data:image/png;base64,${readFileSync(file(`../${name}.png`)).toString('base64')}`;
   const headers = readdirSync(file('../headers')).filter(f => f.endsWith('.png')).sort();
-  const pictures = { 'img://0/1869375490': image('footer'), ...Object.fromEntries(headers.map((f, i) => [`img://0/${1869375460 + i}`, image(`headers/${f.slice(0, -4)}`)])) };
+  const pictures = Object.fromEntries([1869375400, 1869375300].flatMap((first) => [ // the second is for the one beside another menu
+    [`img://0/${first + 90}`, image('footer')], ...headers.map((f, i) => [`img://0/${first + 60 + i}`, first === 1869375300 && i === 0 ? image('online') : image(`headers/${f.slice(0, -4)}`)])]));
   const icons = Object.fromEntries([...readFileSync(file('../../../base/include/ol/icons.hpp'), 'utf8').matchAll(/uint32_t (\w+) = 0x([0-9a-f]{8});/g)].map(m => [parseInt(m[2], 16) | 0, m[1]]));
   const glyph = { bolt: '⚡', heart: '♥', weights: '🏋', star: '★', car: '🚘', pin: '📍', gun: '🔫', umbrella: '☂', backpack: '🎒', people: '👥', personSitting: '🧘', bomb: '💣', joystick: '🕹', toolbox: '🧰', starWrench: '✪', cards: '🂡', brush: '🖌', screen: '🖥', clock: '🕒', cross: '✖', carSport: '🏎', laptop: '💻', policeStation: '🚓', carSide: '🚗', lock: '🔒', person: '👤', cctv: '📹', raceFlag: '🏁', helicopter: '🚁', gunSmall: '🔫', trophy: '🏆', carKey: '🔑' };
   const button = { 9: '◂▸', 30: '✕', 31: '○', 32: '□', 33: '△', 34: 'L1', 36: 'R1', 25: 'R3' };

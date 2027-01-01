@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <memory>
+#include <span>
 #include <vector>
 
 #include <dirent.h>
@@ -34,8 +35,38 @@ bool isPlainName(std::string_view name) {
            });
 }
 
-bool isMod(std::string_view name) {
-    return isPlainName(name) && (endsWith(name, ".asi") || endsWith(name, ".dll"));
+using Endings = std::span<const std::string_view>;
+
+constexpr std::string_view xmlEndings[] = {".xml"};
+constexpr std::string_view modEndings[] = {".asi", ".dll"};
+constexpr std::string_view noteEndings[] = {".ini", ".txt", ".log"};
+constexpr std::string_view lookEndings[] = {".ini"};
+
+/* What may be in a folder. */
+struct Rule {
+    Endings written; /* by the menu too */
+    Endings onlyRead;
+};
+
+/* One for each FileBox::Folder. */
+constexpr std::array<Rule, FileBox::folderCount> rules = {{
+    {.written = xmlEndings, .onlyRead = {}},
+    {.written = noteEndings, .onlyRead = modEndings},
+    {.written = lookEndings, .onlyRead = {}},
+}};
+
+/* It comes from the game, so it may be anything. */
+bool isFolder(FileBox::Folder folder) {
+    return static_cast<uint32_t>(folder) < FileBox::folderCount;
+}
+
+const Rule &ruleOf(FileBox::Folder folder) {
+    return rules[static_cast<uint32_t>(folder)];
+}
+
+bool hasEnding(std::string_view name, Endings endings) {
+    return isPlainName(name) &&
+           std::ranges::any_of(endings, [name](std::string_view ending) { return endsWith(name, ending); });
 }
 
 std::vector<FileBox::Listed> filesIn(const std::string &folder, FileBox::Folder kind) {
@@ -67,24 +98,20 @@ struct CloseFile {
 } // namespace
 
 bool isFileFor(FileBox::Folder folder, std::string_view name) {
-    if (folder == FileBox::Folder::Xml) {
-        return isPlainName(name) && endsWith(name, ".xml");
-    }
-    return isMod(name) || mayWrite(folder, name);
+    return mayWrite(folder, name) || (isFolder(folder) && hasEnding(name, ruleOf(folder).onlyRead));
 }
 
 bool mayWrite(FileBox::Folder folder, std::string_view name) {
-    const bool isForMods = endsWith(name, ".ini") || endsWith(name, ".txt") || endsWith(name, ".log");
-    return isPlainName(name) && (folder == FileBox::Folder::Xml ? endsWith(name, ".xml") : isForMods);
+    return isFolder(folder) && hasEnding(name, ruleOf(folder).written);
 }
 
 bool hasMods(const std::string &folder) {
     return std::ranges::any_of(filesIn(folder, FileBox::Folder::Mods),
-                               [](const FileBox::Listed &file) { return isMod(file.name); });
+                               [](const FileBox::Listed &file) { return hasEnding(file.name, modEndings); });
 }
 
-FileDesk::FileDesk(const Process &process, uint64_t box, std::string xmlFolder, std::string modsFolder)
-    : process_(process), box_(box), folders_{std::move(xmlFolder), std::move(modsFolder)} {
+FileDesk::FileDesk(const Process &process, uint64_t box, Folders folders)
+    : process_(process), box_(box), folders_(std::move(folders)) {
     for (const std::string &folder : folders_) {
         mkdir(folder.c_str(), 0777);
     }
@@ -95,7 +122,7 @@ template <typename T> bool FileDesk::write(size_t place, const T &value) const {
 }
 
 const std::string &FileDesk::pathOf(FileBox::Folder folder) const {
-    return folders_[folder == FileBox::Folder::Mods ? 1 : 0];
+    return folders_[static_cast<uint32_t>(folder)];
 }
 
 void FileDesk::poll() {
@@ -114,12 +141,12 @@ void FileDesk::poll() {
         letters->back() = '\0';
         name = letters->data();
     }
-    const std::string path = pathOf(folder) + "/" + name;
+    const std::string path = isFolder(folder) ? pathOf(folder) + "/" + name : "no folder";
 
     size_ = 0;
     total_ = 0;
     FileBox::Answer answer = FileBox::Answer::NotAllowed;
-    if (act == FileBox::Act::List) {
+    if (act == FileBox::Act::List && isFolder(folder)) {
         answer = list(folder);
     } else if (act == FileBox::Act::Read && isFileFor(folder, name)) {
         answer = read(path, start);

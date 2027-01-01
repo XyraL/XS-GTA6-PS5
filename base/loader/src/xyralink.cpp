@@ -1,0 +1,5 @@
+/* The XyraLink library as it is, in base/link/xyralink. */
+#include "xyralink/xyralink.c"
+#include "xyralink/xl_bots.c"
+#include "xyralink/xl_crypto.c"
+#include "xyralink/xl_socket.c"

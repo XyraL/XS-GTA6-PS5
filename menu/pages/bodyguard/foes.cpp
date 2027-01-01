@@ -79,7 +79,7 @@ class Foes::Search {
 
     static void consider(const Entity &entity) {
         const Person person = entity.asPerson();
-        if (!person || !person.isAlive() || isGuard(person)) {
+        if (!person || !person.isAlive() || person == Player::current() || isGuard(person)) {
             return;
         }
         Foe foe = knownAs(person);
@@ -130,17 +130,37 @@ bool Foes::has(const Person &person) const {
     return false;
 }
 
-Person Foes::nearestTo(const Person &person, const Person &butNot) const {
-    Person nearest;
-    float best = 0.0F;
+Person Foes::nearest() const {
+    const Foe *best = nullptr;
     for (const Foe &foe : foes_) {
-        const float distance = foe.person.distanceTo(person);
-        if (foe.person != butNot && foe.person.isAlive() && (!nearest || distance < best)) {
-            nearest = foe.person;
-            best = distance;
+        if (foe.person.isAlive() && (!best || foe.distance < best->distance)) {
+            best = &foe;
         }
     }
-    return nearest;
+    return best ? best->person : Person();
+}
+
+Person Foes::choose(const Person &guard, const Person &last, const Person &butNot,
+                    int32_t (*countOthers)(const Person &foe, const Person &guard)) const {
+    constexpr float ofGuard = 0.5F;
+    constexpr float peaceful = 15.0F; /* metres, as if they were that much further away */
+    constexpr float crowd = 8.0F;
+    constexpr float change = 12.0F;
+    Person chosen;
+    float best = 0.0F;
+    for (const Foe &foe : foes_) {
+        if (foe.person == butNot || !foe.person.isAlive()) {
+            continue;
+        }
+        const float far = foe.distance + (ofGuard * foe.person.distanceTo(guard)) +
+                          (crowd * static_cast<float>(countOthers(foe.person, guard))) +
+                          (foe.isAttacker ? 0.0F : peaceful) - (foe.person == last ? change : 0.0F);
+        if (!chosen || far < best) {
+            chosen = foe.person;
+            best = far;
+        }
+    }
+    return chosen;
 }
 
 bool Foes::areFoughtBy(const Person &person) const {

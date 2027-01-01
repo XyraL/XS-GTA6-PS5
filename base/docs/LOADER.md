@@ -51,6 +51,9 @@ The last four call what was in the slot before, so another tool's hook keeps wor
 by itself on the first hooked call after the loader has written the address of the table to
 `ol_boot_host`. Several calls can come per frame, so the tick compares the game's frame number.
 
+The small payload (`make online`) is made to run beside another menu. It takes `script_slot` for the frames in every game,
+so the calls stay free for a whole menu, whichever of the two was there first.
+
 A menu can add hooks of its own while the game runs, with [`CodeHook`](api/code-hooks.md). The core leaves the request in
 the shared block, as only the loader can change the game's code. The loader compares the code, writes a trampoline, and
 puts a jump to it in place of the code. The trampoline keeps all registers.
@@ -125,6 +128,24 @@ one side only.
 answered with the same number. In between, `script_folder.cpp` looks now and then whether a file has another date or
 size, and only says so. The loader does not know what is in the files: that is up to the core, see [lua.md](api/lua.md).
 
+## Models
+
+`ModelBox` in `base/core/include/core/model_box.hpp` is the part of the shared block for cars and clothes of the user. The
+core asks for one thing at a time, in the same way as for scripts.
+
+| Asked for | File | What the loader does |
+|---|---|---|
+| The list | `model_folder.cpp` | Looks at the start and the size of each file, and reads what was on the last time. |
+| A check | `model_checks.cpp` | Compares the functions with what a function starts like. Their first 16 bytes go into the log. |
+| The folder | `game_data_folder.cpp`, `system_mounts.cpp` | Shows `/data` to the game, only for reading, at a place in its sandbox. Undone when the game closes. |
+| The memory | `model_folder.cpp` | Saves what is on, before something new goes into the game. |
+| To save | `model_folder.cpp` | Writes a file of the game into the folder `export`. |
+
+`custom_models.cpp` in the core decides when, and `streamer.cpp` is all that touches the game: the game keeps a handle for
+each model, which says where its file is. Files outside the archives have handles too. So another model goes in when its
+handle is written there, as long as the game has the old one not in memory. Nothing is looked at, mounted or written until the
+user switches a model on.
+
 ## Memory
 
 The game has only 3 to 4 MB left, so the menu does not use the game's memory. The loader creates shared memory, which the
@@ -151,6 +172,7 @@ the menu is sent, and the one before stays as `loader.prev.log`.
 | `the code at … is not the expected one` | a hook of the menu does not fit this version, or another tool changed the same place; only that option does not work |
 | `no shared memory` | the console did not give the loader memory; the number is the error |
 | `the game did not open the shared memory` | the game was not allowed to open or map it, or its frame hook did not run |
+| `crash:` | what the console wrote about it when the game crashed: the reason, the registers and the way there. Nothing when another program reads the log of the console |
 | `the code is hidden, its size MISMATCH` | the game has another version than its files say |
 | `routines 3/4` | the game is still starting, or an address is wrong for this version; the next lines say which |
 | `kstuff does not answer` | this copy of the game needs it; load it first |

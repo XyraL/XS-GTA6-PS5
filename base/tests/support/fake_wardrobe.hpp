@@ -68,6 +68,17 @@ class FakeWardrobe {
         connect();
     }
 
+    /* What the game knows about a piece, to look at or to fill in. Only until another one is added. */
+    [[nodiscard]] uint8_t *cardOf(uint32_t id) { return reinterpret_cast<uint8_t *>(find(0, id)); }
+
+    /* What everybody but the player wears. Without it they wear the same as the player. */
+    void dressOthers(const std::vector<uint32_t> &ids) {
+        othersWorn_.clear();
+        std::ranges::transform(ids, std::back_inserter(othersWorn_),
+                               [](uint32_t id) { return StyledPiece{.id = id, .style = usualStyle}; });
+        connect();
+    }
+
     [[nodiscard]] std::vector<uint32_t> worn() const {
         std::vector<uint32_t> ids;
         std::ranges::transform(worn_, std::back_inserter(ids), &StyledPiece::id);
@@ -188,6 +199,15 @@ class FakeWardrobe {
     static_assert(offsetof(Look, groups) == 0x168);
     static_assert(offsetof(Table, groups) == 0x20);
 
+    static void show(const std::vector<StyledPiece> &worn, std::vector<WornGroup> &groups, Look &look) {
+        groups.assign((worn.size() / 3) + 1, {});
+        look.count = static_cast<uint32_t>(worn.size());
+        for (uint32_t i = 0; i < worn.size(); i++) {
+            groups[i / 3].entries[i % 3].choice = &worn[i];
+            look.groups[i / 3] = &groups[i / 3];
+        }
+    }
+
     /* Makes all pointers right again. */
     void connect() {
         entries_.clear();
@@ -225,12 +245,8 @@ class FakeWardrobe {
         table_ = {
             .pieces = pieces_.data(), .groupCount = static_cast<uint32_t>(groups_.size()), .groups = groups_.data()};
 
-        wornGroups_.assign((worn_.size() / 3) + 1, {});
-        look_.count = static_cast<uint32_t>(worn_.size());
-        for (uint32_t i = 0; i < worn_.size(); i++) {
-            wornGroups_[i / 3].entries[i % 3].choice = &worn_[i];
-            look_.groups[i / 3] = &wornGroups_[i / 3];
-        }
+        show(worn_, wornGroups_, look_);
+        show(othersWorn_, othersGroups_, othersLook_);
         drafts_[1].count = static_cast<uint32_t>(draft_.size());
         drafts_[1].pieces = draft_.data();
 
@@ -245,8 +261,11 @@ class FakeWardrobe {
         test::put(addresses::outfitPieces, &table_);
         test::put(addresses::outfitPieceFind, find);
         test::put(
-            addresses::personLook,
-            +[](uint32_t) -> uintptr_t { return reinterpret_cast<uintptr_t>(&current_->look_); });
+            addresses::personLook, +[](uint32_t number) -> uintptr_t {
+                constexpr uint32_t player = 5;
+                const bool isOther = number != player && !current_->othersWorn_.empty();
+                return reinterpret_cast<uintptr_t>(isOther ? &current_->othersLook_ : &current_->look_);
+            });
         test::put(addresses::outfitDrafts, drafts_);
         test::put(addresses::outfitDraftLoad, load);
         test::put(natives::outfitDraftCreate, create);
@@ -320,8 +339,11 @@ class FakeWardrobe {
     std::vector<StyledPiece> worn_;
     std::vector<StyledPiece> draft_;
     std::vector<WornGroup> wornGroups_;
+    std::vector<StyledPiece> othersWorn_;
+    std::vector<WornGroup> othersGroups_;
     Table table_ = {};
     Look look_ = {};
+    Look othersLook_ = {};
     Draft drafts_[2] = {};
     alignas(8) uint8_t catalog_[0x120] = {};
     const void *catalogPointer_ = catalog_;

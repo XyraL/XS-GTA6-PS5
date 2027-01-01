@@ -31,7 +31,7 @@ Vehicle driveWithGuards(int32_t guards, const char *settings = nullptr) {
     test::putRest(
         needs<personNeeds, nearbyNeeds, Entity::moveNeeds, Person::followNeeds, Person::enterNeeds, vehicleNeeds,
               Vehicle::engineNeeds, natives::pedAccuracy, natives::entitySetPosition, menu::natives::pedDriverSkill,
-              menu::natives::vehicleTopSpeed, menu::natives::pedCombatFlag, menu::natives::pedCombatMovement,
+              menu::natives::vehicleTopSpeed, menu::natives::pedCombatFlag, menu::natives::pedCombatSkill,
               menu::natives::pedGroup, menu::natives::pedIgnoreEvents, menu::addresses::waypoint>);
     const Vehicle car = Street::addCar();
     for (int32_t i = 0; i < guards; i++) {

@@ -1,13 +1,15 @@
 #include "common/performance.hpp"
 #include "common/picture_change.hpp"
+#include "misc/film_look.hpp"
 #include "misc/misc.hpp"
 
 using namespace ol;
 
-namespace {
-
 bool noVignette;
 bool noDarkEdges;
+
+namespace {
+
 bool noLensFlare;
 bool noBloom;
 bool noMotionBlur;
@@ -60,15 +62,22 @@ void setDepthOfField(bool on) {
 
 /* --- All of them ----------------------------------------------------------------------------- */
 
+constexpr bool never = false;
+
 struct Switch {
     const bool &on;
     ShownChange change;
-    bool costsTime = false; /* so performance mode does it too */
+    const bool &byLook = never; /* the film look does it too */
+    bool costsTime = false;     /* so performance mode does it too */
+
+    [[nodiscard]] bool isWanted() const {
+        return on || (byLook && picture::shownStrength() > 0) || (costsTime && performanceMode);
+    }
 };
 
 Switch switches[] = {
-    {.on = noVignette, .change = ShownChange(borrowedChange)},
-    {.on = noDarkEdges, .change = ShownChange(0xa24fd678)},
+    {.on = noVignette, .change = ShownChange(borrowedChange), .byLook = picture::look.noVignette},
+    {.on = noDarkEdges, .change = ShownChange(0xa24fd678), .byLook = picture::look.noDarkEdges},
     {.on = noLensFlare, .change = ShownChange(0x17e9ad94), .costsTime = true},
     {.on = noBloom, .change = ShownChange(0x45a1580f), .costsTime = true},
 };
@@ -81,9 +90,10 @@ void init() {
 
 void frame() {
     if (areKnown(needs<shownChangeNeeds>)) {
-        aimAtVignette(noVignette);
+        const Switch &vignette = switches[0];
+        aimAtVignette(vignette.isWanted());
         for (Switch &each : switches) {
-            each.change.update(each.on || (each.costsTime && performanceMode));
+            each.change.update(each.isWanted());
         }
     }
     setMotionBlur(!noMotionBlur && !performanceMode);
@@ -96,12 +106,15 @@ constexpr Setting settings[] = {
     {"no_motion_blur", noMotionBlur, false}, {"no_depth_of_field", noDepthOfField, false},
 };
 
+/* From then on, the player decides and not the film look. */
 constexpr Item items[] = {
     Toggle("No vignette", noVignette)
+        .onChange([] { picture::look.noVignette = false; })
         .needs(needs<shownChangeNeeds, menu::addresses::pictureChanges, menu::values::pictureVignette,
                      menu::values::pictureBorrowed>)
         .about("The corners of the picture are not darker, also in screen effects"),
     Toggle("No dark edges", noDarkEdges)
+        .onChange([] { picture::look.noDarkEdges = false; })
         .needs(needs<shownChangeNeeds>)
         .about("Takes away another dark border that the game draws"),
     Toggle("No lens flare", noLensFlare)

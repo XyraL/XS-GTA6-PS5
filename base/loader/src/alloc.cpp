@@ -72,17 +72,44 @@ std::optional<uint64_t> choosePlace(const Game &game, size_t size) {
     return place;
 }
 
-bool mapAt(const Game &game, const SharedMemory &memory, uint64_t place) {
+/* A call that the game makes in every frame. */
+struct Site {
+    uint64_t address;
+    CallCode code;
+    uint64_t target;
+};
+
+/* It calls lock_acquire, or what another menu has put there, which then does that. */
+std::optional<Site> findSite(const Game &game, FramesFrom frames) {
+    const bool isShared = frames == FramesFrom::Scripts;
+    for (const AddressId place : {addresses::frameHook, addresses::secondFrameHook}) {
+        const uint64_t address = game.address(place);
+        const auto code = game.process.read<CallCode>(address);
+        const std::optional<uint64_t> target = code ? targetOfCall(*code, address) : std::nullopt;
+        if (target && (isShared || *target == game.address(addresses::lockAcquire))) {
+            return Site{.address = address, .code = *code, .target = *target};
+        }
+        log("alloc: frame hook site ", Hex{address}, " is not the expected lock call");
+        if (!isShared) {
+            break;
+        }
+    }
+    return std::nullopt;
+}
+
+bool mapAt(const Game &game, const SharedMemory &memory, uint64_t place, FramesFrom frames) {
     const Process &process = game.process;
-    const uint64_t hook = game.address(addresses::frameHook);
-    const uint64_t lockAcquire = game.address(addresses::lockAcquire);
+    const std::optional<Site> site = findSite(game, frames);
+    if (!site) {
+        return false;
+    }
     const uint64_t cave = findCave(game);
     if (cave == 0) {
         log("alloc: no unused room after the game's code at ", Hex{game.address(addresses::codeEnd)});
         return false;
     }
-    if (!isReachable(hook, cave)) {
-        log("alloc: cave ", Hex{cave}, " is out of reach of ", Hex{hook});
+    if (!isReachable(site->address, cave)) {
+        log("alloc: cave ", Hex{cave}, " is out of reach of ", Hex{site->address});
         return false;
     }
 
@@ -96,14 +123,9 @@ bool mapAt(const Game &game, const SharedMemory &memory, uint64_t place) {
         return false;
     }
 
-    const auto original = process.read<CallCode>(hook);
-    if (!original || !isCall(*original, hook, lockAcquire)) {
-        log("alloc: frame hook site ", Hex{hook}, " is not the expected lock call");
-        return false;
-    }
     const size_t size = memory.bytes().size();
     const MachineCode stub =
-        sharedMemoryStub(calls, SharedMemory::name, place, static_cast<uint32_t>(size), lockAcquire);
+        sharedMemoryStub(calls, SharedMemory::name, place, static_cast<uint32_t>(size), site->target);
     if (stub.size() > sizeof(Cave)) {
         log("alloc: stub does not fit in the code cave");
         return false;
@@ -111,7 +133,7 @@ bool mapAt(const Game &game, const SharedMemory &memory, uint64_t place) {
 
     bool isMapped = false;
     if (process.patch(cave, stub)) {
-        isMapped = runStub(process, hook, *original, cave, memory, place);
+        isMapped = runStub(process, site->address, site->code, cave, memory, place);
     } else {
         log("alloc: could not write the stub");
     }
@@ -128,9 +150,9 @@ bool mapAt(const Game &game, const SharedMemory &memory, uint64_t place) {
 
 } // namespace
 
-std::optional<uint64_t> mapNearCode(const Game &game, const SharedMemory &memory) {
+std::optional<uint64_t> mapNearCode(const Game &game, const SharedMemory &memory, FramesFrom frames) {
     const std::optional<uint64_t> place = choosePlace(game, memory.bytes().size());
-    return place && mapAt(game, memory, *place) ? place : std::nullopt;
+    return place && mapAt(game, memory, *place, frames) ? place : std::nullopt;
 }
 
 } // namespace ol::loader

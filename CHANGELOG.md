@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.2
+
+- *LINK*, on the first page: multiplayer with up to 32 people on your own network or your own server. See each other walk, drive and shoot, ride in the same car, chat, and go to each other. Save your servers, and come back by itself after a lost connection. More in `menu/docs/MULTIPLAYER.md`
+- *Film Looks*: 20 ready looks for the picture, with a strength. Hold the touchpad to compare, change any slider, and save your own. Put looks from others into `/data/xyralscripts/looks/`. More in `menu/docs/LOOKS.md`
+- *All colours* on the Colours page: from black and white to twice as strong
+- *Custom Cars*: your own cars from files in `/data/xyralscripts/cars/`, each in place of one of the game. **Only with the PKG version of the game.** None are included. More in `menu/docs/CUSTOM_CARS.md`
+- *Custom Clothes*: the print of one piece on another, and your own clothes from files in `/data/xyralscripts/clothes/`. Files only with the PKG version
+- Lua scripts: pictures on the screen (`ui`), the BuckMe account, clothes, duty, roads, and much more for people and vehicles. Files up to 256 KB, and 1 MB of memory for each script
+- Bodyguards: they fight from the vehicle they sit in, take the seats with a gun first, and some can stay beside you while the others go ahead. They can not be police any more, as the game never makes those loyal
+- `loader.log` has the console's own report when the game crashes
+
 ## v1.1
 
 - *Frame Rate & Graphics*: 60 FPS, a smaller picture size, and less in shadows, reflections, fog and the distance to reach it

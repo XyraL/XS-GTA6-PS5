@@ -9,8 +9,16 @@ namespace ol {
 
 namespace urls {
 
+/* Each menu in the game answers its own, so one that runs beside another has other numbers. */
+#ifdef OL_BESIDE_A_MENU
+inline constexpr char headers[] = "img://0/18693753"; /* and two more digits */
+inline constexpr char footer[] = "img://0/1869375390";
+inline constexpr char blur[] = "img://0/1869375391"; /* the blurred scene */
+#else
+inline constexpr char headers[] = "img://0/18693754";
 inline constexpr char footer[] = "img://0/1869375490";
-inline constexpr char blur[] = "img://0/1869375491"; /* the blurred scene */
+inline constexpr char blur[] = "img://0/1869375491";
+#endif
 
 } // namespace urls
 

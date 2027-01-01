@@ -11,7 +11,7 @@ class ScriptFiles {
     enum class Problem : uint8_t { None, TooLarge, NoRoom, NotReadable };
 
     /* The largest one, in bytes. */
-    static constexpr int32_t mostText = 0x20000;
+    static constexpr int32_t mostText = 0x40000;
     static constexpr int32_t most = 40;
     static constexpr int32_t nameSize = 48;
 

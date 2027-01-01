@@ -1,6 +1,7 @@
 #include "vehicle/vehicle.hpp"
 
 #include "misc/misc.hpp"
+#include "vehicle/custom_cars.hpp"
 #include "vehicle/customize.hpp"
 #include "vehicle/engine_sound.hpp"
 #include "vehicle/garage.hpp"
@@ -75,6 +76,7 @@ constexpr Item items[] = {
     Submenu("Game Ready Vehicles", looksPage)
         .icon(icons::carSport)
         .about("Vehicles with the colours and parts that the game gives them"),
+    Submenu("Custom Cars", customCarsPage).icon(icons::carSport).about("Your own cars, from files in a folder"),
     Submenu("Spawn Options Menu", spawnOptionsPage).icon(icons::toolbox),
     Submenu("Garage Menu", garagePage).icon(icons::carSide),
     Submenu("Personal vehicle", personalPage)

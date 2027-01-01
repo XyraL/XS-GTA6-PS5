@@ -14,7 +14,7 @@ makes when it is not there.
 | `ScriptFiles::read()`, `isReading()` | reads the folder, which takes a moment |
 | `ScriptFiles::haveChanged()` | whether a file was added, changed or removed since then |
 | `ScriptFiles::count()`, `name(script)`, `text(script)` | sorted by name, at most 40, without the ending |
-| `ScriptFiles::problem(script)` | why a text is empty: more than 128 KB, more than 512 KB together, or not readable |
+| `ScriptFiles::problem(script)` | why a text is empty: more than 256 KB, more than 1 MB together, or not readable |
 | `openLua(most)`, `closeLua(state)` | a new program that may use so many bytes; all of them share 3 MB |
 | `runLua(state, work, data, error)` | everything that is done with a program has to happen in here |
 | `gameFunction<fn>` | a function for scripts that asks the game for something |

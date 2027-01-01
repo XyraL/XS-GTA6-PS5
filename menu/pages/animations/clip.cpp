@@ -1,5 +1,7 @@
 #include "animations/clip.hpp"
 
+#include "online/online.hpp"
+
 using namespace ol;
 
 namespace {
@@ -45,6 +47,9 @@ void Clip::play(const Person &person, float blendSeconds, bool loop) const {
         .blendEnd = blendSeconds,
     };
     menu::natives::pedAnimate.call(person, &animation);
+    if (person == Player::current()) {
+        showAnimationToOthers(file, name, loop);
+    }
 }
 
 float Clip::progress(const Person &person) const {

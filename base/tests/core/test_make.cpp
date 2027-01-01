@@ -20,7 +20,7 @@ using ModelRequest = test::Recorded<natives::modelRequest>;
 using ModelLoaded = test::Recorded<natives::modelLoaded>;
 using ModelRelease = test::Recorded<natives::modelRelease>;
 using OutfitLoaded = test::Recorded<natives::outfitLoaded>;
-using Entities = test::FakeEntities<2>;
+using Entities = test::FakeEntities<3>;
 
 constexpr uint64_t model = 0x1234567890;
 constexpr uint32_t modelPlace = 0x77; /* in the game's table */
@@ -283,6 +283,23 @@ TEST(makesAVehicle) {
     CHECK_EQUAL(Keep::count, 1);
     CHECK_EQUAL(OnGround::count, 1);
     CHECK_EQUAL(ModelRelease::count, 1);
+}
+
+/* The street gets one of the same model in the same moment. */
+TEST(findsItsOwnVehicleAmongThoseOfTheStreet) {
+    startWithVehicle();
+    CHECK(requestVehicle(someVehicle, vehicleReady));
+    test::frames(5);
+    putObject(1, 101);
+    putObject(2, 102);
+    test::put(
+        natives::entityPosition, +[](NativeContext *context) {
+            const Vec3 place = {.x = context->args[0].u == Entities::handle(2).lo ? 2.0F : 90.0F, .y = 2.0F, .z = 3.0F};
+            std::memcpy(context->result, &place, sizeof place);
+        });
+    test::frames(3);
+    CHECK_EQUAL(made.answers, 1);
+    CHECK(made.entity == Entities::entity(2));
 }
 
 TEST(aVehicleCanStartInTheAir) {

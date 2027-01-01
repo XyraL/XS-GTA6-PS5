@@ -72,8 +72,15 @@ static_assert(count(openRightNames) == count(rightButtons) + 1, "every button ne
 
 namespace {
 
+/* Most menus open with R3 and the D-pad, so one that runs beside them starts with L1. */
+#ifdef OL_BESIDE_A_MENU
+constexpr int32_t firstOpenLeft = 4;
+#else
+constexpr int32_t firstOpenLeft = 0;
+#endif
+
 constexpr Setting settings[] = {
-    {"open_left", config.openLeft, openLeftNames, 0},
+    {"open_left", config.openLeft, openLeftNames, firstOpenLeft},
     {"open_right", config.openRight, openRightNames, 0},
     {"search_r3", config.search, true},
     {"accent", config.theme.accent, accentNames, 0},

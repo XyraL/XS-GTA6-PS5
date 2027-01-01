@@ -77,6 +77,15 @@ TEST(findsFunctionsBetweenTwoPieces) {
     CHECK_EQUAL(natives[2].handler, code.address(0x1ffffa));
 }
 
+TEST(findsOneFunctionById) {
+    const std::vector<GameNative> natives = {{.id = 2, .handler = 0x10}, {.id = 7, .handler = 0x20}};
+    CHECK_EQUAL(handlerOf(natives, 7), 0x20U);
+    CHECK_EQUAL(handlerOf(natives, 2), 0x10U);
+    CHECK_EQUAL(handlerOf(natives, 5), 0U);
+    CHECK_EQUAL(handlerOf(natives, 9), 0U);
+    CHECK_EQUAL(handlerOf({}, 9), 0U);
+}
+
 TEST(leavesOtherCodeAlone) {
     FakeCode code(0x1000);
     code.put(0x100, "83 7f 10 00 74 10");                         /* another jump */

@@ -10,10 +10,11 @@ namespace ol {
  * does not touch the rest.
  */
 struct FileBox {
-    enum class Folder : uint32_t { Xml, Mods };
+    enum class Folder : uint32_t { Xml, Mods, Looks };
     enum class Act : uint32_t { None, List, Read, Write };
     enum class Answer : uint32_t { Done, NotThere, NotAllowed, Failed };
 
+    static constexpr uint32_t folderCount = 3;
     static constexpr uint32_t roomSize = 0x100000;
     static constexpr int32_t nameSize = 64;
     static constexpr int32_t mostListed = 128;

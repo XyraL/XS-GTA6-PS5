@@ -4,6 +4,7 @@
 #include "bodyguard/foes.hpp"
 #include "bodyguard/followers.hpp"
 #include "bodyguard/formation.hpp"
+#include "bodyguard/ride_fight.hpp"
 #include "common/arming.hpp"
 #include "common/fight.hpp"
 #include "common/open_place.hpp"
@@ -35,6 +36,8 @@ bool boardsAtOnce;
 bool attackTarget;
 bool holdFire;
 int32_t chaseDistance;
+int32_t stayingCount;
+bool gunSeatsFirst;
 int32_t formation;
 int32_t spacing;
 uint64_t model;
@@ -52,6 +55,17 @@ float fightLeft; /* seconds, after the player shot */
 bool inFight;
 Foes foes;
 uint32_t lookedAt; /* the frame in which they looked for foes */
+RideFight rideFight;
+FixedList<Person, mostGuards> staying; /* beside the player, also in a fight */
+int32_t seatChanges;                   /* to the guns of the vehicle that the player is in */
+
+/* How often a guard fought the player or another guard. */
+struct Turn {
+    Person guard;
+    int32_t times = 0;
+    uint32_t countedAt = 0;
+};
+FixedList<Turn, mostGuards> turns;
 
 enum class Attack : uint8_t {
     None,
@@ -118,7 +132,7 @@ AttackOrders attacks;
 void appeared(const Person &guard) {
     if (guard) {
         addGuard(guard);
-        if (randomLook) {
+        if (randomLook && guards.has(guard)) {
             dressAtRandom(guard);
         }
     } else {
@@ -128,9 +142,8 @@ void appeared(const Person &guard) {
 }
 
 uint64_t nextModel() {
-    constexpr int32_t armedGroups = 3; /* the police, emergency services and gangs */
     if (randomModels) {
-        return randomModel(peopleGroups[peopleGroup::police + randomBelow(armedGroups)]);
+        return randomModel(peopleGroups[randomBelow(2) == 0 ? peopleGroup::emergency : peopleGroup::gangs]);
     }
     return model != 0 ? model : randomModel(peopleGroups[0]);
 }
@@ -162,7 +175,8 @@ Person aimedPerson() {
         return {};
     }
     const Person person = aim.entity.asPerson();
-    return guards.has(person) ? Person() : person;
+    const bool isOurs = guards.has(person) || person == Player::current() || groupOf(person) == PersonGroup::Player;
+    return isOurs ? Person() : person;
 }
 
 /* Those who should be attacked now. */
@@ -194,12 +208,54 @@ void callBack(const Person &guard, const Person &target, Attack state) {
     }
 }
 
+int32_t countOthers(const Person &foe, const Person &guard) {
+    int32_t others = 0;
+    for (const Person &other : guards) {
+        const AttackOrder order = attacks.of(other);
+        others += other != guard && order.state == Attack::Going && order.target == foe ? 1 : 0;
+    }
+    return others;
+}
+
+/* They shoot as long as somebody is near, and do not give up: there is nothing else to do in a vehicle. */
+void fightFromVehicle(const Person &guard, const Person &aimed) {
+    constexpr float reach = 90.0F; /* metres */
+    const AttackOrder last = attacks.of(guard);
+    const bool isGoing = last.state == Attack::Going;
+    const Person target =
+        aimed ? aimed : currentFoes().choose(guard, isGoing ? last.target : Person(), {}, countOthers);
+    if (!target || guard.distanceTo(target) > reach) {
+        return;
+    }
+    if (!isGoing) {
+        natives::pedLeaveCrew.call(guard);
+    }
+    if (!isGoing || target != last.target) {
+        attacks.put({.guard = guard, .target = target, .state = Attack::Going, .tries = 1});
+    }
+    rideFight.attack(guard, target);
+}
+
+/* The player got out, but somebody who shoots stays in their seat. */
+bool isGettingOut(const Person &guard) {
+    constexpr uint32_t patience = 90; /* frames */
+    if (!rideFight.forget(guard) && !guard.vehicle()) {
+        return false;
+    }
+    attacks.forget(guard);
+    if (guard.vehicle() && menu::natives::pedLeaveVehicle.isKnown() && isTick(patience)) {
+        menu::natives::pedLeaveVehicle.call(guard, 0, 0);
+    }
+    return static_cast<bool>(guard.vehicle());
+}
+
 /* An order starts an attack from the beginning, so somebody who already fights does not get it again. Those who stopped
  * do: they lost sight of their target, for example. When that does not help, or the player walks on, they leave the
  * target alone for a while. Nobody in the player's crew obeys an attack: they stay with the player. */
 void letFight(const Person &guard, const Person &aimed) {
     constexpr uint32_t patience = 90; /* frames */
     constexpr uint32_t rest = 450;
+    constexpr uint32_t shortest = 60;
     constexpr int32_t mostTries = 2;
     constexpr float near = 15.0F; /* metres */
     const AttackOrder last = attacks.of(guard);
@@ -211,7 +267,10 @@ void letFight(const Person &guard, const Person &aimed) {
     Person target = aimed;
     if (!target) {
         const bool goesOn = isGoing && !isIdle && currentFoes().has(last.target);
-        target = goesOn ? last.target : currentFoes().nearestTo(guard, isResting ? last.target : Person());
+        const bool isNew = goesOn && age < shortest;
+        target = isNew ? last.target
+                       : currentFoes().choose(guard, goesOn ? last.target : Person(),
+                                              isResting ? last.target : Person(), countOthers);
     }
     const bool isSame = isGoing && target == last.target;
     if (!target || (isSame && !isIdle)) {
@@ -239,9 +298,105 @@ void endFight() {
         }
     }
     attacks.forgetAll();
+    rideFight.forgetAll();
+}
+
+/* --- Whose side they are on ------------------------------------------------------------------- */
+
+bool fightsOurs(const Person &guard) {
+    if (isFighting(guard, Player::current())) {
+        return true;
+    }
+    // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
+    for (const Person &other : guards) {
+        if (other != guard && isFighting(guard, other)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* One that lasts counts again after a moment. */
+int32_t countTurn(const Person &guard) {
+    constexpr uint32_t moment = 90; /* frames */
+    for (int32_t i = turns.size() - 1; i >= 0; i--) {
+        if (turns[i].guard == guard) {
+            if (tickNumber() - turns[i].countedAt >= moment) {
+                turns[i].countedAt = tickNumber();
+                turns[i].times++;
+            }
+            return turns[i].times;
+        }
+        if (!turns[i].guard) {
+            turns.remove(i);
+        }
+    }
+    turns.add({.guard = guard, .times = 1, .countedAt = tickNumber()});
+    return 1;
+}
+
+/* A shot of the player or a crime makes the game turn some of them around. Who does it again and again has to go. */
+void keepAllLoyal() {
+    constexpr int32_t mostTurns = 4;
+    for (int32_t i = guards.size() - 1; i >= 0; i--) {
+        const Person guard = guards[i];
+        if (!guard.isAlive()) {
+            continue;
+        }
+        keepLoyal(guard);
+        if (!fightsOurs(guard)) {
+            continue;
+        }
+        if (countTurn(guard) >= mostTurns) {
+            guards.remove(i);
+            showHelp("A bodyguard turned against you and was sent away.");
+            continue;
+        }
+        if (!isInConvoy(guard)) {
+            stopFighting(guard);
+            callGuard(guard);
+        }
+    }
+}
+
+/* The first ones of those who follow on foot or with the player. */
+void chooseStaying() {
+    static FixedList<Person, mostGuards> chosenOnes;
+    chosenOnes.clear();
+    for (const Person &guard : guards) {
+        if (following && chosenOnes.size() < stayingCount && guard.isAlive() && !isInConvoy(guard)) {
+            chosenOnes.add(guard);
+        }
+    }
+    for (const Person &guard : guards) {
+        if (chosenOnes.has(guard) != staying.has(guard)) {
+            trainFriend(guard, chosenOnes.has(guard));
+        }
+    }
+    staying = chosenOnes;
+}
+
+void fight(const Person &guard, const Person &aimed) {
+    if (!inFight) {
+        return;
+    }
+    const Vehicle vehicle = guard.vehicle();
+    const bool isRiding = vehicle && (vehicle == Player::current().vehicle() || isInConvoy(guard));
+    if (isRiding) {
+        const bool isDriver =
+            menu::natives::pedSeat.isKnown() && menu::natives::pedSeat.call<int32_t>(guard) == seats::driver;
+        if (!isDriver) {
+            fightFromVehicle(guard, aimed);
+        }
+    } else if (!isGettingOut(guard)) {
+        letFight(guard, aimed);
+    }
 }
 
 void think() {
+    constexpr float beside = 12.0F; /* metres */
+    keepAllLoyal();
+    chooseStaying();
     const Person aimed = mayShoot() ? aimedPerson() : Person();
     const bool isAnybodyToFight = aimed || !currentFoes().isEmpty();
     attacks.forgetGone();
@@ -258,9 +413,11 @@ void think() {
             continue;
         }
         const Attack state = attacks.of(guard).state;
-        const float reach = static_cast<float>(chaseDistance) * (state == Attack::Back ? ofTheWay : 1.0F);
+        const float chase = static_cast<float>(chaseDistance);
+        const float farthest = staying.has(guard) && chase > beside ? beside : chase;
+        const float reach = farthest * (state == Attack::Back ? ofTheWay : 1.0F);
         if (isInConvoy(guard) || guard.distanceTo(Player::current()) <= reach) {
-            letFight(guard, aimed);
+            fight(guard, aimed);
         } else if (state == Attack::Going) {
             callBack(guard, {}, Attack::Back);
         }
@@ -295,24 +452,65 @@ void walkAlong() {
     }
 }
 
+void sitDown(const Person &guard, const Vehicle &vehicle, int32_t seat) {
+    guard.enter(vehicle, seat);
+    attacks.forget(guard); /* they stopped for it */
+    rideFight.forget(guard);
+    followers.forget(guard);
+}
+
+/* Those with a gun of the vehicle come first. They may be outside, like the one at the back of a pickup truck. */
+FixedList<int32_t, mostGuards> freeSeats(const Vehicle &vehicle) {
+    FixedList<int32_t, mostGuards> seats;
+    const int32_t insideEnd = vehicle.insideSeatCount() + seats::driver;
+    const int32_t end = gunSeatsFirst ? vehicle.seatCount() + seats::driver : insideEnd;
+    for (int32_t seat = seats::passenger; gunSeatsFirst && seat < end; seat++) {
+        if (vehicle.isSeatFree(seat) && isGunSeat(vehicle, seat)) {
+            seats.add(seat);
+        }
+    }
+    for (int32_t seat = seats::passenger; seat < insideEnd; seat++) {
+        if (vehicle.isSeatFree(seat) && !seats.has(seat)) {
+            seats.add(seat);
+        }
+    }
+    return seats;
+}
+
 /* Gives them the free seats at once. */
 void fillSeats(const Vehicle &vehicle) {
-    int32_t seat = seats::passenger;
-    const int32_t end = vehicle.insideSeatCount() + seats::driver;
+    const FixedList<int32_t, mostGuards> seats = freeSeats(vehicle);
+    int32_t next = 0;
     for (const Person &guard : guards) {
-        if (!guard.isAlive() || guard.vehicle() == vehicle) {
+        if (guard.isAlive() && guard.vehicle() != vehicle && next < seats.size()) {
+            sitDown(guard, vehicle, seats[next++]);
+        }
+    }
+}
+
+/* The game gives them any seat. So one of them moves over to each gun that is free. */
+void manGuns() {
+    constexpr int32_t mostChanges = 6; /* in case the game puts them back */
+    const Vehicle vehicle = Player::current().vehicle();
+    if (!vehicle || !gunSeatsFirst || !following || isConvoyOn() || !menu::natives::pedSeat.isKnown()) {
+        return;
+    }
+    const int32_t end = vehicle.seatCount() + seats::driver;
+    for (int32_t seat = seats::passenger; seat < end && seatChanges < mostChanges; seat++) {
+        if (!vehicle.isSeatFree(seat) || !isGunSeat(vehicle, seat)) {
             continue;
         }
-        while (seat < end && !vehicle.isSeatFree(seat)) {
-            seat++;
+        for (const Person &guard : guards) {
+            if (!guard.isAlive() || guard.vehicle() != vehicle) {
+                continue;
+            }
+            const auto current = menu::natives::pedSeat.call<int32_t>(guard);
+            if (current >= seats::passenger && !isGunSeat(vehicle, current)) {
+                sitDown(guard, vehicle, seat);
+                seatChanges++;
+                break;
+            }
         }
-        if (seat >= end) {
-            return;
-        }
-        guard.enter(vehicle, seat);
-        attacks.forget(guard); /* they stopped for it */
-        followers.forget(guard);
-        seat++;
     }
 }
 
@@ -323,6 +521,7 @@ void boardAtOnce() {
         return;
     }
     boarded = vehicle;
+    seatChanges = 0;
     if (vehicle && boardsAtOnce && following && !isConvoyOn()) {
         fillSeats(vehicle);
     }
@@ -345,10 +544,12 @@ void frame() {
         return;
     }
     boardAtOnce();
+    rideFight.watch();
     if (following && isTick(placeFrames)) {
         walkAlong();
     }
     if (isTick(thinkFrames)) {
+        manGuns();
         think();
     }
     if (arming.isDone()) {
@@ -367,6 +568,7 @@ void changeFollowing() {
     orders.forget();
     followers.forgetAll();
     attacks.forgetAll();
+    rideFight.forgetAll();
     if (following) {
         eachGuard([](const Person &guard) { guard.followPlayer(); });
     } else {
@@ -450,7 +652,9 @@ void sendAway() {
         person.stopFollowing();
         if (guards.has(person)) {
             person.setInvincible(false);
+            endLoyalty(person);
             attacks.forget(person);
+            rideFight.forget(person);
             followers.forget(person);
             guards.forget(person);
         }
@@ -496,6 +700,10 @@ void reset() {
     attacks.forgetAll();
     foes.forgetAll();
     lookedAt = 0;
+    rideFight.forgetAll();
+    staying.clear();
+    turns.clear();
+    seatChanges = 0;
     arming.forget();
     orders.forget();
     followers.forgetAll();
@@ -504,6 +712,7 @@ void reset() {
 
 constexpr IntRange amountRange = {.min = 1, .max = mostGuards, .step = 1, .initial = 1};
 constexpr IntRange chaseRange = {.min = 10, .max = 150, .step = 10, .initial = 60};
+constexpr IntRange stayingRange = {.min = 0, .max = mostGuards, .step = 1, .initial = 1};
 constexpr IntRange spacingRange = {.min = 1, .max = 8, .step = 1, .initial = 2};
 constexpr IntRange chosenRange = {.min = 1, .max = mostGuards, .step = 1, .initial = 1};
 
@@ -513,7 +722,8 @@ const Setting settings[] = {
     {"guard_attack", attackTarget, true},     {"guard_follow", following, true},
     {"guard_hold_fire", holdFire, false},     {"guard_formation", formation, formationNames, 0},
     {"guard_spacing", spacing, spacingRange}, {"guard_targets", targets, targetNames, 0},
-    {"guard_in_car", boardsAtOnce, false},
+    {"guard_in_car", boardsAtOnce, false},    {"guard_staying", stayingCount, stayingRange},
+    {"guard_gun_seats", gunSeatsFirst, true},
 };
 
 void chooseModel(const CatalogEntry &entry) {
@@ -562,7 +772,7 @@ constexpr Item items[] = {
     Toggle("Random look per guard", randomLook)
         .needs(needs<outfitNeeds>)
         .about("New guards get random clothes of their model; most models have a few"),
-    Toggle("Random model per guard", randomModels).about("New guards are police, emergency workers and gang members"),
+    Toggle("Random model per guard", randomModels).about("New guards are emergency workers and gang members"),
     Section("Behaviour"),
     Toggle("Invincible", invincible).onChange(changeInvincible).needs(needs<Entity::invincibleNeeds>),
     Toggle("Follow me", following).onChange(changeFollowing).needs(needs<Followers::needs>),
@@ -570,6 +780,11 @@ constexpr Item items[] = {
         .onChange([] { boarded = {}; })
         .needs(needs<Person::enterNeeds, Vehicle::seatNeeds>)
         .about("They sit in the free seats as soon as you get in. Not while Convoy is on"),
+    Toggle("Take gun seats first", gunSeatsFirst)
+        .needs(needs<Person::enterNeeds, Vehicle::seatNeeds, menu::natives::vehicleGunSeat, menu::natives::pedSeat>)
+        .about("In a vehicle with mounted guns, they man those before the other seats"),
+    Number("Guards who stay beside me", stayingCount, stayingRange)
+        .about("They fight too, but never go more than 12 m away from you"),
     Choice("They attack", targets, targetNames)
         .needs(needs<fightNeeds, friendNeeds, attackerNeeds, nearbyNeeds>)
         .about("My enemies: whoever attacks you or a guard. The others also pick fights, within 40 m"),
@@ -613,11 +828,19 @@ void eachGuard(void (*visit)(const Person &guard)) {
 
 void addGuard(const Person &person) {
     constexpr int32_t accuracy = 60;
+    if (groupOf(person) == PersonGroup::Police) {
+        wanted = 0;
+        person.remove();
+        showHelp("Police turn against you as soon as you are wanted. Pick somebody else, security for example.");
+        return;
+    }
     guards.add(person);
+    keepLoyal(person);
     if (following) {
         person.followPlayer();
     }
     makeBrave(person);
+    trainFriend(person, false);
     person.setAccuracy(accuracy);
     person.setInvincible(invincible);
     arming.give(person, guardWeapon());
@@ -627,6 +850,7 @@ void callGuard(const Person &guard) {
     orders.forget();
     followers.forget(guard);
     attacks.forget(guard);
+    rideFight.forget(guard);
     if (following) {
         guard.followPlayer();
     }
@@ -637,7 +861,7 @@ Person findTarget() {
         return {};
     }
     const Person aimed = aimedPerson();
-    return aimed ? aimed : currentFoes().nearestTo(Player::current());
+    return aimed ? aimed : currentFoes().nearest();
 }
 
 bool areGuardsFighting() {

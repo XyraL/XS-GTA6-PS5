@@ -46,7 +46,7 @@ constexpr const char *const *fieldNames[] = {
 };
 
 constexpr bool Theme::*switches[] = {
-    &Theme::showsHeader, &Theme::showsFooter,       &Theme::showsScrollbar, &Theme::showsIcons,
+    &Theme::showsHeader,   &Theme::showsFooter,       &Theme::showsScrollbar, &Theme::showsIcons,
     &Theme::showsPictures, &Theme::showsExplanations, &Theme::moves,
 };
 
@@ -103,11 +103,17 @@ template <int32_t place> void describe(TextWriter &out) {
 }
 
 constexpr Item items[] = {
-    Section("My look 1"),        Info("Kept", describe<0>), Action("Use look 1", use<0>).icon(icons::check),
+    Section("My look 1"),
+    Info("Kept", describe<0>),
+    Action("Use look 1", use<0>).icon(icons::check),
     Action("Keep as look 1", keep<0>).icon(icons::heartPlain).about("Keeps how the menu looks now"),
-    Section("My look 2"),        Info("Kept", describe<1>), Action("Use look 2", use<1>).icon(icons::check),
+    Section("My look 2"),
+    Info("Kept", describe<1>),
+    Action("Use look 2", use<1>).icon(icons::check),
     Action("Keep as look 2", keep<1>).icon(icons::heartPlain).about("Keeps how the menu looks now"),
-    Section("My look 3"),        Info("Kept", describe<2>), Action("Use look 3", use<2>).icon(icons::check),
+    Section("My look 3"),
+    Info("Kept", describe<2>),
+    Action("Use look 3", use<2>).icon(icons::check),
     Action("Keep as look 3", keep<2>)
         .icon(icons::heartPlain)
         .about("Keeps how the menu looks now; after the update to Vexx this place has the look you had before"),

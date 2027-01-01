@@ -135,13 +135,20 @@ end)
 
 | | |
 |---|---|
-| `world.spawnVehicle(name, place, heading)` | waits until it is there; `nil` when the game does not make it |
+| `world.spawnVehicle(name, place, heading, look)` | waits until it is there; `nil` when the game does not make it; `look` is a look by the name the game has for it, such as `'buffalo6_police_main/buffalo6_police_vicecity'` |
 | `world.spawnPerson(name, place, heading)` | people and animals |
 | `world.spawnObject(name, place, heading, exact)` | on the ground; with `exact` as `true` right at the place |
 | `world.people(radius)`, `world.vehicles(radius)`, `world.objects(radius)` | a list of those around the player |
 | `world.ground(place)` | the place on the ground below it, or `nil` |
 | `world.openPlace(near, far)` | a free place around the player |
 | `world.road(near, far)` | a place on a road, and the heading of the traffic; `nil` when nobody drives there |
+| `world.roadAt(place)` | the nearest road, and the heading of the traffic; `nil` when there is none |
+| `world.roadAhead(place, heading, metres)` | the same, so many metres along the road and around its bends |
+| `world.parking(place)` | a free place at the side of a road close by, and a heading |
+| `world.carPlace(metres)` | flat ground with room for a car, so many metres from the player; a heading; and whether nothing is in the way to the road |
+| `world.isClear(from, to)` | whether nothing solid is between two places |
+| `world.pavement(place)` | where people walk, close to a place |
+| `world.isLoaded(place)` | whether somebody can stand there already |
 | `world.waypoint()` | where the player has set the waypoint, or `nil` |
 | `world.time()`, `world.setTime(hour, minute)` | the hour and the minute |
 | `world.setWeather(name)`, `world.resetWeather()` | `sunny` `clear` `clouds` `overcast` `overcastdark` `misty` `fog` `drizzle` `shower` `rain` `thunder` `thunderstorm` `hurricane` `sandstorm` |
@@ -185,13 +192,36 @@ What is gone ignores everything, so nothing goes wrong when a car was removed me
 | `ignoreEvents(on)` | they do not run from shots and fights |
 | `giveWeapon(name, amount)` | |
 | `vehicle()`, `enter(car, seat)`, `leave()` | seat 0 is the driver's |
-| `driveTo(place, speed)`, `driveAround(speed)` | for a driver |
+| `driveTo(place, speed, wild)`, `driveAround(speed, wild)` | for a driver; `wild` as `true` is around everybody and through red lights |
+| `goTo(entity, metres, pace)`, `face(entity)`, `stand(seconds)` | to somebody who moves too, up to so close |
+| `stayBeside(entity, right, ahead, pace)` | walks along, so many metres away |
+| `act(name)` | something people do in the street, such as `stand_write_notebook` |
+| `play(file, clip, again)` | an animation; `false` while its file loads, so try again |
+| `handsUp(entity)`, `cuff(on)`, `isCuffed()` | |
+| `hidePrompts(on)` | the game offers the player nothing to do with them |
+| `drunk(on)` | they sway and stumble |
+| `board(car, seat, pace)`, `seat()` | walks there and gets in; the seat they are in, or `nil` |
+| `parkAt(place, heading)`, `brake(seconds)`, `chase(entity)` | for a driver |
+| `isIdle()`, `isDown()`, `knockDown()` | |
 
 | Vehicles | |
 |---|---|
 | `repair()`, `wash()`, `paint()`, `upgrade()`, `plate(text)` | |
-| `engine(on)`, `lock(on)`, `doors(open)`, `siren(on)`, `honk(seconds)` | |
+| `engine(on)`, `lock(on)`, `doors(open)`, `hood(open)`, `trunk(open)`, `honk(seconds)` | |
+| `siren(on, silent)`, `isSirenOn()` | with `silent` as `true` only the lights |
+| `beacon(on)` | the orange lights of a tow truck |
+| `person(seat)` | who sits there, or `nil` |
+| `plateText()` | what is on the license plate |
+| `burstTyres()` | |
+| `hazards(on)`, `searchlight(on)`, `hold(on)` | `hold` keeps it where it is |
+| `ahead(metres, behind)` | up to 8 vehicles in front of it, or behind it, the nearest first |
 | `seats()`, `isSeatFree(seat)`, `putOnGround()`, `explode()` | |
+
+| Vehicles and objects | |
+|---|---|
+| `size()` | width, length and height in metres |
+| `upright()` | 1 on its wheels, 0 on its side, -1 on its roof |
+| `attachTo(entity, right, ahead, up, nose, turn)`, `detach()` | the metres between their middles, the degrees that its nose is up, and those that it is turned to the left |
 
 `on` can be left out and is `true` then.
 
@@ -205,8 +235,20 @@ What is gone ignores everything, so nothing goes wrong when a car was removed me
 | `player.teleport(place, exact)`, `player.isTeleporting()` | loads the world there first |
 | `player.health()`, `player.isAlive()`, `player.heal()` | |
 | `player.wanted()`, `player.setWanted(stars)` | |
-| `player.money()`, `player.addMoney(dollars)`, `player.takeMoney(dollars)` | |
+| `player.money()`, `player.addMoney(dollars)`, `player.takeMoney(dollars)` | cash |
+| `player.bank()`, `player.addBank(dollars)`, `player.takeBank(dollars)` | the BuckMe account; it takes 300,000 at once and holds 2,000,000 |
+| `player.area()` | the name of the area, in the player's language |
+| `player.looksAt(metres)` | the person or vehicle in the middle of the screen, or `nil` |
+| `player.onDuty(on)` | nothing the player does is a crime, and the police leave them alone |
 | `player.weapon()`, `player.fillAmmo(name)` | `player.entity():giveWeapon(name)` gives one |
+| `player.takeWeapons(list)`, `player.isTakingWeapons()` | several, one after the other; what the player brought along makes room for them |
+| `player.hasWeapon(name)`, `player.weapons()` | whether they carry one, and the names of all but tools |
+| `player.putAway(name)`, `player.emptyHands()` | |
+| `player.wearClothesOf(name, part, ...)` | the clothes of a person of the game on the player's own body, without these parts: `hat` `eyes` `mask` `headset` `vest` `gloves` |
+| `player.isDressing()` | whether clothes are on their way, and what went wrong the last time |
+| `player.clothesPart(part, on)` | whether this part of the clothes is on, or `nil`; with `on` it goes on or off |
+| `player.clothes()`, `player.wearClothes(text)` | what the player wears as a text for `storage`, and the way back |
+| `player.isWoman()`, `player.showFront(on)` | the camera shows the player from the front, and the right stick turns it |
 
 ## The screen and the controller
 
@@ -239,6 +281,47 @@ end)
 | `input.held(button)`, `input.pressed(button)` | `cross` `circle` `square` `triangle` `l1` `r1` `l2` `r2` `l3` `r3` `up` `down` `left` `right` `options` `touchpad` |
 | `input.stick('left')` | how far it is to the right and up, from -1 to 1 |
 | `input.menuOpen()` | |
+| `input.hide(button, ...)` | the game does not see these buttons in this frame |
+
+## Pictures
+
+`ui` draws panels, texts, and the buttons of the controller as the game shows them. Say what is in the picture, then call
+`ui.show()`. It stays until the next `ui.show()`, so you only have to draw it again when something changes. The screen is
+1920 wide and 1080 high on any TV. Nobody sees it while the menu is open or the game is paused.
+
+```lua
+CreateThread(function()
+    for left = 10, 0, -1 do
+        ui.start()
+        ui.box(60, 60, 360, 110, 0x0B1220, 0.9, 14)
+        ui.fade(60, 60, 360, 6, 0x2F7BFF, 0xFF3B4E)
+        ui.text('Time left', 84, 78, 24, 0x9FB2CC)
+        ui.digits(('%02d'):format(left), 84, 112, 40, 0xFF5A4F)
+        ui.button('cross', 380, 130, 40)
+        ui.show()
+        Wait(1000)
+    end
+    ui.hide()
+end)
+```
+
+| | |
+|---|---|
+| `ui.start()`, `ui.show()`, `ui.hide()` | begins a new picture, shows it, and takes it away |
+| `ui.box(x, y, width, height, colour, solid, radius)` | `solid` is from 0 to 1, `radius` that of its corners |
+| `ui.fade(x, y, width, height, first, second, solid, radius, angle)` | from one colour to another, to the right, or turned by an angle |
+| `ui.circle(x, y, radius, colour, solid)` | |
+| `ui.ring(x, y, inner, outer, from, to, colour, solid)` | a part of a ring; the angles are in degrees, clockwise from the top |
+| `ui.shape(colour, solid, x1, y1, x2, y2, x3, y3, ...)` | 3 to 32 corners |
+| `ui.text(text, x, y, size, colour, align, font, width)` | `y` is the top of the line; a text that is wider than `width` becomes smaller |
+| `ui.paragraph(text, x, y, width, height, size, colour, font)` | on as many lines as it needs |
+| `ui.digits(text, x, y, height, colour, faint)` | like on a clock, with `0` to `9`, `-`, `.`, `:` and some letters; `faint` is how much of the dark parts one sees |
+| `ui.button(name, x, y, size)` | `up` `down` `left` `right` `leftright` `updown` `cross` `circle` `square` `triangle` `l1` `r1` `l2` `r2` `l3` `r3`; `x` and `y` are its middle |
+| `ui.layer(name)` | `back` or `front`; all texts and buttons of a layer are in front of its boxes, so what covers a text goes to `front` |
+| `ui.width`, `ui.height` | 1920 and 1080 |
+
+The fonts are `condensed` `regular` `bold` `sans` `sansbold` `book` `machine` `headline` `handwriting`. A picture can have
+240 things with 4096 letters, 72 texts and 12 buttons on each layer, and 3 scripts can show one at the same time.
 
 ## Keeping values
 
@@ -260,8 +343,8 @@ If the game closes soon after scripts started, they stay off the next time until
 | The most | |
 |---|---|
 | Scripts in the folder, and running at once | 40, and 16 |
-| Size of a file, and of all together | 128 KB, and 512 KB |
-| Memory of a script | 512 KB |
+| Size of a file, and of all together | 256 KB, and 1 MB |
+| Memory of a script | 1 MB |
 | Threads of a script | 32 |
 | Rows of a script, and of all together | 40, and 160 |
 

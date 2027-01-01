@@ -136,6 +136,10 @@ uint32_t partProperty(uint32_t part, uint32_t name) {
     return 0;
 }
 
+bool isPart(uint32_t part) {
+    return findPart(part) != 0;
+}
+
 PartList PartList::open() {
     if (!menu::natives::partListOpen.isKnown()) {
         return {};
@@ -163,19 +167,26 @@ uintptr_t PartList::data() const {
     return menu::addresses::partLists.get() + ((number_ & none) * listSize);
 }
 
-PartList::Parts PartList::parts() const {
-    Parts parts;
+PartList::Pieces PartList::pieces() const {
+    Pieces pieces;
     const uintptr_t list = memory::readPointer(data() + listParts);
     const auto count = memory::read<uint32_t>(data() + listCount);
     for (uint32_t i = 0; list != 0 && i < count && count <= most; i++) {
-        parts.add(memory::read<uint32_t>(list + (i * sizeof(uint64_t))));
+        pieces.add(memory::read<uint64_t>(list + (i * sizeof(uint64_t))));
+    }
+    return pieces;
+}
+
+PartList::Parts PartList::parts() const {
+    Parts parts;
+    for (const uint64_t piece : pieces()) {
+        parts.add(static_cast<uint32_t>(piece));
     }
     return parts;
 }
 
-void PartList::add(uint32_t part) const {
-    constexpr uint64_t usualLook = 0x44e21c90;
-    menu::natives::partListAdd.call(number_, (usualLook << 32U) | part);
+void PartList::addPiece(uint64_t piece) const {
+    menu::natives::partListAdd.call(number_, piece);
 }
 
 void PartList::remove(uint32_t part) const {

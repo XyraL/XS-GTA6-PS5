@@ -18,7 +18,7 @@
 
 namespace check {
 
-bool add(void (*test)());
+bool add(const char *name, void (*test)());
 void fail(const char *file, int line, const std::string &message);
 
 template <typename T> std::string describe(const T &value) {
@@ -61,7 +61,7 @@ void equal(const char *file, int line, const char *text, const A &actual, const 
 
 #define TEST(name)                                                                                                     \
     static void name();                                                                                                \
-    [[maybe_unused]] static const bool name##Added = check::add(name);                                                 \
+    [[maybe_unused]] static const bool name##Added = check::add(#name, name);                                          \
     static void name()
 
 #define CHECK(condition)                                                                                               \

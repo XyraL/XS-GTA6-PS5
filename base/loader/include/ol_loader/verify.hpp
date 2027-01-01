@@ -38,6 +38,9 @@ CallCode encodeCall(uint64_t from, uint64_t to);
 CallCode encodeJump(uint64_t from, uint64_t to);
 bool isCall(const CallCode &code, uint64_t from, uint64_t to);
 
+/* Where the call at `from` goes, or nothing when it is no call. */
+std::optional<uint64_t> targetOfCall(const CallCode &code, uint64_t from);
+
 /* Whether an address is within the game's own image. */
 bool isInImage(uint64_t base, uint64_t address);
 

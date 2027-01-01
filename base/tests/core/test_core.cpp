@@ -176,6 +176,31 @@ TEST(theGameSeesTheWholeStick) {
     }
 }
 
+/* Such as for a list that a feature shows. */
+TEST(aFeatureTakesButtonsForItself) {
+    test::start();
+    test::onFrame = [] { hideFromGame(buttons::cross); };
+    test::frame();
+    CHECK_EQUAL(test::frame(buttons::cross | buttons::r2), buttons::cross);
+    CHECK(padInput().isPressed(buttons::cross));
+    test::onFrame = nullptr;
+    test::frame(buttons::cross);
+    CHECK_EQUAL(test::frame(buttons::cross), buttons::cross); /* until it is released */
+    test::frame();
+    CHECK_EQUAL(test::frame(buttons::cross), 0);
+
+    test::onFrame = [] { hideFromGame(buttons::cross); };
+    test::frame();
+    test::frame();
+    PadAnswer answer = {};
+    for (int32_t i = 0; i < 61; i++) { /* the game loads, without frames */
+        answer = ol_core_pad(0, 0, 0, 0, 0);
+    }
+    answer = ol_core_pad(buttons::cross, 0, 0, 0, 0);
+    CHECK_EQUAL(answer.hidden, 0);
+    test::onFrame = nullptr;
+}
+
 TEST(aSlowedStickGoesTheSameWay) {
     test::start();
     test::game.rightStick = {.x = 90, .y = -120};

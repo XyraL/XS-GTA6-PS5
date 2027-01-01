@@ -13,11 +13,18 @@ void readPartGroups(ol::List<const uint32_t> ids, PartGroup *groups);
 /* What the game says about a part under this name, or 0. */
 uint32_t partProperty(uint32_t part, uint32_t name);
 
+/* Whether the game has it. */
+bool isPart(uint32_t part);
+
 /* A list of parts to put on. The game has room for few of them, so each one has to be closed. */
 class PartList {
   public:
     static constexpr int32_t most = 255;
     using Parts = FixedList<uint32_t, most>;
+
+    /* A part in its lower half, and how it looks in the upper one. */
+    using Pieces = FixedList<uint64_t, most>;
+    static constexpr uint32_t usualLook = 0x44e21c90;
 
     constexpr PartList() = default;
 
@@ -32,7 +39,9 @@ class PartList {
     bool copyBody(const ol::Person &person) const;
 
     [[nodiscard]] Parts parts() const;
-    void add(uint32_t part) const;
+    [[nodiscard]] Pieces pieces() const;
+    void add(uint32_t part) const { addPiece((static_cast<uint64_t>(usualLook) << 32U) | part); }
+    void addPiece(uint64_t piece) const;
     void remove(uint32_t part) const;
 
     /* Loads the parts, to be worn as an outfit. The list has to stay open until then. Returns an empty outfit when it

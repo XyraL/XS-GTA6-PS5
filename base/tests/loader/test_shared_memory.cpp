@@ -2,6 +2,7 @@
 #include "ol_loader/shared_memory.hpp"
 
 #include <algorithm>
+#include <string_view>
 
 using namespace ol::loader;
 
@@ -10,6 +11,16 @@ namespace {
 constexpr size_t size = 0x8000;
 
 } // namespace
+
+TEST(eachMenuHasSharedMemoryOfItsOwn) {
+    const SharedMemoryName first = sharedMemoryNameOf("xyralscripts");
+    const SharedMemoryName second = sharedMemoryNameOf("xyralink");
+    CHECK(std::string_view(first.text) != second.text);
+    for (const SharedMemoryName &name : {first, second}) {
+        CHECK_EQUAL(std::string_view(name.text).size(), sizeof name.text - 1);
+        CHECK(std::string_view(name.text).starts_with("/ol"));
+    }
+}
 
 TEST(sharedMemoryIsEmptyAtFirst) {
     const auto memory = SharedMemory::create(size);

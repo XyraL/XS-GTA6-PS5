@@ -56,6 +56,8 @@ constexpr Move moves[] = {
     {.page = vexxPage, .row = "Natural disasters", .newPage = worldMenu},
     {.page = vexxPage, .row = "FPV & attack drone", .newPage = cameraMenu},
     {.page = vexxPage, .row = "Photo Mode", .newPage = cameraMenu},
+    {.page = vexxPage, .row = "Multiplayer (LAN)", .newPage = mainPage, .newRow = "LINK"},
+    {.page = "Multiplayer", .row = nullptr, .newPage = "LINK"},
     {.page = "XyraL Menu", .row = nullptr, .newPage = vexxPage},
 
     /* settings */
@@ -150,8 +152,8 @@ bool move(uint32_t (&numbers)[mostNumbers]) {
     bool isChanged = false;
     for (int32_t i = 0; i + 1 < mostNumbers; i += 2) {
         for (const Move &each : moves) {
-            const bool isIt = numbers[i] == textKeyOf(each.page) &&
-                              (!each.row || numbers[i + 1] == textKeyOf(each.row));
+            const bool isIt =
+                numbers[i] == textKeyOf(each.page) && (!each.row || numbers[i + 1] == textKeyOf(each.row));
             if (!isIt) {
                 continue;
             }

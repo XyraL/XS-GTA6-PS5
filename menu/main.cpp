@@ -8,6 +8,7 @@
 #include "misc/colours.hpp"
 #include "misc/crash_camera.hpp"
 #include "misc/drone.hpp"
+#include "misc/film_looks.hpp"
 #include "misc/graphics.hpp"
 #include "misc/minimap_shape.hpp"
 #include "misc/misc.hpp"
@@ -15,6 +16,9 @@
 #include "misc/night_goggles.hpp"
 #include "misc/photo.hpp"
 #include "misc/wireframe.hpp"
+#include "online/join.hpp"
+#include "online/online.hpp"
+#include "online/servers.hpp"
 #include "originals/originals.hpp"
 #include "particles/particles.hpp"
 #include "pcmods/pcmods.hpp"
@@ -22,8 +26,10 @@
 #include "scripts/scripts.hpp"
 #include "self/body_shape.hpp"
 #include "self/body_sliders.hpp"
+#include "self/borrowed_clothes.hpp"
 #include "self/character_size.hpp"
 #include "self/condition.hpp"
+#include "self/custom_clothes.hpp"
 #include "self/face_editor.hpp"
 #include "self/model.hpp"
 #include "self/self.hpp"
@@ -39,6 +45,7 @@
 #include "style/style.hpp"
 #include "teleport/collectibles.hpp"
 #include "teleport/teleport.hpp"
+#include "vehicle/custom_cars.hpp"
 #include "vehicle/disguise.hpp"
 #include "vehicle/garage.hpp"
 #include "vehicle/handling.hpp"
@@ -54,6 +61,7 @@
 #include "wanted/wanted.hpp"
 #include "weapon/crosshair.hpp"
 #include "weapon/flamethrower.hpp"
+#include "weapon/gear.hpp"
 #include "weapon/no_limits.hpp"
 #include "weapon/quiet_explosions.hpp"
 #include "weapon/recoil.hpp"
@@ -82,6 +90,7 @@ namespace {
 
 constexpr Item items[] = {
     Submenu("Vexx Menu", xyralPage).icon(icons::bolt),
+    Submenu("LINK", onlinePage).icon(icons::person),
     Submenu("Self Menu", selfPage).icon(icons::heart),
     Submenu("Vehicles Menu", vehiclePage).icon(icons::car),
     Submenu("Weapons Menu", weaponPage).icon(icons::gun),
@@ -97,6 +106,9 @@ constexpr Page mainPage = {.title = "Main Menu", .items = items};
 
 /* clang-format off */
 const Feature *const features[] = {
+    &onlineFeature,
+    &joinFeature,
+    &serversFeature,
     &looksFeature,
     &myLooksFeature,
     &movedRowsFeature,
@@ -127,6 +139,8 @@ const Feature *const features[] = {
     &characterSizeFeature,
     &modelFeature,
     &wardrobeFeature,
+    &customClothesFeature,
+    &borrowed::feature,
     &bodyShapeFeature,
     &bodySlidersFeature,
     &faceEditorFeature,
@@ -142,6 +156,7 @@ const Feature *const features[] = {
     &xmlFeature,
     &pcModsFeature,
     &spawnFeature,
+    &customCarsFeature,
     &controlsFeature,
     &protectionFeature,
     &theftFeature,
@@ -166,6 +181,7 @@ const Feature *const features[] = {
     &mapLocationsFeature,
     &weaponFeature,
     &giveFeature,
+    &gear::feature,
     &bulletsFeature,
     &aimbotFeature,
     &recoilFeature,
@@ -200,6 +216,7 @@ const Feature *const features[] = {
     &worldFeature,
     &locksFeature,
     &bodycamFeature, /* before those that change the picture for it */
+    &filmLooksFeature,
     &viewFeature,
     &cameraFeature,
     &droneFeature,

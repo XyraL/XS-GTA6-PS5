@@ -7,8 +7,24 @@
 #include <utility>
 
 #include "ol_loader/stub.hpp"
+#include "ol_version.hpp"
 
 namespace ol::loader {
+
+/* Two menus can load at the same time, so each has a name of its own. */
+constexpr SharedMemoryName sharedMemoryNameOf(const char *menu) {
+    constexpr uint32_t letters = 26;
+    constexpr uint32_t prime = 16777619;
+    uint32_t number = 2166136261U;
+    for (; *menu != '\0'; menu++) {
+        number = (number ^ static_cast<uint8_t>(*menu)) * prime;
+    }
+    SharedMemoryName name = {"/ol"};
+    for (size_t i = 3; i < sizeof name.text - 1; i++, number /= letters) {
+        name.text[i] = static_cast<char>('a' + (number % letters));
+    }
+    return name;
+}
 
 /*
  * Memory of the loader that the game can open too. The console counts it as the loader's, so it does not use up the
@@ -16,7 +32,7 @@ namespace ol::loader {
  */
 class SharedMemory {
   public:
-    static constexpr SharedMemoryName name = {"/ol_mem"};
+    static constexpr SharedMemoryName name = sharedMemoryNameOf(version::menuId);
 
     static std::optional<SharedMemory> create(size_t size);
 

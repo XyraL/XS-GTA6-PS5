@@ -1,8 +1,10 @@
 #include "check.hpp"
 #include "fake_camera.hpp"
+#include "fake_picture.hpp"
 #include "fake_street.hpp"
 #include "recorded.hpp"
 
+#include "misc/film_look.hpp"
 #include "misc/photo.hpp"
 
 #include "ol/ol.hpp"
@@ -121,8 +123,10 @@ TEST(looksFromTheChest) {
 TEST(looksFromTheChestAnywhereOnTheMap) {
     constexpr Vec3 behind = {.y = -4.0F, .z = 1.0F};
     constexpr Vec3 places[] = {
-        {.x = -1294.6F, .y = 2700.0F, .z = 11.2F}, {.x = 5244.7F, .y = -5572.3F, .z = 204.2F},
-        {.x = 31.9F, .y = -0.1F, .z = 3.0F},       {.x = -32.0F, .y = 64.0F, .z = -8.0F},
+        {.x = -1294.6F, .y = 2700.0F, .z = 11.2F},
+        {.x = 5244.7F, .y = -5572.3F, .z = 204.2F},
+        {.x = 31.9F, .y = -0.1F, .z = 3.0F},
+        {.x = -32.0F, .y = 64.0F, .z = -8.0F},
     };
     FakeCamera &camera = openBodycam();
     switchOn();
@@ -294,6 +298,32 @@ TEST(theLensComesAndGoesWithIt) {
     test::frames(2);
     CHECK_EQUAL(EffectClear::count, 1);
     CHECK_EQUAL(PictureStop::count, started);
+}
+
+/* What it does to the picture comes on top of a film look, and so does its lens. */
+TEST(keepsTheFilmLookUnderIt) {
+    constexpr uint32_t filter = textKeyOf("PhotoMode_FilterSpecial05");
+    openBodycam("effect_contrast=20\neffect_grain=90\nfilm_look_strength=50");
+    FakeEditor::use();
+    picture::look.filter = filter;
+    test::frames(40); /* until the menu sees that the game shows none of them */
+    CHECK_EQUAL(FakeEditor::shown(FakeEditor::contrast), 0.1F);
+    CHECK_EQUAL(FakeEditor::shown(FakeEditor::grain), 0.45F);
+    CHECK_EQUAL(Effect::args[0].u, filter);
+    switchOn();
+    CHECK_EQUAL(FakeEditor::shown(FakeEditor::contrast), 0.22F);
+    CHECK_EQUAL(FakeEditor::shown(FakeEditor::grain), 0.75F);
+    CHECK_EQUAL(Effect::args[0].u, securityLens);
+
+    picture::strength = 100;
+    test::frames(2);
+    CHECK_EQUAL(FakeEditor::shown(FakeEditor::grain), 1.0F); /* there is no more */
+
+    CHECK(test::choose("Bodycam"));
+    test::frames(2);
+    CHECK_EQUAL(FakeEditor::shown(FakeEditor::contrast), 0.2F);
+    CHECK_EQUAL(FakeEditor::shown(FakeEditor::grain), 0.9F);
+    CHECK_EQUAL(Effect::args[0].u, filter);
 }
 
 TEST(shakesOnlyWhileItIsOn) {

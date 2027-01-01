@@ -3,6 +3,7 @@
 #include "common/slow_motion.hpp"
 #include "misc/bodycam.hpp"
 #include "misc/drone.hpp"
+#include "misc/film_looks.hpp"
 #include "misc/graphics.hpp"
 #include "misc/photo.hpp"
 
@@ -134,6 +135,7 @@ constexpr Item items[] = {
     Submenu("Frame Rate & Graphics", graphicsPage)
         .icon(icons::engine)
         .about("60 FPS, and what the game may leave out to reach it"),
+    Submenu("Film Looks", filmLooksPage).icon(icons::brush).about("Ready looks for the picture, and your own to share"),
     Submenu("Effects Menu", picturePage).about("Colours, light and sharpness of the picture"),
     Submenu("Screen Effects", effectsPage).icon(icons::screen),
     Submenu("Clean Picture", cleanPicturePage).about("Takes away what the game puts over the picture"),

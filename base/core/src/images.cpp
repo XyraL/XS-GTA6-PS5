@@ -107,7 +107,7 @@ NumberedUrl::NumberedUrl(const char *start, int32_t number) {
 
 NumberedUrl headerUrl(int32_t number) {
     constexpr int32_t first = 60; /* the last two digits */
-    return {"img://0/18693754", first + (number < host()->headerCount ? number : 0)};
+    return {urls::headers, first + (number < host()->headerCount ? number : 0)};
 }
 
 /* The dictionary of the game's map icons, and in it a texture as a signed 32-bit number. */

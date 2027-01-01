@@ -37,7 +37,8 @@ def main() -> None:
         "namespace ol::version {\n\n"
         f'inline constexpr char base[] = "{read_version(args.base)}";\n'
         f'inline constexpr char menu[] = "{read_version(args.menu)}";\n'
-        f'inline constexpr char menuName[] = "{args.name}";\n\n'
+        f'inline constexpr char menuName[] = "{args.name}";\n'
+        f'inline constexpr char menuId[] = "{args.id}";\n\n'
         "} // namespace ol::version\n\n"
         "namespace ol::files {\n\n"
         "/* On the console. */\n"
@@ -49,7 +50,13 @@ def main() -> None:
         f'inline constexpr char music[] = "/data/{args.id}/music";\n'
         f'inline constexpr char scripts[] = "/data/{args.id}/scripts";\n'
         f'inline constexpr char xml[] = "/data/{args.id}/xml";\n'
-        f'inline constexpr char mods[] = "/data/{args.id}/mods";\n\n'
+        f'inline constexpr char mods[] = "/data/{args.id}/mods";\n'
+        f'inline constexpr char looks[] = "/data/{args.id}/looks";\n'
+        f'inline constexpr char cars[] = "/data/{args.id}/cars";\n'
+        f'inline constexpr char clothes[] = "/data/{args.id}/clothes";\n'
+        f'inline constexpr char exported[] = "/data/{args.id}/export";\n'
+        f'inline constexpr char customModels[] = "/data/{args.id}/custom_models.txt";\n'
+        f'inline constexpr char shownFolder[] = "/data/{args.id}/shown_folder.txt";\n\n'
         "} // namespace ol::files\n"
     )
 

@@ -20,6 +20,7 @@ void walkAround(const ol::Person &person);
 namespace peopleGroup {
 
 inline constexpr int32_t police = 2;
+inline constexpr int32_t emergency = 3;
 inline constexpr int32_t gangs = 4;
 inline constexpr int32_t men = 8;
 

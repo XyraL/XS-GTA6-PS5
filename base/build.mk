@@ -8,8 +8,10 @@ GENERATED := $(BUILD)/generated
 PAYLOAD   := $(BUILD)/$(MENU_ID).elf
 
 # The version, and the commit that it was built from.
+# LINK.elf has a version of its own.
+MENU_VERSION ?= menu/VERSION
 COMMIT       = $(or $(shell git rev-parse --short HEAD 2>/dev/null),unknown)$(if $(shell git status --porcelain 2>/dev/null),-changed)
-RELEASE_FILE = $(BUILD)/release/$(MENU_NAME)Menu-v$(shell cat menu/VERSION)-$(COMMIT).elf
+RELEASE_FILE = $(BUILD)/release/$(MENU_NAME)Menu-v$(shell cat $(MENU_VERSION))-$(COMMIT).elf
 
 PY       ?= python3
 CXX_CORE ?= clang++
@@ -30,21 +32,23 @@ endif
 find = $(shell find $(1) -name '$(2)' 2>/dev/null | sort)
 
 CORE_SRC      := $(wildcard base/core/src/*.cpp)
-MENU_SRC      := $(filter-out menu/tests/%,$(call find,menu,*.cpp))
-HEADERS       := $(call find,base menu,*.hpp)
+# The file with the first page and the features. menu/online.cpp makes the small version with multiplayer only.
+MENU_MAIN     ?= menu/main.cpp
+MENU_SRC      := $(filter-out menu/tests/% menu/main.cpp menu/online.cpp,$(call find,menu,*.cpp)) $(MENU_MAIN)
+HEADERS       := $(call find,base menu,*.hpp) $(wildcard base/link/xyralink/*)
 IDS_HDR       := $(GENERATED)/ol_ids.hpp
 VERSION_HDR   := $(GENERATED)/ol_version.hpp
 BUILD_HDR     := $(GENERATED)/ol_build.hpp
 GENERATED_HDR := $(IDS_HDR) $(VERSION_HDR) $(BUILD_HDR)
 
 # Menu code sees the public headers only.
-PUBLIC_INC  := -Ibase/include -I$(GENERATED) -iquote menu -iquote menu/pages
+PUBLIC_INC  := -Ibase/include -Ibase/link -I$(GENERATED) -iquote menu -iquote menu/pages
 PRIVATE_INC := -Ibase/core/include
 # The long lists of the menu have the game's names in them, which are hashed while compiling.
 LANGUAGE    := -std=c++20 -fconstexpr-steps=8000000
 WARNINGS    := -Wall -Wextra -Wno-missing-field-initializers -Werror
 
-.PHONY: payload debug release image installer test test-base test-menu test-docs check format format-check tidy lint deploy natives \
+.PHONY: payload online debug release image installer test test-base test-menu test-docs check format format-check tidy lint deploy natives \
         native-shapes clean help
 
 help:
@@ -52,6 +56,7 @@ help:
 	@echo 'make release        build it to give away: no debug information, named after version and commit'
 	@echo 'make deploy         send it to the console: PS5_HOST=<address>'
 	@echo 'make image          build only the part that runs inside the game'
+	@echo 'make online         build/online/LINK.elf, which has only the multiplayer and runs beside any menu'
 	@echo 'make installer      the payload that puts Lua scripts on the console; see base/build.mk'
 	@echo 'make test           run all tests; test-base, test-menu and test-docs run a part'
 	@echo 'make check          everything that must pass: image, tests, formatting, linters'
@@ -66,9 +71,9 @@ $(IDS_HDR): $(wildcard base/offsets/*.json menu/offsets/*.json) base/offsets men
 	$(call say,GEN   offsets)
 	$(Q)$(PY) base/tools/gen_offsets.py --base base/offsets --menu menu/offsets --out $(GENERATED)
 
-$(VERSION_HDR): base/VERSION menu/VERSION menu/config.mk base/tools/gen_version.py
+$(VERSION_HDR): base/VERSION $(MENU_VERSION) menu/config.mk base/tools/gen_version.py
 	$(call say,GEN   version)
-	$(Q)$(PY) base/tools/gen_version.py --base base/VERSION --menu menu/VERSION \
+	$(Q)$(PY) base/tools/gen_version.py --base base/VERSION --menu $(MENU_VERSION) \
 	    --name '$(MENU_NAME)' --id '$(MENU_ID)' --out $@
 
 # Apart from the version, as few files should build again after a commit.
@@ -80,7 +85,7 @@ $(BUILD_HDR): base/tools/gen_build.py FORCE
 CORE_FLAGS := --target=x86_64-unknown-none-elf -ffreestanding -nostdinc++ -fno-builtin -fno-math-errno \
                -fno-stack-protector -fno-jump-tables -fno-exceptions -fno-rtti -fno-threadsafe-statics -Wglobal-constructors \
                -fPIE -fvisibility=hidden -ffunction-sections -fdata-sections -Oz \
-               $(LANGUAGE) $(WARNINGS) $(PUBLIC_INC)
+               $(LANGUAGE) $(WARNINGS) $(PUBLIC_INC) $(EXTRA_FLAGS)
 
 # A file with the list of sources, so that removing one builds again: $(call source_list,file,list).
 define source_list
@@ -124,11 +129,11 @@ image: $(BUILD)/core.img
 $(GENERATED)/core_image.hpp: $(BUILD)/core.img $(BUILD)/core.sym base/tools/embed_core.py
 	$(Q)$(PY) base/tools/embed_core.py --image $(BUILD)/core.img --symbols $(BUILD)/core.sym --out $@
 
-HEADERS := $(sort $(wildcard menu/assets/headers/*.png))
+HEADER_PICTURES := $(sort $(wildcard menu/assets/headers/*.png))
 
-$(GENERATED)/ui_images.hpp: $(HEADERS) menu/assets/footer.png base/tools/embed_images.py
+$(GENERATED)/ui_images.hpp: $(HEADER_PICTURES) menu/assets/footer.png base/tools/embed_images.py
 	$(call say,GEN   images)
-	$(Q)$(PY) base/tools/embed_images.py --headers $(HEADERS) \
+	$(Q)$(PY) base/tools/embed_images.py --headers $(HEADER_PICTURES) \
 	    --footer menu/assets/footer.png --out $@
 
 PAYLOAD_PARTS := $(GENERATED_HDR) $(GENERATED)/core_image.hpp $(GENERATED)/ui_images.hpp
@@ -137,6 +142,14 @@ payload: $(PAYLOAD_PARTS)
 	@$(MAKE) --no-print-directory -f base/loader/Makefile OUT=$(PAYLOAD) GENERATED=$(GENERATED)
 
 debug: payload
+
+# Only the multiplayer, for players who use another menu. It has a folder, buttons and a header picture of its own.
+ONLINE := BUILD=build/online MENU_MAIN=menu/online.cpp MENU_NAME=LINK MENU_ID=xyralink MENU_VERSION=menu/ONLINE_VERSION \
+          PAYLOAD=build/online/LINK.elf RELEASE_FILE=build/online/release/LINK.elf \
+          HEADER_PICTURES=menu/assets/online.png EXTRA_FLAGS=-DOL_BESIDE_A_MENU
+
+online:
+	@$(MAKE) --no-print-directory $(ONLINE) $(if $(RELEASE),release,payload)
 
 release: $(PAYLOAD_PARTS)
 	@mkdir -p $(BUILD)/release
@@ -172,16 +185,19 @@ endef
 $(eval $(call TEST_BINARY,base,$(TEST_CORE) $(SUPPORT) base/tests/support/menu.cpp \
     $(wildcard base/tests/core/*.cpp),))
 $(eval $(call TEST_BINARY,menu,$(TEST_CORE) $(SUPPORT) $(MENU_SRC) \
-    $(call find,menu/tests,*.cpp),))
+    $(call find,menu/tests,*.cpp) $(addprefix base/loader/src/,online.cpp xyralink.cpp) \
+    base/tests/loader/fake_process.cpp,-Ibase/loader/include))
 $(eval $(call TEST_BINARY,loader,$(addprefix base/loader/src/,verify.cpp stub.cpp builds.cpp relocations.cpp song.cpp \
     mp3_decoder.cpp flac_decoder.cpp vorbis_decoder.cpp music_player.cpp code_hooks.cpp page_tables.cpp \
     shared_memory.cpp script_folder.cpp file_desk.cpp files.cpp code_pattern.cpp settings_places.cpp \
-    game_natives.cpp) base/installer/pack.cpp base/core/src/text.cpp \
+    game_natives.cpp online.cpp invite.cpp xyralink.cpp game_data_folder.cpp model_checks.cpp model_folder.cpp \
+    model_mesh.cpp crash_report.cpp) \
+    base/installer/pack.cpp base/core/src/text.cpp \
     base/tests/support/main.cpp $(wildcard base/tests/loader/*.cpp),-Ibase/loader/include \
     -isystem base/third_party))
 # With the real offsets, into a game that hides its code.
 $(eval $(call TEST_BINARY,hidden,$(addprefix base/loader/src/,verify.cpp stub.cpp builds.cpp tables.cpp game.cpp \
-    hooks.cpp) base/core/src/text.cpp base/tests/support/main.cpp $(wildcard base/tests/hidden/*.cpp),\
+    hooks.cpp alloc.cpp shared_memory.cpp) base/core/src/text.cpp base/tests/support/main.cpp $(wildcard base/tests/hidden/*.cpp),\
     -Ibase/loader/include))
 
 test-base: $(BUILD)/tests/base $(BUILD)/tests/loader $(BUILD)/tests/hidden

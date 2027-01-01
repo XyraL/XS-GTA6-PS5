@@ -12,7 +12,7 @@
 namespace ol::installer {
 
 struct Pack {
-    static constexpr uint32_t mostText = 0x40000;
+    static constexpr uint32_t mostText = 0x48000;
 
     char magic[16]; /* "OL SCRIPT PACK 1", by which the tool finds the place */
     uint32_t count;

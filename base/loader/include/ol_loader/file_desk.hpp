@@ -13,7 +13,10 @@ namespace ol::loader {
  * known ending. */
 class FileDesk {
   public:
-    FileDesk(const Process &process, uint64_t box, std::string xmlFolder, std::string modsFolder);
+    /* One for each FileBox::Folder, in the same order. */
+    using Folders = std::array<std::string, FileBox::folderCount>;
+
+    FileDesk(const Process &process, uint64_t box, Folders folders);
 
     /* Every 50 ms or so. */
     void poll();
@@ -27,12 +30,12 @@ class FileDesk {
 
     Process process_;
     uint64_t box_;
-    std::array<std::string, 2> folders_;
+    Folders folders_;
     uint32_t size_ = 0;
     uint32_t total_ = 0;
 };
 
-/* Whether a file may be read from that folder, or written into it. */
+/* Whether a file may be read from that folder, or written into it. Never for a folder that does not exist. */
 bool isFileFor(FileBox::Folder folder, std::string_view name);
 bool mayWrite(FileBox::Folder folder, std::string_view name);
 

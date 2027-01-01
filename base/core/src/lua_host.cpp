@@ -137,15 +137,28 @@ int countMemory(lua_State *state) {
 
 int openLibraries(lua_State *state) {
     constexpr luaL_Reg libraries[] = {
-        {LUA_GNAME, luaopen_base},          {LUA_COLIBNAME, luaopen_coroutine}, {LUA_TABLIBNAME, luaopen_table},
-        {LUA_STRLIBNAME, luaopen_string},   {LUA_MATHLIBNAME, luaopen_math},    {LUA_UTF8LIBNAME, luaopen_utf8},
+        {LUA_GNAME, luaopen_base},        {LUA_COLIBNAME, luaopen_coroutine}, {LUA_TABLIBNAME, luaopen_table},
+        {LUA_STRLIBNAME, luaopen_string}, {LUA_MATHLIBNAME, luaopen_math},    {LUA_UTF8LIBNAME, luaopen_utf8},
     };
     for (const luaL_Reg &library : libraries) {
         luaL_requiref(state, library.name, library.func, 1);
         lua_pop(state, 1);
     }
     lua_register(state, "collectgarbage", countMemory);
+    /* Lua waits until a program has twice of what it needs, and that can be more than it may have. */
+    constexpr int nextAt = 130; /* percent of what was left the last time */
+    constexpr int speed = 300;
+    lua_gc(state, LUA_GCINC, nextAt, speed, 0);
     return 0;
+}
+
+/* Throws away what is not used while there is still some room: the stack of a program cannot grow at its limit. */
+void keepRoom(lua_State *state) {
+    constexpr size_t parts = 8;
+    const Program &program = *programOf(state);
+    if (program.used > program.most / parts * (parts - 1)) {
+        lua_gc(state, LUA_GCCOLLECT);
+    }
 }
 
 /* An error outside of runLua's protection. This is a mistake in the menu, but the game can go on. */
@@ -164,6 +177,7 @@ void runProtected(void *data, void *gameStack) {
         TextWriter(run.error.begin(), static_cast<size_t>(run.error.size())).append("Lua stopped");
         return;
     }
+    keepRoom(run.state);
     const int top = lua_gettop(run.state);
     lua_sethook(run.state, checkSteps, LUA_MASKCOUNT, stepsBetweenChecks);
     lua_checkstack(run.state, LUA_MINSTACK);

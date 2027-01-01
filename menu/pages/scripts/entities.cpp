@@ -17,24 +17,6 @@ namespace {
 
 constexpr char entityName[] = "entity";
 
-/* nothing for one that is gone. */
-Person personAt(lua_State *state, int index) {
-    const Entity entity = checkEntity(state, index);
-    luaL_argcheck(state, !entity || entity.kind() == EntityKind::Person, index, "this only works for people");
-    return entity.asPerson();
-}
-
-Vehicle vehicleAt(lua_State *state, int index) {
-    const Entity entity = checkEntity(state, index);
-    luaL_argcheck(state, !entity || entity.kind() == EntityKind::Vehicle, index, "this only works for vehicles");
-    return entity.asVehicle();
-}
-
-/* True when nothing is said. */
-bool switchAt(lua_State *state, int index) {
-    return lua_isnoneornil(state, index) || lua_toboolean(state, index) != 0;
-}
-
 bool isPlayer(const Entity &entity) {
     return entity == static_cast<const Entity &>(Player::current());
 }
@@ -371,8 +353,9 @@ int leave(lua_State *state) {
     return 0;
 }
 
-constexpr int32_t careful = 0x104083; /* stops at lights and for others */
-constexpr float usualSpeed = 20.0F;   /* metres per second */
+constexpr int32_t careful = 0x104083;  /* stops at lights and for others */
+constexpr int32_t reckless = 0x10003c; /* around everybody, as somebody who flees */
+constexpr float usualSpeed = 20.0F;    /* metres per second */
 constexpr float fastestDrive = 80.0F;
 
 Vehicle drivenBy(const Person &person) {
@@ -385,8 +368,9 @@ int driveTo(lua_State *state) {
     const Person person = personAt(state, 1);
     const Vec3 place = checkPlace(state, 2);
     const float fast = numberOr(state, 3, usualSpeed, 1.0F, fastestDrive);
+    const int32_t style = lua_toboolean(state, 4) != 0 ? reckless : careful;
     if (const Vehicle vehicle = drivenBy(person)) {
-        menu::natives::pedDriveTo.call(person, vehicle, place, fast, careful, 1, stopDistance, stopDistance, 0, 0);
+        menu::natives::pedDriveTo.call(person, vehicle, place, fast, style, 1, stopDistance, stopDistance, 0, 0);
     }
     return 0;
 }
@@ -394,8 +378,9 @@ int driveTo(lua_State *state) {
 int driveAround(lua_State *state) {
     const Person person = personAt(state, 1);
     const float fast = numberOr(state, 2, usualSpeed, 1.0F, fastestDrive);
+    const int32_t style = lua_toboolean(state, 3) != 0 ? reckless : careful;
     if (const Vehicle vehicle = drivenBy(person)) {
-        menu::natives::pedDriveAround.call(person, vehicle, fast, careful, 0);
+        menu::natives::pedDriveAround.call(person, vehicle, fast, style, 0);
     }
     return 0;
 }
@@ -456,15 +441,6 @@ int setDoors(lua_State *state) {
         devices::openDoors(vehicle);
     } else if (vehicle) {
         devices::shutDoors(vehicle);
-    }
-    return 0;
-}
-
-int setSiren(lua_State *state) {
-    const Vehicle vehicle = vehicleAt(state, 1);
-    const bool on = switchAt(state, 2);
-    if (vehicle) {
-        menu::natives::vehicleSiren.call(vehicle, on);
     }
     return 0;
 }
@@ -587,7 +563,6 @@ constexpr luaL_Reg methods[] = {
     {"engine", gameFunction<setEngine>},
     {"lock", gameFunction<setLock>},
     {"doors", gameFunction<setDoors>},
-    {"siren", gameFunction<setSiren>},
     {"honk", gameFunction<honk>},
     {"plate", gameFunction<setPlate>},
     {"paint", gameFunction<paint>},
@@ -604,6 +579,29 @@ constexpr luaL_Reg operators[] = {
 };
 
 } // namespace
+
+Person personAt(lua_State *state, int index) {
+    const Entity entity = checkEntity(state, index);
+    luaL_argcheck(state, !entity || entity.kind() == EntityKind::Person, index, "this only works for people");
+    return entity.asPerson();
+}
+
+Vehicle vehicleAt(lua_State *state, int index) {
+    const Entity entity = checkEntity(state, index);
+    luaL_argcheck(state, !entity || entity.kind() == EntityKind::Vehicle, index, "this only works for vehicles");
+    return entity.asVehicle();
+}
+
+bool switchAt(lua_State *state, int index) {
+    return lua_isnoneornil(state, index) || lua_toboolean(state, index) != 0;
+}
+
+void addEntityMethods(lua_State *state, const luaL_Reg *functions) {
+    luaL_getmetatable(state, entityName);
+    lua_getfield(state, -1, "__index");
+    luaL_setfuncs(state, functions, 0);
+    lua_pop(state, 2);
+}
 
 void addEntities(lua_State *state) {
     luaL_newmetatable(state, entityName);

@@ -175,9 +175,9 @@ TEST(theTagCanHaveAnotherTextAndPlace) {
 
 TEST(theQuickWheelFindsTheRowsThatMoved) {
     const std::pair<const char *, const char *> former[] = {
-        {"Main Menu", "XyraL Menu"}, {"Main Menu", "Misc Menu"},      {"Main Menu", "Particles Menu"},
+        {"Main Menu", "XyraL Menu"},  {"Main Menu", "Misc Menu"},       {"Main Menu", "Particles Menu"},
         {"XyraL Menu", "Live theme"}, {"XyraL Menu", "Chaos Roulette"}, {"Settings Menu", "Layout"},
-        {"Misc Menu", "Radio Menu"}, {"Misc Menu", "Map Menu"},
+        {"Misc Menu", "Radio Menu"},  {"Misc Menu", "Map Menu"},
     };
     std::string wheel = "quick_wheel=";
     for (const auto &[page, row] : former) {

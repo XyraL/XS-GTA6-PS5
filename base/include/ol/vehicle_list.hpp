@@ -39,6 +39,7 @@ struct VehicleInfo {
     Texture picture;      /* some have none */
     uint32_t textKey = 0; /* of the name in the game, or 0 when it has none or gives several the same */
     VehicleKind kind = VehicleKind::Super;
+    const char *modelName = ""; /* what its files are called */
 };
 
 /* Sorted by kind, then by name. */

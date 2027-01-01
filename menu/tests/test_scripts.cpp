@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "core/money_abi.hpp"
 #include "fake_marks.hpp"
 #include "fake_street.hpp"
 #include "game.hpp"
@@ -495,6 +496,105 @@ TEST(whatAScriptMakesGoesAwayWithIt) {
     CHECK(!isGone(3));
 }
 
+/* --- Money ------------------------------------------------------------------------------------------ */
+
+namespace {
+
+constexpr uint32_t cashBalance = 0x96f2de61;
+constexpr uint32_t bankBalance = 0x545aa73a;
+
+int64_t onHand;
+int64_t inBank;
+uint32_t refused = 7;
+InventoryData bag;
+const void *component[4] = {nullptr, nullptr, nullptr, &bag};
+int32_t transaction;
+bool isBankPlan;
+
+struct {
+    uint32_t id = bankBalance;
+    uint32_t rest[7] = {};
+} item;
+alignas(8) uint8_t catalog[0xc0];
+const void *catalogPointer = catalog;
+
+void useMoney() {
+    const void *const items = &item;
+    const uint16_t size = 1;
+    std::memcpy(catalog + 0xb0, &items, sizeof items);
+    std::memcpy(catalog + 0xb8, &size, sizeof size);
+    onHand = 500;
+    inBank = 1'000'000;
+    test::put(addresses::inventoryOf, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(component); });
+    test::put(addresses::noRequest, &refused);
+    test::put(addresses::itemCatalog, &catalogPointer);
+    test::put(values::cashReward, 1);
+    test::put(values::bankReward, 1);
+    test::put(
+        addresses::inventoryBalance, +[](const InventoryData * /*from*/, uint32_t /*kind*/, uint32_t account) {
+            return account == cashBalance ? onHand : account == bankBalance ? inBank : 0;
+        });
+    test::put(
+        addresses::moneyAdd, +[](uint32_t *request, InventoryData * /*to*/, const detail::Deposit *what) {
+            constexpr uint32_t bankItem = 0x5a4bcfc9;
+            (what->rewards->item == bankItem ? inBank : onHand) += static_cast<int64_t>(what->rewards->amount);
+            *request = 1;
+        });
+    test::put(
+        addresses::moneyPlan,
+        +[](InventoryData *, uint32_t, int64_t amount, detail::Plan *out, const void *what, int32_t) {
+            isBankPlan = what == &item.rest[1];
+            out->stacks[0].amount = amount;
+            out->stacks[0].used = 1;
+            out->count = 1;
+            return true;
+        });
+    test::put(
+        addresses::moneyTransaction,
+        +[](InventoryData *, int32_t, uint32_t, int32_t) -> void * { return &transaction; });
+    test::put(
+        addresses::moneyApply,
+        +[](void *, const detail::Withdrawal *what, int32_t) { (isBankPlan ? inBank : onHand) -= what->amount; });
+    test::put(addresses::moneyCommit, +[](InventoryData *, void *) { return true; });
+    test::putRest(needs<Player::moneyNeeds>);
+}
+
+} // namespace
+
+TEST(scriptsUseTheBankAccount) {
+    begin({{"test", R"(
+        assert(player.bank() == 1000000, 'balance')
+        assert(player.takeBank(250000), 'take')
+        assert(player.bank() == 750000, 'after taking')
+        assert(not player.takeBank(750001), 'more than there is')
+        assert(player.addBank(300000), 'add')
+        assert(not player.addBank(300001), 'more than the game takes at once')
+        assert(player.bank() == 1050000, 'after adding')
+        assert(not player.addBank(0) and not player.takeBank(0), 'nothing')
+        assert(player.money() == 500, 'the cash stays')
+    )"}});
+    useMoney();
+    scripts::setOn(script("test"), true);
+    test::frames(3);
+    CHECK_EQUAL(std::string(script("test").problem), "");
+    CHECK_EQUAL(inBank, 1'050'000);
+    CHECK_EQUAL(onHand, 500);
+}
+
+TEST(aFullBankAccountTakesNoMore) {
+    begin({{"test", R"(
+        assert(not player.addBank(1001), 'too much')
+        assert(player.addBank(1000), 'just enough')
+        assert(not player.addBank(1), 'full')
+    )"}});
+    useMoney();
+    inBank = 1'999'000;
+    scripts::setOn(script("test"), true);
+    test::frames(3);
+    CHECK_EQUAL(std::string(script("test").problem), "");
+    CHECK_EQUAL(inBank, 2'000'000);
+}
+
 TEST(aScriptThatStopsWhileItWaitsForACar) {
     runOnStreet("world.spawnVehicle('Vapid Dominator', player.position()) notify('made')");
     scripts::setOn(script("test"), false);
@@ -542,7 +642,7 @@ TEST(noFunctionBreaksOnStrangeValues) {
                 end
             end
         end
-        for _, name in ipairs{'world', 'names', 'player', 'draw', 'input', 'menu', 'storage', 'script'} do
+        for _, name in ipairs{'world', 'names', 'player', 'draw', 'input', 'menu', 'storage', 'script', 'ui'} do
             gather(name, _G[name])
         end
         for _, one in ipairs{car, mark, row, vector3(1, 1, 1)} do
@@ -691,7 +791,7 @@ TEST(theExamplesOfTheGuideWork) {
 TEST(theGuideHasAllFunctions) {
     begin({{"test", R"(
         local list = {}
-        for _, name in ipairs{'menu', 'world', 'names', 'player', 'draw', 'input', 'storage', 'script'} do
+        for _, name in ipairs{'menu', 'world', 'names', 'player', 'draw', 'input', 'storage', 'script', 'ui'} do
             for key in pairs(_G[name]) do list[#list + 1] = name .. '.' .. key end
         end
         for _, one in ipairs{world.mark(vector3(0, 0, 0)), menu.section('x'), player.entity()} do
@@ -704,21 +804,29 @@ TEST(theGuideHasAllFunctions) {
     /* The menu cuts a problem off, so the script is run without it. */
     lua_State *const state = openLua(scripts::mostMemory);
     *static_cast<scripts::Script **>(lua_getextraspace(state)) = &script("test");
-    CHECK(runLua(state, [](lua_State *lua) {
-        scripts::addBasics(lua);
-        scripts::addEntities(lua);
-        scripts::addMenu(lua);
-        scripts::addWorld(lua);
-        scripts::addPlayer(lua);
-        scripts::addScreen(lua);
-        return 0;
-    }, nullptr, all));
-    CHECK(!runLua(state, [](lua_State *lua) {
-        const List<const char> text = ScriptFiles::text(0);
-        luaL_loadbuffer(lua, text.begin(), static_cast<size_t>(text.size()), "=x");
-        lua_call(lua, 0, 0);
-        return 0;
-    }, nullptr, all));
+    CHECK(runLua(
+        state,
+        [](lua_State *lua) {
+            scripts::addBasics(lua);
+            scripts::addEntities(lua);
+            scripts::addMenu(lua);
+            scripts::addWorld(lua);
+            scripts::addPlayer(lua);
+            scripts::addScreen(lua);
+            scripts::addPictures(lua);
+            scripts::addDuty(lua);
+            return 0;
+        },
+        nullptr, all));
+    CHECK(!runLua(
+        state,
+        [](lua_State *lua) {
+            const List<const char> text = ScriptFiles::text(0);
+            luaL_loadbuffer(lua, text.begin(), static_cast<size_t>(text.size()), "=x");
+            lua_call(lua, 0, 0);
+            return 0;
+        },
+        nullptr, all));
     closeLua(state);
     scripts::removeRows(script("test"));
     scripts::clearWorld(script("test"));

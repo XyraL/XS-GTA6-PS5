@@ -1,5 +1,6 @@
 #include "ol/gfx.hpp"
 
+#include "core/html.hpp"
 #include "ol/angle.hpp"
 #include "ol/log.hpp"
 #include "ol/native.hpp"
@@ -257,6 +258,18 @@ void Shape::drawArrow(float x, float y, float width, float height, float thickne
     graphics_.call("endFill");
 }
 
+void Shape::addPolygon(List<const Corner> corners) const {
+    for (int32_t i = 0; i < corners.size(); i++) {
+        graphics_.call(i == 0 ? "moveTo" : "lineTo", corners[i].x, corners[i].y);
+    }
+}
+
+void Shape::drawPolygon(List<const Corner> corners, uint32_t color, double alpha) const {
+    beginPolygons(color, alpha);
+    addPolygon(corners);
+    endPolygons();
+}
+
 bool MaskedLayer::create(const Object &parent) {
     if (!Object::create("flash.display.Sprite") || !parent.addChild(*this) || !mask_.create(parent)) {
         return false;
@@ -298,6 +311,13 @@ void Text::place(const char *html, const Box &box, bool visible) const {
     set("height", box.height);
     set("htmlText", html);
     setVisible(visible);
+}
+
+void Text::write(const TextSpan &span, Align align, const Box &box) const {
+    char html[htmlCapacity];
+    TextWriter out(html);
+    writeHtmlLine(out, align, {&span, 1});
+    place(html, box);
 }
 
 /* --- Images ---------------------------------------------------------------------------------- */

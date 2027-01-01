@@ -1,5 +1,6 @@
 #include "check.hpp"
 #include "fake_natives.hpp"
+#include "fake_picture.hpp"
 #include "fake_wardrobe.hpp"
 #include "recorded.hpp"
 
@@ -19,93 +20,15 @@ using namespace ol;
 
 /* --- Colours --------------------------------------------------------------------------------- */
 
-namespace {
-
-constexpr uint32_t colours = 989;
-
-struct Number {
-    uint32_t id;
-    float value;
-    float unknown;
-
-    friend bool operator==(const Number &, const Number &) = default;
-};
-
-/* A change of the picture that the menu borrows. */
-struct FakeChange {
-    struct Change {
-        uint32_t capacity;
-        uint32_t count;
-        Number *numbers;
-        uint8_t unknown[0x38];
-        uint32_t flags;
-        uint32_t unknown2;
-    };
-    struct Entry {
-        uint64_t name;
-        const Change *change;
-    };
-
-    static constexpr uint32_t name = 0x4d613fa2;
-    static constexpr uint32_t switchedOff = 0x4de35220; /* the effect "PartyMode 01" */
-
-    static_assert(offsetof(Change, flags) == 0x48);
-
-    static inline std::vector<Number> numbers;
-    static inline Change changes[2];
-    static inline Entry entries[2];
-    static inline struct {
-        const Entry *first;
-        uint16_t count;
-    } table;
-    static inline uint64_t shown;
-
-    static std::vector<Number> own() {
-        std::vector<Number> all(7);
-        for (Number &number : all) {
-            number = {.id = 153 + static_cast<uint32_t>(&number - all.data()), .value = 0.5F, .unknown = 1.0F};
-        }
-        return all;
-    }
-
-    static uint64_t show(uint32_t wanted, bool /*again*/, float /*strength*/) {
-        const uint64_t place = wanted == name ? 1U : 2U;
-        shown |= place;
-        return place;
-    }
-
-    static void use() {
-        numbers = own();
-        changes[0] = {.capacity = 9, .count = 0, .flags = 0x50};
-        changes[1] = {.capacity = 9, .count = 7, .numbers = numbers.data()};
-        entries[0] = {.name = name, .change = &changes[1]};
-        entries[1] = {.name = switchedOff, .change = &changes[0]};
-        table = {.first = entries, .count = 2};
-        shown = 0;
-        test::put(menu::addresses::pictureChanges, &table);
-        test::put(menu::addresses::pictureChangeAdd, show);
-        test::put(menu::addresses::pictureChangesShown, &shown);
-        test::put(menu::values::pictureColors, colours);
-    }
-
-    /* -1 when it is not set. */
-    static float valueOf(uint32_t id) {
-        const auto number = std::ranges::find(numbers, id, &Number::id);
-        return number == numbers.end() ? -1.0F : number->value;
-    }
-};
-
-} // namespace
-
 TEST(changesTheColours) {
     test::start("colour_red=150");
     FakeChange::use();
     test::frame();
     CHECK_EQUAL(FakeChange::shown, 1U);
-    CHECK_EQUAL(FakeChange::valueOf(colours), 1.0F);
-    CHECK_EQUAL(FakeChange::valueOf(colours + 0x8), 1.5F);
-    CHECK_EQUAL(FakeChange::valueOf(colours + 0x9), 1.0F);
-    CHECK_EQUAL(FakeChange::valueOf(colours + 0x13), -1.0F); /* left to its own slider */
+    CHECK_EQUAL(FakeChange::valueOf(FakeChange::colours), 1.0F);
+    CHECK_EQUAL(FakeChange::valueOf(FakeChange::colours + 0x8), 1.5F);
+    CHECK_EQUAL(FakeChange::valueOf(FakeChange::colours + 0x9), 1.0F);
+    CHECK_EQUAL(FakeChange::valueOf(FakeChange::colours + 0x13), -1.0F); /* left to its own slider */
 
     test::openMenu();
     CHECK(test::choose("Camera & HUD Menu"));
@@ -114,7 +37,7 @@ TEST(changesTheColours) {
     CHECK(test::select("Look"));
     test::press(buttons::padRight);
     CHECK(test::shows("Black and white"));
-    CHECK_EQUAL(FakeChange::valueOf(colours + 0x13), 0.0F);
+    CHECK_EQUAL(FakeChange::valueOf(FakeChange::colours + 0x13), 0.0F);
 
     CHECK(test::choose("Reset colours"));
     test::frame();
@@ -125,13 +48,13 @@ TEST(changesTheColours) {
 TEST(takesAwayColoursOfAnEarlierMenu) {
     test::start();
     FakeChange::use();
-    FakeChange::numbers.assign(7, {.id = colours, .value = 1.0F, .unknown = 1.0F});
-    FakeChange::numbers[1] = {.id = colours + 0x8, .value = 2.0F, .unknown = 0.0F};
+    FakeChange::numbers.assign(7, {.id = FakeChange::colours, .value = 1.0F, .unknown = 1.0F});
+    FakeChange::numbers[1] = {.id = FakeChange::colours + 0x8, .value = 2.0F, .unknown = 0.0F};
     FakeChange::shown = 1;
     test::frame();
     CHECK_EQUAL(FakeChange::shown, 0U);
-    CHECK_EQUAL(FakeChange::valueOf(colours), 0.0F);
-    CHECK_EQUAL(FakeChange::valueOf(colours + 0x8), -1.0F);
+    CHECK_EQUAL(FakeChange::valueOf(FakeChange::colours), 0.0F);
+    CHECK_EQUAL(FakeChange::valueOf(FakeChange::colours + 0x8), -1.0F);
 }
 
 /* --- Lines ----------------------------------------------------------------------------------- */

@@ -137,6 +137,8 @@ class FakeStreet {
         Entities::set(slot, 0x70, position);
     }
 
+    static void placePlayer(const ol::Vec3 &position) { positions[ol::fake::player.lo] = position; }
+
     static void sit(const ol::Person &person, const ol::Vehicle &car, int32_t seat) {
         seated[person.handle().lo] = {.car = car.handle().lo, .seat = seat};
     }

@@ -28,12 +28,24 @@ bool isFriend(const ol::Person &person);
 /* Lets them fight anybody instead of running away. */
 void makeBrave(const ol::Person &person);
 
+/* Puts somebody on the side of the player, and keeps them there: neither the police nor their own people command them,
+ * nobody on this side can hurt them, and their shots do nothing to the player. Call it often, as the game puts them
+ * back now and then. */
+void keepLoyal(const ol::Person &person);
+
+/* They are a normal person again. */
+void endLoyalty(const ol::Person &person);
+
+/* Makes a friend fight well: also out of a vehicle, without shooting through the player. Whoever stays shoots from
+ * where they stand. The others go after the enemies. */
+void trainFriend(const ol::Person &person, bool stays);
+
 /* Kills a person or blows up a vehicle. */
 void killEntity(const ol::Entity &entity);
 
 inline constexpr auto fightNeeds =
     ol::listOf<menu::natives::pedGroup, ol::natives::pedSetGroup, menu::natives::pedCombatFlag,
-               menu::natives::pedCombatMovement, menu::natives::pedIgnoreEvents, ol::natives::pedAttack,
+               menu::natives::pedCombatSkill, menu::natives::pedIgnoreEvents, ol::natives::pedAttack,
                ol::natives::pedStopTasks>;
 inline constexpr auto attackerNeeds = ol::listOf<menu::natives::pedInCombat>;
 inline constexpr auto friendNeeds = ol::listOf<menu::natives::pedGroup, menu::addresses::personGroups>;

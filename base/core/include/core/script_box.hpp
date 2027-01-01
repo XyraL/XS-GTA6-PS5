@@ -12,8 +12,8 @@ namespace ol {
 struct ScriptBox {
     static constexpr int32_t mostScripts = 40;
     static constexpr int32_t nameSize = 48;
-    static constexpr uint32_t mostText = 0x20000;  /* of one script */
-    static constexpr uint32_t textSize = 0x80000; /* of all of them */
+    static constexpr uint32_t mostText = 0x40000;  /* of one script */
+    static constexpr uint32_t textSize = 0x100000; /* of all of them */
 
     enum class Problem : uint32_t { None, TooLarge, NoRoom, NotReadable };
 

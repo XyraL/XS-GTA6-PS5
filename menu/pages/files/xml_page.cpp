@@ -1,3 +1,4 @@
+#include "common/file_name.hpp"
 #include "common/fixed_list.hpp"
 #include "files/files.hpp"
 #include "ol_version.hpp"
@@ -104,20 +105,11 @@ bool isTaken(const char *file) {
 
 /* Another file is never replaced: the next one gets a number. */
 void writeName(char (&out)[longestFileName + 1], const char *typed) {
-    constexpr size_t longest = 48;
     constexpr int32_t mostNumbers = 99;
-    char name[longest] = {};
-    copyText(name, *typed != '\0' ? typed : "vexx");
-    for (char &letter : name) {
-        const bool isOdd = letter == '/' || letter == '\\' || letter == ':' || letter == '*' || letter == '?' ||
-                           letter == '"' || letter == '<' || letter == '>' || letter == '|';
-        letter = isOdd ? '-' : letter;
-    }
-    name[0] = name[0] == '.' ? '-' : name[0];
-    TextWriter(out).append(name, ".xml");
-    for (int32_t i = 2; isTaken(out) && i <= mostNumbers; i++) {
-        TextWriter(out).append(name, " ", i, ".xml");
-    }
+    int32_t number = 1;
+    do {
+        writeFileName(out, *typed != '\0' ? typed : "vexx", number++, ".xml");
+    } while (isTaken(out) && number <= mostNumbers);
 }
 
 void saveAs(const char *typed) {

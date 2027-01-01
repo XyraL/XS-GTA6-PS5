@@ -119,9 +119,9 @@ const char *problemOf(int32_t file) {
     case ScriptFiles::Problem::None:
         return "";
     case ScriptFiles::Problem::TooLarge:
-        return "The file is larger than 128 KB";
+        return "The file is larger than 256 KB";
     case ScriptFiles::Problem::NoRoom:
-        return "All scripts together are larger than 512 KB";
+        return "All scripts together are larger than 1 MB";
     case ScriptFiles::Problem::NotReadable:
         return "The file could not be read";
     }
@@ -231,6 +231,9 @@ int addFunctions(lua_State *state) {
     addWorld(state);
     addPlayer(state);
     addScreen(state);
+    addPictures(state);
+    addDuty(state);
+    addUniform(state);
     return 0;
 }
 
@@ -434,8 +437,7 @@ constexpr Events gameEvents = {
     .playerRevived = [] { add({.name = "playerRevived", .push = pushNothing}); },
     .vehicleEntered =
         [](const Vehicle &vehicle) { add({.name = "vehicleEntered", .push = pushVehicle, .entity = vehicle}); },
-    .vehicleLeft =
-        [](const Vehicle &vehicle) { add({.name = "vehicleLeft", .push = pushVehicle, .entity = vehicle}); },
+    .vehicleLeft = [](const Vehicle &vehicle) { add({.name = "vehicleLeft", .push = pushVehicle, .entity = vehicle}); },
     .weaponChanged =
         [](Weapon weapon, Weapon before) {
             add({.name = "weaponChanged", .push = pushWeapons, .weapon = weapon, .weaponBefore = before});
@@ -519,6 +521,8 @@ void updateAll() {
     updateLaunch();
     updateFolder();
     updateWorld();
+    updateDuty();
+    updatePictures();
     for (Script &script : all) {
         if (script.isThere) {
             update(script);
@@ -577,6 +581,9 @@ void stop(Script &script) {
     script.state = nullptr;
     script.threads.clear();
     removeRows(script);
+    removePicture(script);
+    endDuty(script);
+    endUniform(script);
     clearWorld(script);
     undoPlayerChanges(script);
     script.wantsStop = false;
@@ -725,4 +732,6 @@ const Feature scriptsFeature = {
     .init = scripts::reset,
     .frame = scripts::updateAll,
     .events = &scripts::gameEvents,
+    .render = scripts::renderPictures,
+    .hudGone = scripts::forgetPictures,
 };

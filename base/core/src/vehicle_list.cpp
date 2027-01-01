@@ -18,6 +18,7 @@ struct Entry : VehicleInfo {
               .picture = {.name = hashOf(Name("grid_sml_l_veh_", modelName).text)},
               .textKey = textKeyOf(Name("vehiclespec_", modelName, "_base_spec_item").text),
               .kind = kind,
+              .modelName = modelName,
           } {}
 
     [[nodiscard]] constexpr Entry withPicture(const char *name) const {

@@ -122,6 +122,9 @@ uint8_t setMember(void *context, uint64_t object, const char *member, gfx::Value
     if (type == numberType) {
         fakeGfx.objects[object].numbers[member] = readData<double>(value);
     }
+    if (name == "visible") {
+        fakeGfx.objects[object].isHidden = !readData<bool>(value);
+    }
     if (name == "redMultiplier") {
         fakeGfx.tint[0] = readData<double>(value);
     } else if (name == "greenMultiplier") {
@@ -208,6 +211,9 @@ uint8_t invokeMember(void *context, uint64_t object, gfx::Value *result, const c
         changeChildren(object, name, args);
     } else if (name == "clear") {
         fakeGfx.objects[object].drawn.clear();
+        fakeGfx.objects[object].corners = 0;
+    } else if (name == "moveTo" || name == "lineTo") {
+        fakeGfx.objects[object].corners++;
     } else if (name.starts_with("draw")) {
         fakeGfx.objects[object].drawn.emplace_back(name);
     }

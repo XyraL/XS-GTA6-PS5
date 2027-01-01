@@ -21,8 +21,13 @@ class Foes {
     [[nodiscard]] bool isEmpty() const { return foes_.isEmpty(); }
     [[nodiscard]] bool has(const ol::Person &person) const;
 
-    /* Nobody when there are none. */
-    [[nodiscard]] ol::Person nearestTo(const ol::Person &person, const ol::Person &butNot = {}) const;
+    /* The one nearest to the player, or nobody when there are none. */
+    [[nodiscard]] ol::Person nearest() const;
+
+    /* Whom a guard should fight: first whoever is near the player, then whoever is near the guard, and not all of them
+     * the same one. They stay with the one they have, unless another is much closer. */
+    [[nodiscard]] ol::Person choose(const ol::Person &guard, const ol::Person &last, const ol::Person &butNot,
+                                    int32_t (*countOthers)(const ol::Person &foe, const ol::Person &guard)) const;
 
     /* Whether somebody fights any of them right now. */
     [[nodiscard]] bool areFoughtBy(const ol::Person &person) const;

@@ -13,8 +13,8 @@ import sys
 from pathlib import Path
 
 MAGIC = b"OL SCRIPT PACK 1"
-MOST_TEXT = 0x40000  # as in base/installer/pack.hpp
-MOST_SCRIPT = 0x20000
+MOST_TEXT = 0x48000  # as in base/installer/pack.hpp
+MOST_SCRIPT = 0x40000
 HEADER = struct.Struct("<16sII")
 
 
@@ -25,14 +25,14 @@ def pack(scripts: list[tuple[str, bytes]]) -> bytes:
         if not re.fullmatch(r"[^./\\\x00-\x1f][^/\\\x00-\x1f]*\.lua", name) or len(name.encode()) > 51:
             raise ValueError(f"{name!r} cannot be the name of a script")
         if len(content) > MOST_SCRIPT:
-            raise ValueError(f"{name} is larger than 128 KB")
+            raise ValueError(f"{name} is larger than 256 KB")
         if b"\x1bLua" == content[:4]:
             raise ValueError(f"{name} is compiled, and only texts work")
         text += name.encode() + b"\0" + struct.pack("<I", len(content)) + content
     if not scripts:
         raise ValueError("there are no scripts")
     if len(text) > MOST_TEXT:
-        raise ValueError("the scripts are larger than 256 KB together")
+        raise ValueError("the scripts are larger than 288 KB together")
     return HEADER.pack(MAGIC, len(scripts), len(text)) + text
 
 

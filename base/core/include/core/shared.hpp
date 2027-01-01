@@ -2,7 +2,9 @@
 
 #include "core/code_hook_box.hpp"
 #include "core/file_box.hpp"
+#include "core/model_box.hpp"
 #include "core/music_box.hpp"
+#include "core/online_box.hpp"
 #include "core/script_box.hpp"
 #include "ol/text.hpp"
 #include "ol/types.hpp"
@@ -16,7 +18,7 @@ namespace ol {
  */
 struct SharedBlock {
     static constexpr uint32_t expectedMagic = 0x4F4C5348; /* "OLSH" */
-    static constexpr int32_t logLineCount = 8;
+    static constexpr int32_t logLineCount = 32;
     static constexpr int32_t logLineSize = 256;
     static constexpr int32_t settingsCapacity = 0x28000;
 
@@ -35,6 +37,8 @@ struct SharedBlock {
     CodeHookBox codeHooks;
     ScriptBox scripts;
     FileBox files;
+    OnlineBox online;
+    ModelBox models;
 
     void log(const char *message);
     /* `write` returns the length of what it wrote. */

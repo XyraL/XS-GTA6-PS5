@@ -11,6 +11,9 @@ A name like entity_position becomes entityPosition. A base entry must exist in e
 menu entry may be missing from some versions; the menu can ask with isKnown() and is told so while
 building.
 
+A native of the menu may have only its uid. The loader then looks for it in the game's code, which works in
+a game that does not hide it. In the others, it is not known.
+
 Usage: gen_offsets.py --base base/offsets --menu menu/offsets --out build/generated
 """
 
@@ -45,6 +48,7 @@ class Entry:
     kind: str
     value: dict[str, int] = field(default_factory=dict)  # by game version
     uid: int = 0
+    is_late: bool = False  # the loader has to find it
 
     @property
     def full_name(self) -> str:
@@ -88,11 +92,15 @@ def collect(files: dict[str, dict], area: str, folder: str) -> list[Entry]:
                     raise OffsetsError(f"{where}: use lowercase letters, digits and _")
                 if not isinstance(spec, dict):
                     spec = {key: spec}
-                if key not in spec:
+                is_late = area == "menu" and group == "natives" and "uid" in spec and key not in spec
+                if key not in spec and not is_late:
                     raise OffsetsError(f"{where}: has no {key!r}")
                 entry = Entry(area, group, camel_case(name), kind)
                 entry = entries.setdefault(entry.full_name, entry)
-                entry.value[version] = number(where, spec[key])
+                if is_late:
+                    entry.is_late = True
+                else:
+                    entry.value[version] = number(where, spec[key])
                 if group == "natives":
                     uid = number(where, spec.get("uid", 0))
                     if uid == 0:
@@ -124,7 +132,7 @@ def read(base_dir: Path, menu_dir: Path) -> tuple[dict[str, dict], list[Entry], 
         missing = [e.full_name for e in base_entries if version not in e.value]
         if missing:
             raise OffsetsError(f"base/offsets/{version}.json: missing {', '.join(missing)}")
-        missing = [e.full_name for e in menu_entries if version not in e.value]
+        missing = [e.full_name for e in menu_entries if version not in e.value and not e.is_late]
         if missing:
             warnings.append(f"menu/offsets: not known for {version}: {', '.join(missing)}")
     return base, base_entries + menu_entries, warnings

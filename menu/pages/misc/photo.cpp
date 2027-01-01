@@ -3,6 +3,7 @@
 #include "animations/animations.hpp"
 #include "common/screen_box.hpp"
 #include "common/slow_motion.hpp"
+#include "misc/film_looks.hpp"
 #include "misc/misc.hpp"
 #include "self/self.hpp"
 #include "world/world.hpp"
@@ -119,6 +120,7 @@ constexpr Item items[] = {
     Toggle("Lines to aim with", showsGrid).needs(barNeeds).about("Only while the menu is open, so not on the picture"),
     Toggle("Hide my character", hidesPlayer).needs(needs<natives::entityVisible>).about("Only in photo mode"),
     Section("Make it yours"),
+    Submenu("Film looks", filmLooksPage).about("Ready looks for the whole picture, and your own"),
     Submenu("Filters", effectsPage).icon(icons::screen).about("The screen effects of the game"),
     Submenu("Colours and light", picturePage).icon(icons::brush),
     Submenu("Clean picture", cleanPicturePage).about("No dark corners, blur or glow"),

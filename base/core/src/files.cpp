@@ -12,7 +12,8 @@ namespace {
 
 static_assert(mostFileBytes == FileBox::roomSize);
 static_assert(longestFileName + 1 == FileBox::nameSize);
-static_assert(static_cast<uint32_t>(FileFolder::Mods) == static_cast<uint32_t>(FileBox::Folder::Mods));
+static_assert(static_cast<uint32_t>(FileFolder::Looks) == static_cast<uint32_t>(FileBox::Folder::Looks));
+static_assert(static_cast<uint32_t>(FileFolder::Looks) + 1 == FileBox::folderCount);
 static_assert(static_cast<uint32_t>(FileResult::Failed) == static_cast<uint32_t>(FileBox::Answer::Failed));
 
 constexpr uint32_t patience = 300; /* ticks, for a loader that is gone */

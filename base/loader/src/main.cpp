@@ -12,11 +12,15 @@
 
 #include "ol_build.hpp"
 #include "ol_loader/code_hooks.hpp"
+#include "ol_loader/crash_report.hpp"
 #include "ol_loader/file_desk.hpp"
 #include "ol_loader/files.hpp"
+#include "ol_loader/game_data_folder.hpp"
 #include "ol_loader/inject.hpp"
 #include "ol_loader/log.hpp"
+#include "ol_loader/model_folder.hpp"
 #include "ol_loader/music_player.hpp"
+#include "ol_loader/online.hpp"
 #include "ol_loader/remote.hpp"
 #include "ol_loader/script_folder.hpp"
 #include "ol_loader/verify.hpp"
@@ -162,10 +166,38 @@ bool waitForRemoteCalls(const Process &process) {
     return false;
 }
 
+/* Two menus of ours that load at the same moment would change the same places halfway through each other. So one waits
+ * for the other. The lock goes away with the process that holds it. */
+class MyTurn {
+  public:
+    MyTurn() : file_(open("/data/.xyral_loading", O_CREAT | O_RDWR, 0666)) {
+        if (file_ >= 0) {
+            static_cast<void>(flock(file_, LOCK_EX));
+        }
+    }
+    MyTurn(const MyTurn &) = delete;
+    MyTurn &operator=(const MyTurn &) = delete;
+    ~MyTurn() {
+        if (file_ >= 0) {
+            close(file_);
+        }
+    }
+
+  private:
+    int file_;
+};
+
+#ifdef OL_BESIDE_A_MENU
+constexpr FramesFrom frames = FramesFrom::Scripts;
+#else
+constexpr FramesFrom frames = FramesFrom::Calls;
+#endif
+
 std::optional<LoadedCore> inject(Game &game) {
+    const MyTurn turn;
     const bool isHidden = game.process.hidesCode();
-    std::optional<LoadedCore> core = loadCore(game);
-    if (core && !(isHidden ? installDataHooks(game, *core) : installHooks(game, *core))) {
+    std::optional<LoadedCore> core = loadCore(game, frames);
+    if (core && !(isHidden ? installDataHooks(game, *core) : installHooks(game, *core, frames))) {
         core.reset();
     }
     return core;
@@ -212,7 +244,14 @@ int main() {
     const CodeHooks codeHooks(game->process, core->shared + offsetof(SharedBlock, codeHooks), core->codeHooks);
     MusicPlayer music(game->process, core->shared + offsetof(SharedBlock, music), files::music);
     ScriptFolder scripts(game->process, core->shared + offsetof(SharedBlock, scripts), files::scripts);
-    FileDesk desk(game->process, core->shared + offsetof(SharedBlock, files), files::xml, files::mods);
+    FileDesk desk(game->process, core->shared + offsetof(SharedBlock, files), {files::xml, files::mods, files::looks});
+    GameDataFolder dataFolder(systemMounts(), game->title, files::shownFolder);
+    ModelFolder models(
+        *game, core->shared + offsetof(SharedBlock, models),
+        {.cars = files::cars, .clothes = files::clothes, .exported = files::exported, .memory = files::customModels},
+        dataFolder);
+    Online online(game->process, core->shared + offsetof(SharedBlock, online), version::menuName, XL_PORT,
+                  inviteInFile());
     constexpr uint32_t stepsBetweenPolls = 5;
     for (uint32_t step = 0; !game->process.isGone(); step++) {
         const bool isPollDue = step % stepsBetweenPolls == 0;
@@ -221,12 +260,16 @@ int main() {
             codeHooks.poll();
             scripts.poll();
             desk.poll();
+            models.poll();
         }
         if (isPollDue || music.isPlaying()) {
             music.poll();
         }
+        online.poll();
         usleep(10'000);
     }
+    mailbox.poll(); /* the last lines of the core say what it did when the game crashed */
     log("game exited");
+    logCrash(game->process.id());
     return 0;
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ol/box.hpp"
+#include "ol/overlay.hpp"
 #include "ol/theme.hpp"
 #include "ol/types.hpp"
 
@@ -137,6 +138,12 @@ struct RingPart {
     float gap = 0.0F; /* as wide everywhere, half of it at each end */
 };
 
+/* A corner of a polygon. */
+struct Corner {
+    float x = 0.0F;
+    float y = 0.0F;
+};
+
 class Shape : public Object {
   public:
     bool create(const Object &parent);
@@ -156,6 +163,13 @@ class Shape : public Object {
 
     void drawRingPart(const RingPart &part, uint32_t color, double alpha = 1.0) const;
     void drawRingPart(const RingPart &part, const Gradient &gradient) const;
+
+    void drawPolygon(List<const Corner> corners, uint32_t color, double alpha = 1.0) const;
+
+    /* Several polygons of the same color are drawn faster together: begin, one after the other, and end. */
+    void beginPolygons(uint32_t color, double alpha = 1.0) const { graphics_.call("beginFill", color, alpha); }
+    void addPolygon(List<const Corner> corners) const;
+    void endPolygons() const { graphics_.call("endFill"); }
 
     /* A ">" whose tip is at (x, y), or a "<" when the width and thickness are negative. */
     void drawArrow(float x, float y, float width, float height, float thickness, uint32_t color, double alpha) const;
@@ -210,6 +224,9 @@ class Text : public Object {
   public:
     bool create(const Object &parent, const TextShadow &shadow);
     void place(const char *html, const Box &box, bool visible = true) const;
+
+    /* One text that looks the same all over. */
+    void write(const TextSpan &span, Align align, const Box &box) const;
 
     /* Of the text itself, not of its box. */
     [[nodiscard]] float textWidth() const { return static_cast<float>(number("textWidth")); }

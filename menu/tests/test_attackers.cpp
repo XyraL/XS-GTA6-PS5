@@ -21,7 +21,7 @@ void openOtherPeds() {
     test::putRest(
         needs<personNeeds, vehicleNeeds, Person::enterNeeds, Entity::moveNeeds, Vehicle::engineNeeds,
               natives::pedAccuracy, natives::pedSetGroup, menu::natives::pedDriverSkill, menu::natives::pedCombatFlag,
-              menu::natives::pedCombatMovement, menu::natives::pedGroup, menu::natives::pedIgnoreEvents>);
+              menu::natives::pedCombatSkill, menu::natives::pedGroup, menu::natives::pedIgnoreEvents>);
     Street::addCar(); /* so that new ones have a number other than 0 */
     test::openMenu();
     CHECK(test::choose("People & Objects Menu"));

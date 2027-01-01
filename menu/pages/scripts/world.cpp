@@ -58,8 +58,8 @@ const char *checkText(lua_State *state, int index) {
 
 VehicleModel findVehicle(const char *name) {
     const List<const VehicleInfo> vehicles = allVehicles();
-    const int32_t found = findName<VehicleInfo>(
-        vehicles, [](const VehicleInfo &info) { return info.englishName; }, name);
+    const int32_t found =
+        findName<VehicleInfo>(vehicles, [](const VehicleInfo &info) { return info.englishName; }, name);
     return found >= 0 ? vehicles[found].model : static_cast<VehicleModel>(hashOf(name));
 }
 
@@ -146,14 +146,10 @@ int listObjects(lua_State *state) {
 }
 
 constexpr luaL_Reg names[] = {
-    {"vehicles", listVehicles},
-    {"vehicleKinds", listVehicleKinds},
-    {"weapons", listWeapons},
-    {"weaponKinds", listWeaponKinds},
-    {"people", listPeople},
-    {"peopleGroups", listPeopleGroups},
-    {"objects", listObjects},
-    {"objectGroups", listObjectGroups},
+    {"vehicles", listVehicles}, {"vehicleKinds", listVehicleKinds},
+    {"weapons", listWeapons},   {"weaponKinds", listWeaponKinds},
+    {"people", listPeople},     {"peopleGroups", listPeopleGroups},
+    {"objects", listObjects},   {"objectGroups", listObjectGroups},
     {nullptr, nullptr},
 };
 
@@ -166,12 +162,13 @@ struct Order {
     uint32_t thread = 0;
     EntityKind kind = EntityKind::None;
     uint64_t model = 0;
+    VehicleVariant look;
     Vec3 position;
     Vec3 forward;
     int64_t since = 0;
 };
 
-constexpr int64_t patience = 20'000;    /* milliseconds, for the game to make it */
+constexpr int64_t patience = 20'000;     /* milliseconds, for the game to make it */
 constexpr int64_t mostPatience = 60'000; /* with the time in the line */
 
 FixedList<Order, 32> orders;
@@ -200,12 +197,12 @@ void deliver(EntityKind kind, const Entity &made) {
 bool request(const Order &order) {
     switch (order.kind) {
     case EntityKind::Vehicle:
-        return requestVehicle({.model = static_cast<VehicleModel>(order.model),
-                               .position = order.position,
-                               .forward = order.forward},
-                              [](const Vehicle &vehicle, VehicleResult /*result*/) {
-                                  deliver(EntityKind::Vehicle, vehicle);
-                              });
+        return requestVehicle(
+            {.model = static_cast<VehicleModel>(order.model),
+             .position = order.position,
+             .forward = order.forward,
+             .look = order.look},
+            [](const Vehicle &vehicle, VehicleResult /*result*/) { deliver(EntityKind::Vehicle, vehicle); });
     case EntityKind::Person:
         return requestPerson({.model = order.model, .position = order.position, .forward = order.forward},
                              [](const Person &person) { deliver(EntityKind::Person, person); });
@@ -238,8 +235,9 @@ void updateOrders() {
     }
 }
 
-int order(lua_State *state, EntityKind kind, uint64_t model) {
+int order(lua_State *state, EntityKind kind, uint64_t model, const VehicleVariant &look = {}) {
     Order next;
+    next.look = look;
     next.position = checkPlace(state, 2);
     constexpr float most = 720.0F;
     next.forward = directionOf(numberOr(state, 3, 0.0F, -most, most));
@@ -263,8 +261,27 @@ int order(lua_State *state, EntityKind kind, uint64_t model) {
     return waitForMade(state);
 }
 
+/* What the makers of the game called one: "variant" or "variant/detail", or "=model" for one that is a model by itself.
+ */
+VehicleVariant lookAt(lua_State *state, int index) {
+    const char *const text = luaL_optstring(state, index, "");
+    if (*text == '\0') {
+        return {};
+    }
+    if (*text == '=') {
+        return {.variant = textKeyOf(text + 1), .detail = VehicleVariant::whole};
+    }
+    char variant[96] = {};
+    int32_t length = 0;
+    while (text[length] != '\0' && text[length] != '/' && length < count(variant) - 1) {
+        variant[length] = text[length];
+        length++;
+    }
+    return {.variant = textKeyOf(variant), .detail = text[length] == '/' ? textKeyOf(text + length + 1) : 0};
+}
+
 int spawnVehicle(lua_State *state) {
-    return order(state, EntityKind::Vehicle, static_cast<uint64_t>(findVehicle(checkText(state, 1))));
+    return order(state, EntityKind::Vehicle, static_cast<uint64_t>(findVehicle(checkText(state, 1))), lookAt(state, 4));
 }
 
 int spawnPerson(lua_State *state) {
@@ -397,8 +414,8 @@ int setTime(lua_State *state) {
 }
 
 constexpr const char *weatherNames[] = {
-    "sunny",  "clear", "clouds", "overcast", "overcastdark", "misty",     "fog",       "drizzle",
-    "shower", "rain",  "thunder", "thunderstorm", "hurricane", "sandstorm", nullptr,
+    "sunny",  "clear", "clouds",  "overcast",     "overcastdark", "misty",     "fog",   "drizzle",
+    "shower", "rain",  "thunder", "thunderstorm", "hurricane",    "sandstorm", nullptr,
 };
 
 /* The names are those of the game, so they are the weathers by their hash. */
@@ -544,8 +561,7 @@ constexpr luaL_Reg world[] = {
 Weapon checkWeapon(lua_State *state, int index) {
     const char *const name = checkText(state, index);
     const List<const WeaponInfo> weapons = allWeapons();
-    const int32_t place = findName<WeaponInfo>(
-        weapons, [](const WeaponInfo &info) { return info.englishName; }, name);
+    const int32_t place = findName<WeaponInfo>(weapons, [](const WeaponInfo &info) { return info.englishName; }, name);
     if (place < 0) {
         luaL_error(state, "there is no weapon \"%s\"", name);
     }

@@ -48,6 +48,7 @@ TEST(findsAVehicle) {
 
     for (const VehicleInfo &vehicle : allVehicles()) {
         CHECK(infoOf(vehicle.model) == &vehicle);
+        CHECK(hashOf(vehicle.modelName) == static_cast<uint64_t>(vehicle.model));
     }
 }
 

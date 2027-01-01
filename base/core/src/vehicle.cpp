@@ -41,6 +41,9 @@ int32_t Vehicle::insideSeatCount() const {
 }
 
 bool Vehicle::isSeatFree(int32_t seat) const {
+    if (seat < seats::driver || seat >= mostSeats + seats::driver) {
+        return false;
+    }
     const uintptr_t riders = dataOf(*this, addresses::vehicleRiders);
     const auto slot = static_cast<uintptr_t>(seat - seats::driver) * sizeof(uint32_t);
     return riders && (memory::read<uint32_t>(riders + values::vehicleSeats.get() + slot) & nobody) == nobody;

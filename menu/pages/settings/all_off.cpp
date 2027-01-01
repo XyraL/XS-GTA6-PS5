@@ -1,8 +1,10 @@
 #include "common/fixed_list.hpp"
 #include "pcmods/pcmods.hpp"
 #include "scripts/scripts.hpp"
+#include "self/custom_clothes.hpp"
 #include "settings/settings.hpp"
 #include "style/style.hpp"
+#include "vehicle/custom_cars.hpp"
 
 using namespace ol;
 
@@ -93,9 +95,10 @@ template <typename Function> void eachRow(const Page &page, int32_t level, Funct
     }
     for (const Item &item : page.items) {
         const bool isPage = item.kind() == ItemKind::Submenu;
-        /* Scripts and PC mods are started and stopped as a whole, so their rows do not count. */
+        /* Scripts, PC mods and custom models are started and stopped as a whole, so their rows do not count. */
         const bool hasMods = isPage && &item.page() != &settingsPage && &item.page() != &customizeMenuPage &&
-                             &item.page() != &scriptsPage && &item.page() != &pcModsPage;
+                             &item.page() != &scriptsPage && &item.page() != &pcModsPage &&
+                             &item.page() != &customCarsPage && &item.page() != &customClothesPage;
         if (hasMods && level < mostLevels) {
             eachRow(item.page(), level + 1, function);
         }
@@ -230,6 +233,7 @@ void switchAllOff() {
     });
     scripts::stopAll();
     pcMods::stopAll();
+    switchCustomModelsOff();
     showHelp("All mods are off.");
 }
 

@@ -3,6 +3,7 @@
 #include "common/people.hpp"
 #include "self/body_shape.hpp"
 #include "self/body_sliders.hpp"
+#include "self/custom_clothes.hpp"
 #include "self/outfits.hpp"
 #include "self/self.hpp"
 #include "self/wardrobe.hpp"
@@ -542,6 +543,7 @@ constexpr Item items[] = {
     Submenu("Game Ready Outfits", outfitsPage)
         .needs(modelNeeds)
         .about("Complete outfits that the game has for your model"),
+    Submenu("Custom Clothes", customClothesPage).about("Swap the prints of your clothes, or wear your own from files"),
     Action("Reset my outfit", [] { wear(visibleModel(), 0); })
         .needs(modelNeeds)
         .about("Puts on the first outfit of your model. Try this when a part of your body is missing"),

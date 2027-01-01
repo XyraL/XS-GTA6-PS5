@@ -51,8 +51,10 @@ struct FakeObject {
     std::string name;
     std::string html; /* its htmlText */
     std::map<std::string, double> numbers;
+    bool isHidden = false;
     std::vector<uint64_t> children; /* from back to front */
     std::vector<std::string> drawn; /* on it, since it was cleared */
+    int32_t corners = 0;            /* of its polygons, since then */
 };
 
 struct FakeGfxState {

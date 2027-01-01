@@ -11,16 +11,18 @@
 class FakeFiles {
   public:
     static std::map<std::string, std::string> &folder(ol::FileBox::Folder which) {
-        static std::map<std::string, std::string> folders[2];
-        return folders[which == ol::FileBox::Folder::Mods ? 1 : 0];
+        static std::map<std::string, std::string> folders[ol::FileBox::folderCount];
+        return folders[static_cast<uint32_t>(which)];
     }
 
     static std::map<std::string, std::string> &xml() { return folder(ol::FileBox::Folder::Xml); }
     static std::map<std::string, std::string> &mods() { return folder(ol::FileBox::Folder::Mods); }
+    static std::map<std::string, std::string> &looks() { return folder(ol::FileBox::Folder::Looks); }
 
     static void clear() {
         xml().clear();
         mods().clear();
+        looks().clear();
     }
 
     /* Answers the core, which sees it in the next frame. */

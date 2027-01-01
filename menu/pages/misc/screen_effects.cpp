@@ -403,6 +403,25 @@ constexpr CatalogGroup all[] = {
     {.name = "Other", .entries = other},
 };
 
+template <typename Matches> const CatalogEntry *findEffect(Matches matches) {
+    for (const CatalogGroup &group : all) {
+        for (const CatalogEntry &entry : group.entries) {
+            if (matches(entry)) {
+                return &entry;
+            }
+        }
+    }
+    return nullptr;
+}
+
 } // namespace
 
 const List<const CatalogGroup> screenEffectGroups = all;
+
+const CatalogEntry *findScreenEffect(uint32_t id) {
+    return findEffect([id](const CatalogEntry &entry) { return entry.id == id; });
+}
+
+const CatalogEntry *findScreenEffect(const char *name) {
+    return findEffect([key = textKeyOf(name)](const CatalogEntry &entry) { return textKeyOf(entry.name) == key; });
+}

@@ -53,6 +53,10 @@ const Input &padInput();
  * would do its own thing with them too. There is one such rule at a time; hideWhileHeld(0, 0) ends it. */
 void hideWhileHeld(uint32_t holder, uint32_t hidden);
 
+/* The game does not see these buttons in this frame. For a list of yours on the screen that uses them: call it in every
+ * frame in which it is open. padInput() has them. */
+void hideFromGame(uint32_t buttons);
+
 /* The game sees the right stick moved less far in this frame: `part` of the way, up to 1. Small movements stay as they
  * are, so the player can always turn. Call it in every frame in which it should be so. padInput() has the real one. */
 void slowRightStick(float part);

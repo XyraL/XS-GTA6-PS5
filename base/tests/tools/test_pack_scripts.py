@@ -37,7 +37,7 @@ class PackScripts(unittest.TestCase):
         with self.assertRaises(ValueError):
             pack_scripts.pack([])
         with self.assertRaises(ValueError):
-            pack_scripts.pack([("a.lua", bytes(0x20001))])
+            pack_scripts.pack([("a.lua", bytes(0x40001))])
         with self.assertRaises(ValueError):
             pack_scripts.pack([(f"{i}.lua", bytes(0x20000)) for i in range(3)])
         with self.assertRaises(ValueError):

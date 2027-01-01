@@ -1,5 +1,7 @@
 #include "core/atomic.hpp"
+#include "core/clothes_print.hpp"
 #include "core/controls.hpp"
+#include "core/custom_models.hpp"
 #include "core/files.hpp"
 #include "core/host.hpp"
 #include "core/images.hpp"
@@ -7,6 +9,7 @@
 #include "core/music.hpp"
 #include "core/nav.hpp"
 #include "core/notice.hpp"
+#include "core/online.hpp"
 #include "core/panel.hpp"
 #include "core/play.hpp"
 #include "core/preview.hpp"
@@ -49,6 +52,7 @@ struct PadState {
     Atomic<Sticks> sticks;
     Atomic<uint32_t> hidden; /* from the game */
     Atomic<HideRule> hideRule;
+    Atomic<uint32_t> taken;                   /* what a feature keeps from the game in this frame */
     Atomic<float> rightStickPart{wholeStick}; /* that the game sees */
     Atomic<Stick> pretendedStick;             /* that it sees instead of the right one, if any */
     Atomic<int32_t> readsSinceTick;
@@ -73,6 +77,7 @@ const Host *activeHost;
 int32_t lastFrameCount;
 float nextStickPart = wholeStick; /* what the features want in this frame */
 Stick nextPretendedStick;
+uint32_t nextTaken;
 uint32_t frames;
 
 /* Counts at a steady pace, whatever the frame rate is. */
@@ -152,11 +157,13 @@ void runFeatures() {
         initFeatures();
     }
     clearOverlay();
+    updateOnline();
     if (isInPlay()) {
         updatePersonSpawning();
         updateClothes();
         updatePropSpawning();
         updateFiles();
+        updateCustomModels();
         updateVehicleSpawning();
         updateTeleport();
     }
@@ -306,6 +313,7 @@ void runFrame() {
     const bool usedWheel = updateQuickWheel(canShow);
     nextStickPart = wholeStick;
     nextPretendedStick = {};
+    nextTaken = 0;
     const Input all = input;
     if (navigation.isOpen()) {
         input = withoutButtons(input, navigation.usedButtons());
@@ -315,6 +323,7 @@ void runFrame() {
     input = all;
     pad.rightStickPart.store(nextStickPart);
     pad.pretendedStick.store(nextPretendedStick);
+    pad.taken.store(nextTaken);
     pad.readsSinceTick.store(0);
 
     const bool closed = updateNavigation(canShow);
@@ -387,6 +396,10 @@ void hideWhileHeld(uint32_t holder, uint32_t hidden) {
     pad.hideRule.store({.holder = holder, .hidden = hidden});
 }
 
+void hideFromGame(uint32_t buttons) {
+    nextTaken |= buttons;
+}
+
 void slowRightStick(float part) {
     nextStickPart = clamp(part, 0.0F, wholeStick);
 }
@@ -406,6 +419,7 @@ void startCore(const Host *host) {
     pad.sticks.store({});
     pad.hidden.store(0);
     pad.hideRule.store({});
+    pad.taken.store(0);
     pad.rightStickPart.store(wholeStick);
     pad.pretendedStick.store({});
     pad.readsSinceTick.store(0);
@@ -430,9 +444,11 @@ void startCore(const Host *host) {
     resetMusic();
     resetScriptFiles();
     resetFiles();
+    resetCustomModels();
     forgetMade();
     resetPersonSpawning();
     resetClothes();
+    resetClothesPrints();
     resetPropSpawning();
     resetVehicleSpawning();
     resetTeleport();
@@ -518,13 +534,16 @@ PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, 
     if (const HideRule rule = pad.hideRule.load(); (held & rule.holder) != 0) {
         hidden |= rule.hidden;
     }
+    /* Without frames, such as while the game loads, nobody would give the stick or the buttons back. */
+    constexpr int32_t mostReads = 60;
+    const int32_t reads = pad.readsSinceTick.load();
+    if (reads < mostReads) {
+        hidden |= pad.taken.load();
+    }
     /* A hidden button stays hidden until it is released, so that the game does not see the press that
      * closes the menu. */
     pad.hidden.store(hidden & held);
 
-    /* Without frames, such as while the game loads, nobody would give the stick back. */
-    constexpr int32_t mostReads = 60;
-    const int32_t reads = pad.readsSinceTick.load();
     if (reads >= mostReads) {
         return answerPad(hidden, right, wholeStick);
     }

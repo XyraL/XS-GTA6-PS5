@@ -93,6 +93,27 @@ int takeMoney(lua_State *state) {
     return 1;
 }
 
+/* The BuckMe account. Scripts that need it can look whether player.bank is there, as older menus do not have it. */
+int bank(lua_State *state) {
+    lua_pushinteger(state, Player::current().money(Account::Bank));
+    return 1;
+}
+
+/* False when it is more than the game takes at once, or than fits into the account. */
+int addBank(lua_State *state) {
+    const int32_t amount = checkInteger(state, 1, 0, mostMoney);
+    const Player player = Player::current();
+    const bool fits = amount > 0 && amount <= player.mostToAdd(Account::Bank);
+    lua_pushboolean(state, fits && player.addMoney(amount, Account::Bank) ? 1 : 0);
+    return 1;
+}
+
+int takeBank(lua_State *state) {
+    const int32_t amount = checkInteger(state, 1, 0, mostMoney);
+    lua_pushboolean(state, amount > 0 && Player::current().takeMoney(amount, Account::Bank) ? 1 : 0);
+    return 1;
+}
+
 int weapon(lua_State *state) {
     const WeaponInfo *const info = infoOf(Player::current().inventory().currentWeapon());
     if (info) {
@@ -126,6 +147,9 @@ constexpr luaL_Reg functions[] = {
     {"money", gameFunction<money>},
     {"addMoney", gameFunction<addMoney>},
     {"takeMoney", gameFunction<takeMoney>},
+    {"bank", gameFunction<bank>},
+    {"addBank", gameFunction<addBank>},
+    {"takeBank", gameFunction<takeBank>},
     {"weapon", gameFunction<weapon>},
     {"fillAmmo", gameFunction<fillWeapon>},
     {nullptr, nullptr},

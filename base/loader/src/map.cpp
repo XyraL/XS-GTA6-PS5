@@ -115,8 +115,15 @@ Bytes bytesOfText(const char *text) {
     return {reinterpret_cast<const uint8_t *>(text), std::strlen(text) + 1};
 }
 
-/* All that mods for the PC may call. What the menu itself uses is certain, and tells whether the others are right. */
-std::vector<GameNative> listNatives(const Game &game) {
+/* The functions of the game that its scripts may call, as far as they were looked for. */
+struct GameNatives {
+    std::vector<GameNative> all;
+    bool isCertain = false; /* so that the menu may use those it did not know */
+    bool hasMods = false;   /* they need room, and the list */
+};
+
+/* What the menu knows is certain, and tells whether the others are right. */
+GameNatives listNatives(const Game &game) {
     std::vector<GameNative> natives = findNatives(game.process, game.base, game.address(addresses::codeEnd));
     int32_t same = 0;
     int32_t different = 0;
@@ -136,13 +143,35 @@ std::vector<GameNative> listNatives(const Game &game) {
             found->handler = handler;
         }
     }
-    log("mods: ", natives.size(), " functions of the game, ", same, " as expected, ", different, " not");
-    return natives;
+    log("map: ", natives.size(), " functions of the game, ", same, " as expected, ", different, " not");
+    constexpr int32_t mostWrong = 20; /* of all, one in so many */
+    const bool isCertain = different * mostWrong < same;
+    return {.all = std::move(natives), .isCertain = isCertain};
+}
+
+/* Those that the menu knows only by their id. */
+void addLateNatives(const std::vector<GameNative> &natives, Host &host) {
+    int32_t found = 0;
+    int32_t missing = 0;
+    for (uint32_t i = 0; i < offsetCount; i++) {
+        const OffsetEntry &entry = offsetEntries[static_cast<int32_t>(i)];
+        if (entry.kind != OffsetKind::Native || entry.uid == 0 || host.offsets[i] != unknownOffset) {
+            continue;
+        }
+        if (const uint64_t handler = handlerOf(natives, entry.uid)) {
+            host.offsets[i] = handler;
+            found++;
+        } else {
+            log("map: ", entry.name, " was not found");
+            missing++;
+        }
+    }
+    log("map: found ", found, " more functions, ", missing, " not");
 }
 
 /* Puts the host table there, and what it points to. */
-void putHost(const Game &game, const std::string &settings, const std::vector<GameNative> *natives,
-             const SharedMemory &memory, uint64_t region, const Layout &at) {
+void putHost(const Game &game, const std::string &settings, const GameNatives &natives, const SharedMemory &memory,
+             uint64_t region, const Layout &at) {
     const Process &process = game.process;
     const uint64_t clock = process.systemFunction("sceKernelGetProcessTime");
     if (clock == 0) {
@@ -157,6 +186,9 @@ void putHost(const Game &game, const std::string &settings, const std::vector<Ga
     const auto host = std::make_unique<Host>();
     for (uint32_t i = 0; i < offsetCount; i++) {
         host->offsets[i] = game.build->entry(i, game.base);
+    }
+    if (natives.isCertain) {
+        addLateNatives(natives.all, *host);
     }
     /* These are addresses in the game, not here. */
     host->imageBase = game.base;
@@ -180,13 +212,13 @@ void putHost(const Game &game, const std::string &settings, const std::vector<Ga
                       .pageAttribute = game.address(addresses::settingAttributes) + settingsAbi::pagePlace});
     }
     host->mods.isPossible = !process.hidesCode();
-    if (natives) {
+    if (natives.hasMods) {
         host->mods.bytes = reinterpret_cast<uint8_t *>(region + at.mods);
         host->mods.size = Layout::modsSize;
         host->mods.natives = reinterpret_cast<const GameNative *>(region + at.natives);
-        host->mods.nativeCount = static_cast<int32_t>(natives->size());
+        host->mods.nativeCount = static_cast<int32_t>(natives.all.size());
         put(memory, at.natives,
-            {reinterpret_cast<const uint8_t *>(natives->data()), natives->size() * sizeof(GameNative)});
+            {reinterpret_cast<const uint8_t *>(natives.all.data()), natives.all.size() * sizeof(GameNative)});
     }
     if (!settings.empty()) {
         host->settings = reinterpret_cast<const char *>(region + at.settings);
@@ -208,25 +240,25 @@ void putHost(const Game &game, const std::string &settings, const std::vector<Ga
 }
 
 /* Into the game. Returns where it is there. */
-std::optional<uint64_t> share(const Game &game, const SharedMemory &memory) {
+std::optional<uint64_t> share(const Game &game, const SharedMemory &memory, FramesFrom frames) {
     const std::optional<uint64_t> place =
-        game.process.hidesCode() ? remote::map(game.process.id(), memory) : mapNearCode(game, memory);
+        game.process.hidesCode() ? remote::map(game.process.id(), memory) : mapNearCode(game, memory, frames);
     SharedMemory::removeName();
     return place;
 }
 
-/* With room for mods, when they are given the functions of the game. */
-std::optional<LoadedCore> load(Game &game, const std::vector<GameNative> *natives) {
+std::optional<LoadedCore> load(Game &game, const GameNatives &natives, FramesFrom frames) {
     Process &process = game.process;
     std::string settings = readFile(files::settings).value_or("");
     settings.resize(std::min(settings.size(), size_t{SharedBlock::settingsCapacity}));
-    const Layout at = Layout::of(game, settings.size(), natives ? std::optional(natives->size()) : std::nullopt);
+    const Layout at =
+        Layout::of(game, settings.size(), natives.hasMods ? std::optional(natives.all.size()) : std::nullopt);
 
     std::optional<SharedMemory> memory = SharedMemory::create(at.size);
     if (!memory) {
         return std::nullopt;
     }
-    const std::optional<uint64_t> place = share(game, *memory);
+    const std::optional<uint64_t> place = share(game, *memory, frames);
     if (!place) {
         log("map: could not share ", Hex{at.size}, " bytes with pid ", process.id());
         return std::nullopt;
@@ -259,15 +291,20 @@ std::optional<LoadedCore> load(Game &game, const std::vector<GameNative> *native
 
 } // namespace
 
-std::optional<LoadedCore> loadCore(Game &game) {
-    if (!game.process.hidesCode() && hasMods(files::mods)) {
-        const std::vector<GameNative> natives = listNatives(game);
-        if (std::optional<LoadedCore> core = load(game, &natives)) {
+std::optional<LoadedCore> loadCore(Game &game, FramesFrom frames) {
+    GameNatives natives;
+    if (!game.process.hidesCode()) {
+        natives = listNatives(game);
+        natives.hasMods = hasMods(files::mods);
+    }
+    if (natives.hasMods) {
+        if (std::optional<LoadedCore> core = load(game, natives, frames)) {
             return core;
         }
         log("map: no room for mods, the menu starts without them");
+        natives.hasMods = false;
     }
-    return load(game, nullptr);
+    return load(game, natives, frames);
 }
 
 } // namespace ol::loader

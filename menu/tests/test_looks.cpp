@@ -13,7 +13,7 @@ using namespace ol;
 
 namespace {
 
-constexpr const char *lookNames[] = {"Iced Out", "Vice Dock", "Neon Night", "Stealth",
+constexpr const char *lookNames[] = {"Iced Out",   "Vice Dock", "Neon Night",   "Stealth",
                                      "Two panels", "One panel", "First version"};
 
 /* From an open menu of any look, back to its first page or section. */
@@ -69,7 +69,10 @@ TEST(theDockGoesThroughTheSections) {
     test::openMenu();
     CHECK(test::shows(">Vexx<"));
     test::press(buttons::r1);
+    CHECK(test::shows(">LINK<"));
+    test::press(buttons::r1);
     CHECK(test::shows(">Self<"));
+    test::press(buttons::l1);
     test::press(buttons::l1);
     test::press(buttons::l1);
     CHECK(test::shows(">Settings<"));

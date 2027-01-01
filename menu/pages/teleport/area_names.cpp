@@ -124,6 +124,12 @@ constexpr Setting settings[] = {
 
 } // namespace
 
+const char *playerAreaName() {
+    const uint32_t name = findAreaName();
+    const char *const text = name != 0 ? gameText(name) : nullptr;
+    return text ? text : "";
+}
+
 const Feature areaNamesFeature = {
     .settings = settings,
     .init = [] { announcer = {}; },

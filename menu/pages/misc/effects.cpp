@@ -1,30 +1,30 @@
 #include "misc/bodycam.hpp"
 #include "misc/colours.hpp"
+#include "misc/film_look.hpp"
 #include "misc/misc.hpp"
 
 using namespace ol;
 
 namespace {
 
-constexpr IntRange fromMiddle = {.min = -100, .max = 100, .step = 2, .initial = 0};
-constexpr IntRange fromHalf = {.min = 0, .max = 100, .step = 1, .initial = 50};
-constexpr IntRange fromZero = {.min = 0, .max = 100, .step = 1, .initial = 0};
+using lookRanges::fromHalf;
+using lookRanges::fromMiddle;
+using lookRanges::fromZero;
 
 /* One slider of the game's photo editor, for the picture of the game itself. */
 class PictureEffect {
   public:
-    constexpr PictureEffect(uint32_t name, const IntRange &range) : range_(range), name_(name), shown_(range.initial) {}
+    constexpr PictureEffect(uint32_t name, int32_t FilmLook::*slider, const IntRange &range)
+        : range_(range), slider_(slider), name_(name), shown_(range.initial) {}
 
-    /* For its slider on the page. */
-    constexpr int32_t &wanted() { return wanted_; }
-
-    void reset() { wanted_ = range_.initial; }
+    void reset() const { picture::look.*slider_ = range_.initial; }
 
     /* Something else adds this to what the slider says. */
     void update(int32_t added) {
         constexpr uint32_t checkFrames = 30;
         const int32_t normal = range_.initial;
-        const int32_t wanted = clamp(wanted_ + added, range_.min, range_.max);
+        const int32_t ofSlider = mixed(picture::look.*slider_, range_, picture::shownStrength());
+        const int32_t wanted = clamp(ofSlider + added, range_.min, range_.max);
         if (shown_ != normal && isTick(checkFrames) && !isOn()) {
             shown_ = normal;
         }
@@ -63,24 +63,24 @@ class PictureEffect {
     }
 
     const IntRange &range_;
+    int32_t FilmLook::*slider_;
     uint32_t name_;
     int32_t shown_;
-    int32_t wanted_ = 0;
 };
 
-PictureEffect exposure(0x21503bc7, fromMiddle);
-PictureEffect contrast(0x71e83fea, fromMiddle);
-PictureEffect highlights(0x344e6782, fromMiddle);
-PictureEffect shadows(0xd5765b94, fromHalf);
-PictureEffect saturation(0x2ba93730, fromHalf);
-PictureEffect sharpness(0x0970d4e7, fromZero);
-PictureEffect grain(0xd1f4b132, fromZero);
-PictureEffect temperature(0xcc6151cd, fromMiddle);
-PictureEffect tint(0xf7945daf, fromMiddle);
-PictureEffect gamma(0x6fbf7afc, fromHalf);
-PictureEffect lensFlare(0x70daf639, fromHalf);
-PictureEffect bloom(0x266e317b, fromHalf);
-PictureEffect aberration(0x82ae3e2f, fromZero);
+PictureEffect exposure(0x21503bc7, &FilmLook::exposure, fromMiddle);
+PictureEffect contrast(0x71e83fea, &FilmLook::contrast, fromMiddle);
+PictureEffect highlights(0x344e6782, &FilmLook::highlights, fromMiddle);
+PictureEffect shadows(0xd5765b94, &FilmLook::shadows, fromHalf);
+PictureEffect saturation(0x2ba93730, &FilmLook::saturation, fromHalf);
+PictureEffect sharpness(0x0970d4e7, &FilmLook::sharpness, fromZero);
+PictureEffect grain(0xd1f4b132, &FilmLook::grain, fromZero);
+PictureEffect temperature(0xcc6151cd, &FilmLook::temperature, fromMiddle);
+PictureEffect tint(0xf7945daf, &FilmLook::tint, fromMiddle);
+PictureEffect gamma(0x6fbf7afc, &FilmLook::gamma, fromHalf);
+PictureEffect lensFlare(0x70daf639, &FilmLook::lensFlare, fromHalf);
+PictureEffect bloom(0x266e317b, &FilmLook::bloom, fromHalf);
+PictureEffect aberration(0x82ae3e2f, &FilmLook::aberration, fromZero);
 
 constexpr PictureEffect *effects[] = {
     &exposure,    &contrast, &highlights, &shadows,   &saturation, &sharpness,  &grain,
@@ -127,50 +127,42 @@ void init() {
     }
 }
 
-constexpr Setting saved(const char *key, PictureEffect &effect, const IntRange &range) {
-    return {key, effect.wanted(), range};
-}
-
 constexpr Setting settings[] = {
-    saved("effect_exposure", exposure, fromMiddle),
-    saved("effect_contrast", contrast, fromMiddle),
-    saved("effect_highlights", highlights, fromMiddle),
-    saved("effect_shadows", shadows, fromHalf),
-    saved("effect_saturation", saturation, fromHalf),
-    saved("effect_sharpness", sharpness, fromZero),
-    saved("effect_grain", grain, fromZero),
-    saved("effect_temperature", temperature, fromMiddle),
-    saved("effect_tint", tint, fromMiddle),
-    saved("effect_gamma", gamma, fromHalf),
-    saved("effect_lens_flare", lensFlare, fromHalf),
-    saved("effect_bloom", bloom, fromHalf),
-    saved("effect_aberration", aberration, fromZero),
+    {"effect_exposure", picture::look.exposure, fromMiddle},
+    {"effect_contrast", picture::look.contrast, fromMiddle},
+    {"effect_highlights", picture::look.highlights, fromMiddle},
+    {"effect_shadows", picture::look.shadows, fromHalf},
+    {"effect_saturation", picture::look.saturation, fromHalf},
+    {"effect_sharpness", picture::look.sharpness, fromZero},
+    {"effect_grain", picture::look.grain, fromZero},
+    {"effect_temperature", picture::look.temperature, fromMiddle},
+    {"effect_tint", picture::look.tint, fromMiddle},
+    {"effect_gamma", picture::look.gamma, fromHalf},
+    {"effect_lens_flare", picture::look.lensFlare, fromHalf},
+    {"effect_bloom", picture::look.bloom, fromHalf},
+    {"effect_aberration", picture::look.aberration, fromZero},
 };
 
-constexpr const OffsetId *pictureNeeds =
-    needs<menu::natives::pictureEffectOn, menu::natives::pictureEffectStart, menu::natives::pictureEffectStop,
-          menu::natives::pictureEffectSide, menu::natives::pictureEffectStrength>;
-
-constexpr Item slider(const char *label, PictureEffect &effect, const IntRange &range) {
-    return Number(label, effect.wanted(), range).needs(pictureNeeds);
+constexpr Item slider(const char *label, int32_t &value, const IntRange &range) {
+    return Number(label, value, range).needs(needs<pictureNeeds>);
 }
 
 constexpr Item items[] = {
     Submenu("Colours", coloursPage),
-    Action("Reset defaults", reset).needs(pictureNeeds),
-    slider("Exposure", exposure, fromMiddle),
-    slider("Contrast", contrast, fromMiddle),
-    slider("Highlights", highlights, fromMiddle).about("The bright parts of the picture"),
-    slider("Shadows", shadows, fromHalf).about("The dark parts of the picture"),
-    slider("Saturation", saturation, fromHalf).about("How strong the colours are"),
-    slider("Sharpness", sharpness, fromZero),
-    slider("Grain", grain, fromZero).about("Small dots, as in an old film"),
-    slider("Temperature", temperature, fromMiddle).about("From cold and blue to warm and orange"),
-    slider("Tint", tint, fromMiddle).about("From green to pink"),
-    slider("Gamma", gamma, fromHalf),
-    slider("Lens flare", lensFlare, fromHalf),
-    slider("Bloom", bloom, fromHalf).about("How much bright things glow"),
-    slider("Chromatic aberration", aberration, fromZero).about("Coloured edges, as in a cheap camera"),
+    Action("Reset defaults", reset).needs(needs<pictureNeeds>),
+    slider("Exposure", picture::look.exposure, fromMiddle),
+    slider("Contrast", picture::look.contrast, fromMiddle),
+    slider("Highlights", picture::look.highlights, fromMiddle).about("The bright parts of the picture"),
+    slider("Shadows", picture::look.shadows, fromHalf).about("The dark parts of the picture"),
+    slider("Saturation", picture::look.saturation, fromHalf).about("How strong the colours are"),
+    slider("Sharpness", picture::look.sharpness, fromZero),
+    slider("Grain", picture::look.grain, fromZero).about("Small dots, as in an old film"),
+    slider("Temperature", picture::look.temperature, fromMiddle).about("From cold and blue to warm and orange"),
+    slider("Tint", picture::look.tint, fromMiddle).about("From green to pink"),
+    slider("Gamma", picture::look.gamma, fromHalf),
+    slider("Lens flare", picture::look.lensFlare, fromHalf),
+    slider("Bloom", picture::look.bloom, fromHalf).about("How much bright things glow"),
+    slider("Chromatic aberration", picture::look.aberration, fromZero).about("Coloured edges, as in a cheap camera"),
 };
 
 } // namespace

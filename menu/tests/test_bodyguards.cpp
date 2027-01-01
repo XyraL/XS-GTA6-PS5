@@ -440,7 +440,7 @@ TEST(guardsSitInThePlayersCarAtOnce) {
     leave();
 }
 
-TEST(eachGuardAttacksTheNearestToThem) {
+TEST(guardsShareTheEnemies) {
     constexpr Vec3 east = {.x = 15.0F};
     const Person west = meet(PersonGroup::HatesPlayer);
     CHECK(test::choose("Spawn bodyguard(s)"));
@@ -509,6 +509,193 @@ TEST(guardsWhoAreTooFarAwayAreCalledBackOnce) {
     CHECK_EQUAL(attacks(), 0); /* first they come all the way */
     Street::place(0, fake::playerPosition);
     CHECK_EQUAL(attacks(), 1);
+    leave();
+}
+
+/* --- Loyal, near, and in vehicles ------------------------------------------------------------- */
+
+namespace {
+
+constexpr int32_t gunSeat = 2;
+
+void answerGunSeat(NativeContext *context) {
+    context->result[0].u = context->args[2].i == gunSeat ? 1 : 0;
+}
+
+Person spawnAnother() {
+    const int32_t slot = Street::next;
+    CHECK(test::choose("Spawn bodyguard(s)"));
+    test::frames(10);
+    groups[Street::person(slot).handle().lo] = PersonGroup::Player;
+    return Street::person(slot);
+}
+
+} // namespace
+
+/* The game turns their models against a wanted player, whatever the menu does. */
+TEST(thePoliceAreNoGuards) {
+    meet(PersonGroup::None);
+    const int32_t slot = Street::next;
+    groups[Street::person(slot).handle().lo] = PersonGroup::Police;
+    CHECK(test::choose("Spawn bodyguard(s)"));
+    test::frames(10);
+    CHECK_EQUAL(Street::next, slot + 1);
+    CHECK(Street::isGone(Street::person(slot)));
+    CHECK(!Street::isGone(Street::person(0)));
+    leave();
+}
+
+TEST(guardsStayOnThePlayersSide) {
+    using Group = test::Recorded<natives::pedSetGroup>;
+    using Law = test::Recorded<menu::natives::pedLawRole>;
+    using Hurt = test::Recorded<menu::natives::entityHurtByGroup>;
+    using Damage = test::Recorded<menu::natives::pedDamageToPlayer>;
+    meet(PersonGroup::HatesPlayer);
+    attacks();
+    Group::use();
+    Law::use();
+    Hurt::use();
+    Damage::use();
+    groups[Street::person(0).handle().lo] = PersonGroup::None; /* during the fight */
+    test::frames(30);
+    CHECK(Group::count >= 1);
+    CHECK_EQUAL(Group::args[0].u, Street::person(0).handle().lo);
+    CHECK_EQUAL(Group::args[2].u, static_cast<uint64_t>(PersonGroup::Player));
+    CHECK_EQUAL(Law::count, 1);
+    CHECK_EQUAL(Law::args[2].u, 0U);
+    CHECK_EQUAL(Hurt::args[2].u, 0U);
+    CHECK_EQUAL(Hurt::args[3].u, static_cast<uint64_t>(PersonGroup::Player));
+    CHECK_EQUAL(Damage::args[2].f, 0.0F);
+    leave();
+}
+
+TEST(aGuardWhoTurnsIsStoppedAndThenSentAway) {
+    meet(PersonGroup::None);
+    const Person guard = Street::person(0);
+    Street::StopTasks::use();
+    letFight(guard, Player::current());
+    test::frames(30);
+    CHECK_EQUAL(Street::StopTasks::count, 1);
+    CHECK_EQUAL(Street::StopTasks::args[0].u, guard.handle().lo);
+    CHECK(!Street::isGone(guard));
+    fights.clear();
+    test::frames(300);
+    CHECK(!Street::isGone(guard)); /* it happened once */
+    letFight(guard, Player::current());
+    test::frames(400);
+    CHECK(Street::isGone(guard));
+    test::press(buttons::circle);
+}
+
+TEST(theEnemyNextToThePlayerComesFirst) {
+    constexpr Vec3 far = {.x = 30.0F};
+    const Person near = meet(PersonGroup::None);
+    const Person other = Street::addPerson(fake::playerPosition + far);
+    Street::place(0, fake::playerPosition + far);
+    test::select("Guards who stay beside me");
+    test::press(buttons::padLeft);
+    groups[other.handle().lo] = PersonGroup::HatesPlayer;
+    CHECK_EQUAL(attacks(), 1);
+    CHECK_EQUAL(Attack::target, other.handle().lo);
+    groups[near.handle().lo] = PersonGroup::HatesPlayer; /* somebody attacks the player behind their back */
+    CHECK_EQUAL(attacks(), 1);
+    CHECK_EQUAL(Attack::target, near.handle().lo);
+    CHECK_EQUAL(attacks(), 0);
+    leave();
+}
+
+TEST(oneGuardStaysBesideThePlayer) {
+    using Flag = test::Recorded<menu::natives::pedCombatMovement>;
+    constexpr Vec3 away = {.x = 20.0F};
+    meet(PersonGroup::HatesPlayer);
+    const Person other = spawnAnother();
+    attacks();
+    Street::StopTasks::use();
+    Street::place(0, fake::playerPosition + away);
+    Street::place(2, fake::playerPosition + away);
+    test::frames(35);
+    CHECK_EQUAL(Street::StopTasks::count, 1); /* the other one may go further */
+    CHECK_EQUAL(Street::StopTasks::args[0].u, Street::person(0).handle().lo);
+
+    Flag::use();
+    CHECK(test::select("Guards who stay beside me"));
+    test::press(buttons::padRight);
+    test::frames(35);
+    CHECK_EQUAL(Flag::count, 1);
+    CHECK_EQUAL(Flag::args[0].u, other.handle().lo);
+    CHECK_EQUAL(Flag::args[2].i, 1);
+    test::press(buttons::padLeft);
+    leave();
+}
+
+TEST(guardsShootOutOfTheCarUntilItWorks) {
+    using DriveBy = test::Recorded<menu::natives::pedDriveBy>;
+    using Shooting = test::Recorded<menu::natives::pedShooting>;
+    const Person enemy = meet(PersonGroup::HatesPlayer);
+    Crew::use();
+    DriveBy::use();
+    Shooting::use();
+    Attack::isObeyed = false;
+    const Vehicle car = Street::addCar();
+    Street::sit(Player::current(), car, seats::driver);
+    Street::sit(Street::person(0), car, seats::passenger);
+    Attack::use();
+    test::frames(60);
+    CHECK_EQUAL(DriveBy::count, 1);
+    CHECK_EQUAL(DriveBy::args[0].u, Street::person(0).handle().lo);
+    CHECK_EQUAL(DriveBy::args[2].u, enemy.handle().lo);
+    CHECK_EQUAL(Attack::count, 0);
+    test::frames(90);
+    CHECK_EQUAL(Attack::count, 1); /* the first order did nothing */
+    test::frames(90);
+    CHECK_EQUAL(DriveBy::count, 2);
+    Shooting::result = 1;
+    test::frames(300);
+    CHECK_EQUAL(DriveBy::count, 2); /* now it works */
+    CHECK_EQUAL(Attack::count, 1);
+
+    const Person next = Street::addPerson();
+    groups[next.handle().lo] = PersonGroup::HatesPlayer;
+    groups[enemy.handle().lo] = PersonGroup::None;
+    test::frames(45);
+    CHECK_EQUAL(DriveBy::count, 3);
+    CHECK_EQUAL(DriveBy::args[2].u, next.handle().lo);
+
+    Attack::isObeyed = true;
+    Shooting::result = 0;
+    Street::getOut(Player::current());
+    test::frames(180);
+    CHECK(!Street::person(0).vehicle());
+    CHECK_EQUAL(Attack::count, 2);
+    leave();
+}
+
+TEST(aGuardTakesTheGunOfTheVehicle) {
+    meet(PersonGroup::None);
+    const Person guards[] = {Street::person(0), spawnAnother()};
+    test::put(menu::natives::vehicleGunSeat, answerGunSeat);
+    const Vehicle car = Street::addCar();
+    Street::sit(Player::current(), car, seats::driver);
+    Street::sit(guards[0], car, seats::passenger); /* where the game put them */
+    Street::sit(guards[1], car, seats::passenger + 1);
+    test::frames(35);
+    CHECK(Street::isIn(guards[0], car, gunSeat));
+    CHECK(Street::isIn(guards[1], car, seats::passenger + 1));
+    Street::getOut(guards[0]);
+    Street::getOut(guards[1]);
+    Street::getOut(Player::current());
+    test::frames(5);
+
+    CHECK(test::choose("Get in my car at once"));
+    Street::sit(Player::current(), car, seats::driver);
+    test::frames(5);
+    CHECK(Street::isIn(guards[0], car, gunSeat));
+    CHECK(Street::isIn(guards[1], car, seats::passenger));
+    CHECK(test::choose("Get in my car at once"));
+    for (const Person &guard : guards) {
+        Street::getOut(guard);
+    }
+    Street::getOut(Player::current());
     leave();
 }
 

@@ -59,6 +59,9 @@ class Process {
         sharedPlace_ = place;
     }
 
+    /* The same memory as the loader has it, or nullptr when it is not shared. */
+    [[nodiscard]] uint8_t *findShared(uint64_t address, size_t size) const;
+
     bool readBytes(uint64_t address, std::span<uint8_t> out) const;
 
     /* All the memory it has, or nothing when the console does not tell. Reading an address does not tell whether
@@ -103,7 +106,6 @@ class Process {
   private:
     [[nodiscard]] bool holds(uint64_t address, Bytes bytes) const;
     [[nodiscard]] bool patchOpened(uint64_t address, Bytes bytes) const;
-    [[nodiscard]] uint8_t *findShared(uint64_t address, size_t size) const;
 
     pid_t id_ = 0;
     bool hidesCode_ = false;

@@ -81,6 +81,13 @@ bool isCall(const CallCode &code, uint64_t from, uint64_t to) {
     return code[0] == callOpcode && readDistance(&code[1]) == distanceOfCall(from, to);
 }
 
+std::optional<uint64_t> targetOfCall(const CallCode &code, uint64_t from) {
+    if (code[0] != callOpcode) {
+        return std::nullopt;
+    }
+    return from + sizeof code + static_cast<uint64_t>(int64_t{readDistance(&code[1])});
+}
+
 namespace {
 constexpr uint64_t imageSpan = 0x10000000; /* more than any version needs */
 } // namespace

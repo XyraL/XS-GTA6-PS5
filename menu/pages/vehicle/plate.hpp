@@ -17,6 +17,11 @@ void typeOwn();
 /* A new one, as the game makes them. */
 void useRandom();
 
+inline constexpr int32_t longest = 8;
+
+/* What is on it, without the spaces around it. Returns false for a vehicle without one. */
+bool read(const ol::Vehicle &vehicle, char (&out)[longest + 1]);
+
 /* Up to eight letters, digits and spaces, in the middle of the plate. Returns false for a vehicle without one. */
 bool write(const ol::Vehicle &vehicle, const char *text);
 

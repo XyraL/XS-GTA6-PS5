@@ -3,8 +3,8 @@
 #include "ol/types.hpp"
 
 /*
- * Files on the console: the folder `files::xml` for maps, cars and outfits, and the folder `files::mods` for mods made
- * for the PC. Each takes a moment, and one is done at a time:
+ * Files on the console: the folder `files::xml` for maps, cars and outfits, `files::mods` for mods made for the PC, and
+ * `files::looks` for looks of the picture. Each takes a moment, and one is done at a time:
  *
  *     readFile(FileFolder::Xml, "ramp.xml", 0, [](const FileAnswer &answer) {
  *         if (answer.result == FileResult::Done) {
@@ -15,7 +15,7 @@
 
 namespace ol {
 
-enum class FileFolder : uint8_t { Xml, Mods };
+enum class FileFolder : uint8_t { Xml, Mods, Looks };
 
 enum class FileResult : uint8_t { Done, NotThere, NotAllowed, Failed };
 

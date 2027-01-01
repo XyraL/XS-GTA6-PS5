@@ -253,7 +253,7 @@ class Digits {
   private:
     static constexpr int32_t digitsPerWord = 9;
     static constexpr uint32_t base = 1'000'000'000;
-    static constexpr int32_t wholeWords = 36;    /* in front of the point: up to 10^309 */
+    static constexpr int32_t wholeWords = 36;     /* in front of the point: up to 10^309 */
     static constexpr int32_t fractionWords = 122; /* behind it: 1074 digits */
 
     void roundUp() {

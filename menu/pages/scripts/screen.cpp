@@ -183,8 +183,21 @@ int isMenuShown(lua_State *state) {
     return 1;
 }
 
+/* The game does not see these buttons in this frame. */
+int hideButtons(lua_State *state) {
+    uint32_t hidden = 0;
+    for (int i = 1; i <= lua_gettop(state); i++) {
+        hidden |= buttonBits[checkName(state, i, buttonNames)];
+    }
+    if (!isMenuOpen()) {
+        hideFromGame(hidden);
+    }
+    return 0;
+}
+
 constexpr luaL_Reg input[] = {
-    {"held", isHeld}, {"pressed", isPressed}, {"stick", stick}, {"menuOpen", isMenuShown}, {nullptr, nullptr},
+    {"held", isHeld},          {"pressed", isPressed}, {"stick", stick},
+    {"menuOpen", isMenuShown}, {"hide", hideButtons},  {nullptr, nullptr},
 };
 
 } // namespace

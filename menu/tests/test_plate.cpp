@@ -87,8 +87,14 @@ TEST(writesInTheMiddleOfThePlate) {
     CHECK_EQUAL(glyphs[0], 0x3f3f0a0bU);
     CHECK_EQUAL(glyphs[1], 0x3f013f3fU);
 
+    char text[plate::longest + 1];
+    CHECK(plate::read(Player::current().vehicle(), text));
+    CHECK_EQUAL(std::string(text), "AB 1");
+
     group.set(0x9b, uint8_t{0});
     CHECK(!plate::write(Player::current().vehicle(), "AB 1"));
+    CHECK(!plate::read(Player::current().vehicle(), text));
+    CHECK_EQUAL(std::string(text), "");
 }
 
 TEST(writesWhatThePlayerTypes) {

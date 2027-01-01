@@ -44,7 +44,7 @@ To check your version, highlight the game, press **Options** and choose **Inform
 
 You need a jailbroken PS5 with an ELF loader on port `9021`, and a PC on the same network.
 
-1. Download `vexx-gta6-v1.1.elf` from [Releases](https://github.com/XyraL/XS-GTA6-PS5/releases).
+1. Download `vexx-gta6-v1.2.elf` from [Releases](https://github.com/XyraL/XS-GTA6-PS5/releases).
 2. Start your ELF loader. On a retail copy, load kstuff too.
 3. Open GTA 6 and load into the game.
 4. Send the file to your PS5's IP address, port `9021`, with [XyraL Toolbox](https://github.com/XyraL/XS-Toolbox/releases) or NetCat GUI.
@@ -56,15 +56,16 @@ Send it again each time you start the game. Your settings are kept.
 
 | Tab | |
 |---|---|
+| **LINK** | Multiplayer on your network or server, for up to 32 players |
 | **Vexx** | Vexx Originals, powers, one-tap modes, Chaos Roulette, Race & Stunt Maker, Lua scripts, XML files, PC mods, Performance mode |
-| **Self** | God mode, health, movement, flying, animations, cash and stats, body, outfits, characters, giant or tiny |
-| **Vehicles** | Spawn, customize, paint, size, license plate, handling, stunts, towing, radio, your own music |
+| **Self** | God mode, health, movement, flying, animations, cash and stats, body, outfits, your own clothes, characters, giant or tiny |
+| **Vehicles** | Spawn, your own cars, customize, paint, size, license plate, handling, stunts, towing, radio, your own music |
 | **Weapons** | Weapons, ammo, aimbot, special bullets, fun guns |
 | **Police** | Wanted level, what the police do, 32 police vehicles |
 | **People & Objects** | Bodyguards, companions, convoy, chauffeur, objects, people and animals |
 | **World** | Weather, time, gravity, traffic, natural disasters, zombies, Purge night, more gore, bank vaults (V3), skip cutscenes |
 | **Teleport** | Waypoint, places, hidden maps, saved locations, collectibles (V3) |
-| **Camera & HUD** | 60 FPS and graphics options, Bodycam, Photo Mode, drone, effects, map, ESP |
+| **Camera & HUD** | 60 FPS and graphics options, Film Looks, Bodycam, Photo Mode, drone, effects, map, ESP |
 | **Settings** | 30 themes, colours, fonts, layout, hotkeys, quick wheel, active mods |
 
 **Vexx Originals**
@@ -93,9 +94,17 @@ Send it again each time you start the game. Your settings are kept.
 | Bodycam | Police camera on foot and in the car |
 | Purge night | From 22:00 to 06:00, nothing is a crime |
 
-**New in v1.1**
+**New in v1.2**
 
-![Frame Rate & Graphics, Character Size, Vehicle Size, XML Files and PC Mods](menu/docs/new-in-v1.1.png)
+![LINK, Players, Film Looks, a film look, Custom Cars and Custom Clothes](menu/docs/new-in-v1.2.png)
+
+| | |
+|---|---|
+| LINK | Multiplayer for up to 32 players |
+| Film Looks | 20 looks for the picture, or make your own |
+| Your own cars and clothes | From files. PKG only |
+
+**From v1.1**
 
 | | |
 |---|---|
@@ -112,6 +121,20 @@ Write your own: [script guide](menu/docs/SCRIPTS.md).
 ## Maps, cars and outfits from XML files
 
 Put Menyoo `.xml` files into `/data/xyralscripts/xml/` and open **Vexx > XML files**. You can save your own there too. Anything GTA 6 doesn't have is left out.
+
+## LINK: multiplayer
+
+Play with up to 32 people on your own network or your own server, under **LINK** on the first page. One picks **Host a game**, the others **Games nearby**. It never connects to Rockstar or Sony. More in the [guide](menu/docs/MULTIPLAYER.md).
+
+For a server on your PC or a VPS, or multiplayer without a mod menu, get [LINK](https://github.com/XyraL/XS-LINK-PS5).
+
+## Film Looks
+
+20 ready looks for the picture under **Camera & HUD > Film Looks**. Hold the touchpad to compare, change any slider, and save your own. Put looks from others into `/data/xyralscripts/looks/`. More in the [guide](menu/docs/LOOKS.md).
+
+## Your own cars and clothes
+
+Put the model files into `/data/xyralscripts/cars/` or `/data/xyralscripts/clothes/`. Each one takes the place of a car or a piece of the game. Cars: **Vehicles > Custom Cars**. Clothes: **Self > Player Model Menu > Custom Clothes**. PKG only, and none are included. More in the [guide](menu/docs/CUSTOM_CARS.md).
 
 ## PC mods (.asi and .dll)
 
@@ -160,7 +183,7 @@ make test                         # run the tests
 make check                        # everything before a commit
 ```
 
-Docs: [Lua scripts](menu/docs/SCRIPTS.md) · [PC mods](menu/docs/PC_MODS.md) · [Make your own menu](base/docs/FORKING.md) · [API](base/docs/API.md) · [Offsets](base/docs/OFFSETS.md) · [Loader](base/docs/LOADER.md) · [Rendering](base/docs/RENDERING.md) · [Natives](base/docs/NATIVES.md) · [Hooks](base/docs/HOOKS.md)
+Docs: [LINK](menu/docs/MULTIPLAYER.md) · [Lua scripts](menu/docs/SCRIPTS.md) · [PC mods](menu/docs/PC_MODS.md) · [Make your own menu](base/docs/FORKING.md) · [API](base/docs/API.md) · [Offsets](base/docs/OFFSETS.md) · [Loader](base/docs/LOADER.md) · [Rendering](base/docs/RENDERING.md) · [Natives](base/docs/NATIVES.md) · [Hooks](base/docs/HOOKS.md)
 
 ## Credits
 

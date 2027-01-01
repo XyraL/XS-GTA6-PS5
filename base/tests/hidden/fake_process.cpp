@@ -39,8 +39,15 @@ bool Process::writeVerified(uint64_t address, Bytes bytes) const {
     return write(address, bytes);
 }
 
-bool Process::patch(uint64_t /*address*/, Bytes /*bytes*/) const {
-    return false;
+bool Process::patch(uint64_t address, Bytes bytes) const {
+    if (!fakeProcess.canPatch) {
+        return false;
+    }
+    std::memcpy(reinterpret_cast<void *>(address), bytes.data(), bytes.size());
+    if (fakeProcess.onPatch) {
+        fakeProcess.onPatch(address);
+    }
+    return true;
 }
 
 bool Process::replaceAddress(uint64_t place, uint64_t before, uint64_t after) const {
@@ -59,6 +66,14 @@ std::vector<MemoryRange> Process::memory() const {
 
 uint64_t Process::base() const {
     return fakeProcess.base;
+}
+
+bool Process::isGone() const {
+    return false;
+}
+
+uint64_t Process::systemFunction(const char *name) const {
+    return 0x900000000 + name[0];
 }
 
 uint64_t Process::libraryFunction(const char * /*library*/, const char * /*name*/, const char * /*nid*/) const {

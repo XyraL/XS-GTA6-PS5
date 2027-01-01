@@ -6,11 +6,8 @@ using namespace ol;
 
 namespace {
 
-constexpr IntRange percentRange = {.min = 0, .max = 200, .step = 5, .initial = 100};
+using lookRanges::percent;
 
-int32_t red;
-int32_t green;
-int32_t blue;
 int32_t look;
 
 /* How much there is of each, 1 for as it is. */
@@ -64,18 +61,24 @@ void show(const Colours &colours) {
     });
 }
 
-float partOf(int32_t percent) {
-    return static_cast<float>(percent) / 100.0F;
+/* So much of a slider, and of what the row does to it. */
+float shownPart(int32_t slider, float ofRow) {
+    const float whole = static_cast<float>(slider) / 100.0F * ofRow;
+    const float shown = static_cast<float>(picture::shownStrength()) / 100.0F;
+    return 1.0F + ((whole - 1.0F) * shown);
 }
 
 void frame() {
     if (!areKnown(needs<colourNeeds>)) {
         return;
     }
-    Colours wanted = looks[look];
-    wanted.red *= partOf(red);
-    wanted.green *= partOf(green);
-    wanted.blue *= partOf(blue);
+    const Colours &row = looks[look];
+    const Colours wanted = {
+        .red = shownPart(picture::look.red, row.red),
+        .green = shownPart(picture::look.green, row.green),
+        .blue = shownPart(picture::look.blue, row.blue),
+        .saturation = shownPart(picture::look.colour, row.saturation),
+    };
     if (wanted != Colours{}) {
         show(wanted);
     } else {
@@ -85,25 +88,46 @@ void frame() {
 
 void reset() {
     look = 0;
-    red = green = blue = percentRange.initial;
+    picture::look.red = picture::look.green = picture::look.blue = picture::look.colour = percent.initial;
 }
 
 constexpr Setting settings[] = {
     {"colour_look", look, lookNames, 0},
-    {"colour_red", red, percentRange},
-    {"colour_green", green, percentRange},
-    {"colour_blue", blue, percentRange},
+    {"colour_red", picture::look.red, percent},
+    {"colour_green", picture::look.green, percent},
+    {"colour_blue", picture::look.blue, percent},
+    {"colour_strength", picture::look.colour, percent},
 };
 
 constexpr Item items[] = {
     Action("Reset colours", reset),
-    Choice("Look", look, lookNames).needs(needs<colourNeeds>).about("The three rows below change it further"),
-    Number("Red", red, percentRange, "%").needs(needs<colourNeeds>),
-    Number("Green", green, percentRange, "%").needs(needs<colourNeeds>),
-    Number("Blue", blue, percentRange, "%").needs(needs<colourNeeds>),
+    Choice("Look", look, lookNames).needs(needs<colourNeeds>).about("The rows below change it further"),
+    Number("Red", picture::look.red, percent, "%").needs(needs<colourNeeds>),
+    Number("Green", picture::look.green, percent, "%").needs(needs<colourNeeds>),
+    Number("Blue", picture::look.blue, percent, "%").needs(needs<colourNeeds>),
+    Number("All colours", picture::look.colour, percent, "%")
+        .needs(needs<colourNeeds>)
+        .about("How strong they are; 0 is black and white"),
 };
 
 } // namespace
+
+FilmLook withColourRow(FilmLook sliders) {
+    const auto add = [](int32_t &slider, float ofRow) {
+        const float both = static_cast<float>(slider) * ofRow;
+        slider = clamp(static_cast<int32_t>(both + 0.5F), percent.min, percent.max);
+    };
+    const Colours &row = looks[look];
+    add(sliders.red, row.red);
+    add(sliders.green, row.green);
+    add(sliders.blue, row.blue);
+    add(sliders.colour, row.saturation);
+    return sliders;
+}
+
+void turnOffColourRow() {
+    look = 0;
+}
 
 const Feature coloursFeature = {.settings = settings, .init = [] { change.reset(); }, .frame = frame};
 

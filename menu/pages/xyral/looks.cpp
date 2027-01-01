@@ -190,14 +190,13 @@ template <int32_t index> constexpr Item rowOf() {
     return Action(looks[index].name, [] { use(looks[index]); }).icon(icons::brush).about(looks[index].about);
 }
 
-constexpr Item items[] = {rowOf<0>(), rowOf<1>(), rowOf<2>(), rowOf<3>(),
-                          rowOf<4>(), rowOf<5>(), rowOf<6>()};
+constexpr Item items[] = {rowOf<0>(), rowOf<1>(), rowOf<2>(), rowOf<3>(), rowOf<4>(), rowOf<5>(), rowOf<6>()};
 static_assert(count(items) == count(looks), "one row for each look");
 
 /* The themes before the menu was called Vexx, in their order. Two of them have a new one in their place. */
 constexpr const char *formerAccents[] = {
-    "XyraL",      "XyraL Blue", "Coral Bay",  "Ocean",    "Crimson",     "Lime",     "Amber", "Violet",
-    "Flamingo",   "Lagoon",     "Graphite",   "Midnight", "Mint",        "Copper",   "Rose",  "Sand",
+    "XyraL",      "XyraL Blue", "Coral Bay",  "Ocean",    "Crimson",     "Lime",      "Amber", "Violet",
+    "Flamingo",   "Lagoon",     "Graphite",   "Midnight", "Mint",        "Copper",    "Rose",  "Sand",
     "Neon Night", "Toxic",      "Blood Moon", "Iced Out", "Deep Freeze", "Vaporwave",
 };
 

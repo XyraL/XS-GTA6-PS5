@@ -11,8 +11,8 @@ namespace scripts {
 
 inline constexpr int32_t most = ol::ScriptFiles::most;
 inline constexpr int32_t mostRunning = 16;
-inline constexpr size_t mostMemory = 0x80000; /* of one script */
-inline constexpr int32_t mostThreads = 32;    /* of one script */
+inline constexpr size_t mostMemory = 0x100000; /* of one script */
+inline constexpr int32_t mostThreads = 32;     /* of one script */
 
 /* --- One script (manager.cpp) --------------------------------------------------------------------- */
 
@@ -34,6 +34,8 @@ struct PlayerChanges {
     bool isInvincible = false;
     bool isFrozen = false;
     bool isHidden = false;
+    bool isOnDuty = false; /* nothing they do is a crime, and the police leave them alone */
+    bool isShown = false;  /* from the front, as in the wardrobe */
 };
 
 struct Script {
@@ -98,12 +100,15 @@ void callFunction(Script &script, int place, PushValues push, const void *data);
 /* --- What scripts can call ------------------------------------------------------------------------- */
 
 /* Each adds its functions to a new program. */
-void addBasics(lua_State *state);     /* basics.cpp */
-void addMenu(lua_State *state);       /* rows.cpp */
-void addEntities(lua_State *state);   /* entities.cpp */
-void addWorld(lua_State *state);      /* world.cpp */
-void addPlayer(lua_State *state);     /* player.cpp */
-void addScreen(lua_State *state);     /* screen.cpp */
+void addBasics(lua_State *state);   /* basics.cpp */
+void addMenu(lua_State *state);     /* rows.cpp */
+void addEntities(lua_State *state); /* entities.cpp */
+void addWorld(lua_State *state);    /* world.cpp */
+void addPlayer(lua_State *state);   /* player.cpp */
+void addScreen(lua_State *state);   /* screen.cpp */
+void addPictures(lua_State *state); /* ui.cpp */
+void addDuty(lua_State *state);     /* duty.cpp, after the others, as it adds to theirs */
+void addUniform(lua_State *state);  /* uniform.cpp, after the others, too */
 
 /* A table with these functions as a global one. */
 void addTable(lua_State *state, const char *name, const luaL_Reg *functions);
@@ -120,6 +125,15 @@ ol::Vec3 checkVector(lua_State *state, int index);
 void pushEntity(lua_State *state, const ol::Entity &entity);
 ol::Entity checkEntity(lua_State *state, int index);
 bool isEntity(lua_State *state, int index);
+
+/* A person or a vehicle, or an error for anything else. Empty for one that is gone. */
+ol::Person personAt(lua_State *state, int index);
+ol::Vehicle vehicleAt(lua_State *state, int index);
+/* More functions for what is in the world. */
+void addEntityMethods(lua_State *state, const luaL_Reg *functions);
+
+/* On or off; on when nothing is said. */
+bool switchAt(lua_State *state, int index);
 
 /* A number between two others. Numbers beyond them become the nearest one. */
 float checkNumber(lua_State *state, int index, float min, float max);
@@ -164,6 +178,28 @@ void updateWorld();
 void clearWorld(Script &script);
 /* For a game that starts from the beginning. */
 void resetWorld();
+
+/* --- Pictures (ui.cpp) ------------------------------------------------------------------------------ */
+
+/* Every frame. */
+void updatePictures();
+/* What a script shows. */
+void removePicture(const Script &script);
+/* On the render thread: each time the game draws its HUD, and when the HUD went. */
+void renderPictures();
+void forgetPictures();
+
+/* --- Jobs (duty.cpp) -------------------------------------------------------------------------------- */
+
+/* Every frame. */
+void updateDuty();
+/* Sirens and what else a script switched on. */
+void endDuty(Script &script);
+
+/* --- Clothes and gear (uniform.cpp) ------------------------------------------------------------------ */
+
+/* The camera that shows the player, and gear that is on its way. */
+void endUniform(Script &script);
 
 /* --- The pages (page.cpp) -------------------------------------------------------------------------- */
 

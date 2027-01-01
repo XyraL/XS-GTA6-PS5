@@ -88,6 +88,20 @@ class GenOffsets(unittest.TestCase):
         self.write("base", "01.004.000", other)
         self.assert_fails("the uid differs between game versions")
 
+    def test_natives_that_the_loader_finds(self):
+        self.write("base", "01.003.001", base_file())
+        self.write("menu", "01.003.001", {"natives": {"jump": {"uid": "0x77"}}})
+        base, entries, warnings = self.read()
+        self.assertEqual(warnings, [])
+        builds = gen_offsets.builds_header(base, entries)
+        self.assertIn('{"menu::natives::jump", OffsetKind::Native, 0x77ULL}', builds)
+        self.assertIn("unknownOffset, /* menu::natives::jump */", builds)
+
+        late = base_file()
+        del late["natives"]["player_handle"]["address"]
+        self.write("base", "01.003.001", late)
+        self.assert_fails("player_handle: has no 'address'")
+
     def test_file_names(self):
         self.write("base", "1.3", base_file())
         self.assert_fails("name it after the game version")
