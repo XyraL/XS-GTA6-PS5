@@ -907,6 +907,120 @@ TEST(theDriverKeepsTheSeat) {
     CHECK(Street::isIn(Player::current(), car, seats::passenger));
 }
 
+/* --- Getting in with somebody --- */
+
+namespace {
+
+using Enter = Street::Enter;
+
+struct Lift {
+    int32_t anna;
+    int32_t place; /* of the car in the view */
+    Vehicle car;
+
+    /* Anna sits in a car some metres away. */
+    static Lift at(float metres) {
+        start();
+        Street::Entities::listAs(EntityKind::Vehicle);
+        Lan::join();
+        Street::addModel(redCar);
+        const int32_t anna = Lan::add("Anna", beside(metres));
+        const int32_t place = Lan::addCar(0x201, static_cast<uint8_t>(anna), beside(metres), redCar);
+        Lan::view.players[anna].state.vehicle = 0x201;
+        Lan::view.players[anna].state.seat = XL_DRIVER;
+        Lan::frames(60);
+        Enter::use();
+        const Vehicle car = lan::cars.find(0x201);
+        for (int32_t slot = 0; slot < Street::next; slot++) { /* the list has everybody here, also those inside */
+            if (Street::isIn(Street::person(slot), car, seats::driver)) {
+                Street::place(slot, beside(90.0F));
+            }
+        }
+        return {.anna = anna, .place = place, .car = car};
+    }
+};
+
+void pressTriangle() {
+    Lan::frame(buttons::triangle);
+    Lan::frame();
+}
+
+bool isTriangleHidden() {
+    return (ol_core_pad(buttons::triangle, 0, 0, 0, 0).hidden & buttons::triangle) != 0;
+}
+
+} // namespace
+
+TEST(getsInBesideTheDriver) {
+    const Lift lift = Lift::at(4.0F);
+    CHECK(static_cast<bool>(lift.car));
+    Lan::frame();
+    CHECK(isTriangleHidden()); /* or else the game pulls Anna out */
+    pressTriangle();
+    CHECK_EQUAL(Enter::count, 1);
+    CHECK_EQUAL(Enter::args[2].u, lift.car.handle().lo);
+    CHECK_EQUAL(Enter::args[5].i, seats::passenger);
+    Lan::frames(20);
+    CHECK_EQUAL(Enter::count, 1);
+    CHECK(!Player::current().vehicle());
+    Street::sit(Player::current(), lift.car, seats::passenger); /* the game did it */
+    Lan::frames(30);
+    CHECK(Street::isIn(Player::current(), lift.car, seats::passenger));
+    CHECK(!isTriangleHidden()); /* to get out again */
+    CHECK_EQUAL(Lan::box().me.value.state.vehicle, 0x201);
+    CHECK_EQUAL(Lan::box().me.value.state.seat, seats::passenger);
+}
+
+TEST(takesTheNextSeat) {
+    Lift::at(4.0F);
+    const int32_t ben = Lan::add("Ben", beside(4.0F));
+    Lan::view.players[ben].state.vehicle = 0x201;
+    Lan::view.players[ben].state.seat = seats::passenger;
+    pressTriangle();
+    CHECK_EQUAL(Enter::count, 1);
+    CHECK_EQUAL(Enter::args[5].i, 1);
+}
+
+TEST(sitsDownWhenTheWayTakesTooLong) {
+    const Lift lift = Lift::at(4.0F);
+    pressTriangle();
+    Lan::frames(200);
+    CHECK(Street::isIn(Player::current(), lift.car, seats::passenger));
+}
+
+TEST(jumpsIntoACarThatDrivesOff) {
+    const Lift lift = Lift::at(4.0F);
+    Lan::view.vehicles[lift.place].state.velocity = {.x = 5.0F, .y = 0.0F, .z = 0.0F};
+    Lan::frames(5);
+    pressTriangle();
+    CHECK_EQUAL(Enter::count, 0);
+    CHECK(Street::isIn(Player::current(), lift.car, seats::passenger));
+}
+
+TEST(canStayOutside) {
+    Lift::at(4.0F);
+    pressTriangle();
+    Lan::frames(20);
+    pressTriangle(); /* once more: no */
+    Lan::frames(200);
+    CHECK(!Player::current().vehicle());
+}
+
+TEST(otherCarsAreForTheGame) {
+    const Lift lift = Lift::at(6.0F);
+    Street::addCar(beside(2.0F)); /* nearer, and empty */
+    Lan::frame();
+    CHECK(!isTriangleHidden());
+    pressTriangle();
+    CHECK_EQUAL(Enter::count, 0);
+    Street::place(Street::next - 1, beside(-60.0F));
+    Lan::frame();
+    CHECK(isTriangleHidden());
+    Lan::view.players[lift.anna].state.vehicle = XL_NO_VEHICLE; /* Anna gets out, so the car is free */
+    Lan::frames(3);
+    CHECK(!isTriangleHidden());
+}
+
 /* --- Talking --- */
 
 TEST(showsWhatOthersWrite) {

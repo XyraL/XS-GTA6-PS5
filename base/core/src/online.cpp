@@ -3,6 +3,7 @@
 #include "core/host.hpp"
 #include "core/online.hpp"
 #include "core/online_box.hpp"
+#include "core/voice.hpp"
 #include "ol/game.hpp"
 #include "ol/text.hpp"
 
@@ -58,6 +59,7 @@ void updateOnline() {
     }
     const uint64_t now = clockMicroseconds();
     __atomic_store_n(&from->clock, now, __ATOMIC_RELEASE);
+    updateVoice();
     const uint32_t beat = __atomic_load_n(&from->beat, __ATOMIC_ACQUIRE);
     if (beat != lastBeat || beatAt == 0) {
         lastBeat = beat;
@@ -159,6 +161,25 @@ void setPracticePlayers(int32_t count) {
 
 void kick(int32_t player) {
     order({.act = OnlineBox::Act::Kick, .player = player});
+}
+
+void setAdminPassword(const char *password) {
+    OnlineBox::Order all = {.act = OnlineBox::Act::Admins};
+    copyText(all.password, password);
+    order(all);
+}
+
+void command(xl_command what, int32_t player, uint32_t number, const char *text) {
+    OnlineBox::Order all = {.act = OnlineBox::Act::Command,
+                            .player = player < 0 ? int32_t{XL_NOBODY} : player,
+                            .number = static_cast<uint32_t>(what),
+                            .other = number};
+    copyText(all.text, text);
+    order(all);
+}
+
+void setRule(xl_rule rule, uint16_t value) {
+    command(XL_COMMAND_RULE, rule, value);
 }
 
 void chat(const char *text) {

@@ -38,11 +38,11 @@ Vec3 flatStick() {
 }
 
 /* Adds to what the animation does. */
-void runFaster(const Player &player) {
+void runFaster(const Player &player, int32_t more) {
     constexpr float fasterThanWalking = 3.0F; /* metres per second */
     const Vec3 velocity = player.velocity();
     if (velocity.horizontalLength() >= fasterThanWalking) {
-        player.moveBy(velocity * (static_cast<float>(runSpeed + 1) * frameSeconds()));
+        player.moveBy(velocity * (static_cast<float>(more) * frameSeconds()));
     }
 }
 
@@ -80,11 +80,11 @@ class Rise {
 
 Rise rise;
 
-void jumpHigher(const Player &player) {
+void jumpHigher(const Player &player, int32_t height) {
     static bool wasJumping;
     const bool jumping = isJumping(player);
     if (jumping && !wasJumping) {
-        rise.start(__builtin_sqrtf(2.0F * gravity * static_cast<float>(jumpHeight)));
+        rise.start(__builtin_sqrtf(2.0F * gravity * static_cast<float>(height)));
     }
     wasJumping = jumping;
 }
@@ -236,12 +236,15 @@ void frame() {
     if (fly(player, vehicle) || !player || vehicle) {
         return;
     }
-    if (superJump || hulk) {
-        jumpHigher(player);
+    const int32_t ownJump = superJump || hulk ? jumpHeight : 0;
+    if (const int32_t height = ownJump > gameJump ? ownJump : gameJump; height != 0) {
+        jumpHigher(player, height);
     }
     rise.update(player);
-    if (superRun && !menu::natives::pedSwimming.call<bool>(player)) {
-        runFaster(player);
+    const int32_t ownRun = superRun ? runSpeed + 1 : 0; /* times what the animation does, on top of it */
+    if (const int32_t more = ownRun > gameRun - 1 ? ownRun : gameRun - 1;
+        more > 0 && !menu::natives::pedSwimming.call<bool>(player)) {
+        runFaster(player, more);
     }
     if (throughWalls) {
         walkThrough(player);
@@ -307,6 +310,8 @@ constexpr Item items[] = {
 } // namespace
 
 bool superman;
+int32_t gameJump;
+int32_t gameRun = 1;
 
 Vec3 stickDirection() {
     const Stick stick = padInput().leftStick;

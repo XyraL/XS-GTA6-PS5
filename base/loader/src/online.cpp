@@ -12,8 +12,8 @@ namespace ol::loader {
 namespace {
 
 /* The host plays too, and its packets never leave the console. */
-constexpr xl_address hostAddress = {{127, 76, 0, 1}, 1};
-constexpr xl_address ownAddress = {{127, 76, 0, 2}, 2};
+constexpr xl_address hostAddress = {{0, 76, 0, 1}, 1};
+constexpr xl_address ownAddress = {{0, 76, 0, 2}, 2};
 
 constexpr uint64_t millisecond = 1000; /* in microseconds */
 
@@ -23,7 +23,7 @@ bool isSame(const xl_address &a, const xl_address &b) {
 
 /* Nobody else may use the addresses that stand for somebody on this console. */
 bool isPretended(const xl_address &address) {
-    return address.ip[0] == 127 && (address.ip[1] == hostAddress.ip[1] || address.ip[1] == 77);
+    return address.ip[0] == 0;
 }
 
 /* The core ends its texts, but it is another program. */
@@ -46,8 +46,9 @@ online::State stateOf(xl_status status) {
 
 Online::Online(const Process &process, uint64_t box, std::string menu, uint16_t port, const online::Invite &invite,
                const xl_router_places *places)
-    : box_(reinterpret_cast<OnlineBox *>(process.findShared(box, sizeof(OnlineBox)))), menu_(std::move(menu)),
-      port_(port), places_(places ? std::make_unique<xl_router_places>(*places) : nullptr) {
+    : box_(reinterpret_cast<OnlineBox *>(process.findShared(box, sizeof(OnlineBox)))),
+      voice_(process, box_ ? &box_->voice : nullptr), menu_(std::move(menu)), port_(port),
+      places_(places ? std::make_unique<xl_router_places>(*places) : nullptr) {
     if (!box_) {
         log("online: the memory is not shared, so there is no playing with others");
     } else if (invite.address[0] != '\0') {
@@ -86,6 +87,9 @@ void Online::poll(uint64_t now) {
     if (hosted_) {
         xl_server_update(&hosted_->server, now_);
         xl_bots_update(&hosted_->bots, now_);
+        if (client_->status == XL_JOINED && client_->level != XL_OWNER) {
+            xl_server_set_level(&hosted_->server, client_->me, XL_OWNER);
+        }
     }
     if (client_->status == XL_OFFLINE && socket_.is_open) {
         log("online: over, ", xl_reason_text(client_->reason));
@@ -96,6 +100,7 @@ void Online::poll(uint64_t now) {
     followRouter();
     showStatus();
     showView();
+    voice_.poll(now_, *client_, view_->view, ridden_);
     __atomic_store_n(&box_->beat, std::max(box_->beat + 1, 1U), __ATOMIC_RELEASE);
 }
 
@@ -177,6 +182,15 @@ void Online::obey(const OnlineBox::Order &order) {
         break;
     case Act::Open:
         openWay();
+        break;
+    case Act::Admins:
+        if (hosted_) {
+            xl_server_set_admin_password(&hosted_->server, textOf(order.password).c_str());
+        }
+        break;
+    case Act::Command:
+        xl_client_command(client_.get(), static_cast<xl_command>(order.number), player, order.other,
+                          textOf(order.text).c_str());
         break;
     case Act::None:
         break;
@@ -328,8 +342,13 @@ void Online::happened(void *context, const xl_event *event) {
         self.worldNumber_++;
         return;
     }
+    if (event->kind == XL_EVENT_VOICE) {
+        self.voice_.take(*event);
+        return;
+    }
     if ((event->kind == XL_EVENT_JOINED || event->kind == XL_EVENT_LEFT) && event->player < XL_MOST_PLAYERS) {
         self.isPlayerNew_.at(event->player) = true;
+        self.voice_.forget(event->player);
     }
     if (event->kind != XL_EVENT_CUSTOM) { /* those are for another menu */
         self.box_->events.put(*event);
@@ -521,6 +540,7 @@ void Online::showStatus() {
         .isSearching = searcher_.is_open != 0,
         .me = client_->me,
         .leader = client_->leader,
+        .level = client_->level,
         .ping = static_cast<uint16_t>(std::min(client_->channel.ping, 9999U)),
         .worldNumber = client_->has_world ? worldNumber_ : 0,
         .endings = endings_,
@@ -530,6 +550,7 @@ void Online::showStatus() {
         status.me = XL_NOBODY;
         status.leader = XL_NOBODY;
     }
+    std::ranges::copy(client_->rules, status.rules);
     copyText(status.game, client_->server_name);
     copyText(status.problem, problem_);
     xl_address shown = client_->server;
@@ -572,7 +593,10 @@ void Online::showView() {
             isPlayerNew_.at(i) = false;
             lookShown_.at(i) = player.look_version;
         }
-        shown = {.isHere = player.is_here && i != client_->me, .ping = player.ping, .info = box_->players[i].version()};
+        shown = {.isHere = player.is_here && i != client_->me,
+                 .level = player.level,
+                 .ping = player.ping,
+                 .info = box_->players[i].version()};
         shown.hasState = shown.isHere && xl_player_now(client_.get(), i, now_, &shown.state);
     }
     for (int i = 0; i < XL_MOST_VEHICLES; i++) {

@@ -1,7 +1,10 @@
 #include "online/me.hpp"
 
+#include "online/boarding.hpp"
 #include "online/cars.hpp"
+#include "online/chat.hpp"
 #include "online/players.hpp"
+#include "online/rules.hpp"
 #include "self/self.hpp"
 #include "weapon/carried.hpp"
 #include "weapon/weapon.hpp"
@@ -124,6 +127,61 @@ void takeHit(const Player &player, int32_t percent) {
     }
 }
 
+/* --- For admins --- */
+
+namespace {
+
+bool isHeld;
+EntitySwitch holdSwitch(isHeld, [](const Entity &entity, bool on) { entity.setFrozen(on); });
+
+/* Those who come at once do not end up inside each other. */
+void comeTo(const xl_vector &place) {
+    constexpr float around = 2.5F; /* metres */
+    constexpr float places = 8.0F;
+    const float angle = static_cast<float>(online::status().me) * (360.0F / places) * degree;
+    Player::teleport(vectorOf(place) + Vec3{.x = cos(angle) * around, .y = sin(angle) * around, .z = 1.0F});
+}
+
+} // namespace
+
+void followOrder(const Player &player, const xl_event &event) {
+    switch (event.number) {
+    case XL_ORDER_GO:
+        if (areKnown(needs<Player::teleportNeeds>)) {
+            comeTo(event.place);
+        }
+        break;
+    case XL_ORDER_FREEZE:
+        if (isHeld != (event.other != 0)) {
+            isHeld = event.other != 0;
+            addLine("", 0, isHeld ? "An admin holds you here." : "You can move again.");
+        }
+        break;
+    case XL_ORDER_HEAL:
+        if (player.isAlive() && areKnown(needs<Person::healthNeeds>)) {
+            player.heal();
+        }
+        break;
+    case XL_ORDER_ANNOUNCE:
+        announce(event.text);
+        break;
+    default:
+        break;
+    }
+}
+
+void stayHeld(const Player &player) {
+    if (natives::entityFreeze.isKnown()) {
+        const Vehicle vehicle = player.vehicle();
+        holdSwitch.update(vehicle ? Entity(vehicle) : Entity(player));
+    }
+}
+
+void letGo() {
+    isHeld = false;
+    stayHeld(Player::current());
+}
+
 void clearSeat(const Player &player) {
     const Vehicle vehicle = player.vehicle();
     const uint16_t id = cars.idOf(vehicle);
@@ -178,13 +236,12 @@ void rideWith(int32_t player) {
         }
         return;
     }
-    for (int32_t seat = seats::passenger; seat < vehicle.seatCount() - 1; seat++) {
-        if (vehicle.isSeatFree(seat)) {
-            Player::current().enter(vehicle, seat);
-            return;
-        }
+    const int32_t seat = freeSeat(vehicle, now.state.vehicle);
+    if (seat == seats::driver) {
+        showHelp("All seats are taken.");
+    } else {
+        Player::current().enter(vehicle, seat);
     }
-    showHelp("All seats are taken.");
 }
 
 /* --- Time and weather --- */
@@ -268,10 +325,10 @@ void followWorld(const online::Status &status) {
 
 void shareWorld(bool isOn) {
     const online::Status &status = online::status();
-    if (status.leader == status.me) {
+    if (!hasHostTime() && status.leader == status.me) {
         keepOwnWorld();
         tellWorld();
-    } else if (isOn) {
+    } else if (isOn || hasHostTime()) {
         followWorld(status);
     } else {
         keepOwnWorld();

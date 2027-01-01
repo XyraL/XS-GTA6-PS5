@@ -1,4 +1,5 @@
 #include "common/fixed_list.hpp"
+#include "online/online.hpp"
 #include "pcmods/pcmods.hpp"
 #include "scripts/scripts.hpp"
 #include "self/custom_clothes.hpp"
@@ -95,10 +96,12 @@ template <typename Function> void eachRow(const Page &page, int32_t level, Funct
     }
     for (const Item &item : page.items) {
         const bool isPage = item.kind() == ItemKind::Submenu;
-        /* Scripts, PC mods and custom models are started and stopped as a whole, so their rows do not count. */
+        /* Scripts, PC mods and custom models are started and stopped as a whole, and what is set for a game with others is
+         * not a mod, so their rows do not count. */
         const bool hasMods = isPage && &item.page() != &settingsPage && &item.page() != &customizeMenuPage &&
                              &item.page() != &scriptsPage && &item.page() != &pcModsPage &&
-                             &item.page() != &customCarsPage && &item.page() != &customClothesPage;
+                             &item.page() != &customCarsPage && &item.page() != &customClothesPage &&
+                             &item.page() != &onlinePage;
         if (hasMods && level < mostLevels) {
             eachRow(item.page(), level + 1, function);
         }

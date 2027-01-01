@@ -1,5 +1,7 @@
 #include "online/chat.hpp"
 
+#include "ol/box.hpp"
+
 using namespace ol;
 
 namespace lan {
@@ -19,6 +21,28 @@ Line lines[5]; /* the newest one is the last */
 /* As much as fits into a line on the screen. */
 constexpr int32_t longest = 90;
 
+Line announcement;
+
+void showAnnouncement() {
+    constexpr uint32_t stays = 300; /* frames */
+    constexpr uint32_t gold = 0xffe36e;
+    constexpr int32_t size = 62;
+    constexpr int32_t small = 44;
+    constexpr int32_t manyLetters = 50;
+    if (!announcement.isUsed) {
+        return;
+    }
+    if (tickNumber() - announcement.addedAt > stays) {
+        announcement.isUsed = false;
+        return;
+    }
+    const TextSpan spans[] = {{.text = announcement.text,
+                               .size = textLength(announcement.text) > manyLetters ? small : size,
+                               .color = gold,
+                               .font = TextFont::Bold}};
+    showOverlayText({.x = 0.0F, .y = 420.0F, .width = stageWidth, .height = 90.0F, .align = Align::Center}, spans);
+}
+
 } // namespace
 
 void addLine(const char *name, uint32_t color, const char *text) {
@@ -31,6 +55,11 @@ void addLine(const char *name, uint32_t color, const char *text) {
         TextWriter(line.name).append(name, ": ");
     }
     copyText(line.text, sizeof line.text, text, clamp<size_t>(textLength(text), 0, longest));
+}
+
+void announce(const char *text) {
+    announcement = {.addedAt = tickNumber(), .isUsed = true};
+    copyText(announcement.text, text);
 }
 
 void showChat() {
@@ -58,9 +87,11 @@ void showChat() {
         const float y = bottom - (static_cast<float>(count(lines) - i) * height);
         showOverlayText({.x = left, .y = y, .width = 2400.0F, .height = height}, spans);
     }
+    showAnnouncement();
 }
 
 void clearChat() {
+    announcement = {};
     for (Line &line : lines) {
         line = {};
     }

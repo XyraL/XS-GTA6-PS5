@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.4
+
+- *LINK*, *Voice chat*: those who are near hear you, and a radio reaches everybody on your channel
+- *LINK*, *Server settings*: roleplay, world and fun for everybody, like a speed limit, no police, or high jumps
+- *LINK*, *Admin*: a password for admins, who can change the settings, announce, bring, hold, heal, silence and ban
+- *LINK*: Triangle gets you into the car of somebody else, and no longer pulls them out
+- *LINK*: others move smoother, with less delay
+
 ## v1.3
 
 - *LINK*: play with friends anywhere. *Host for friends anywhere* gives you a friend code, and they join with it from any home. Your router is asked to let them in (UPnP or NAT-PMP). More in `menu/docs/MULTIPLAYER.md`

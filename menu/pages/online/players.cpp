@@ -4,6 +4,8 @@
 #include "common/screen_box.hpp"
 #include "ol/box.hpp"
 #include "online/looks.hpp"
+#include "online/rules.hpp"
+#include "online/voice.hpp"
 
 using namespace ol;
 
@@ -185,6 +187,7 @@ void showName(const Other &other, int32_t player, const xl_player_state &state) 
     constexpr float width = 900.0F;
     constexpr int32_t size = 30;
     constexpr uint32_t gray = 0xa8adba;
+    constexpr uint32_t green = 0x8ef0a6;
     const Vec3 head = other.puppet ? other.puppet.person().position() : vectorOf(state.position);
     ScreenPoint point;
     if (!findPoint(head + above, point)) {
@@ -193,6 +196,7 @@ void showName(const Other &other, int32_t player, const xl_player_state &state) 
     const bool isPaused = (state.flags & XL_PAUSED) != 0;
     const TextSpan spans[] = {
         {.text = other.info.name, .size = size, .color = colorOfPlayer(player), .font = TextFont::Bold},
+        {.text = isTalking(player) ? " )))" : "", .size = size, .color = green, .font = TextFont::Bold},
         {.text = isPaused ? "  (paused)" : "", .size = size - 6, .color = gray},
     };
     const TextBox box = {.x = (point.x * stageWidth) - (width / 2.0F),
@@ -204,8 +208,10 @@ void showName(const Other &other, int32_t player, const xl_player_state &state) 
 }
 
 void showNames(const Player &player) {
-    constexpr float reach = 90.0F; /* metres */
-    constexpr int32_t most = 9;    /* the screen has room for few texts */
+    constexpr float usual = 90.0F; /* metres */
+    constexpr float near = 12.0F;
+    constexpr int32_t most = 9; /* the screen has room for few texts */
+    const float reach = ruleNow(XL_RULE_NAMES) == 0 ? usual : near;
     const online::View &view = online::view();
     const Vec3 here = player.position();
     bool isDone[XL_MOST_PLAYERS] = {};
@@ -229,7 +235,7 @@ void showNames(const Player &player) {
 }
 
 void updateMark(Other &other, const online::PlayerNow &now) {
-    const bool isOn = showsMarks && now.hasState && (now.state.flags & XL_HIDDEN) == 0;
+    const bool isOn = showsMarks && ruleNow(XL_RULE_MARKS) == 0 && now.hasState && (now.state.flags & XL_HIDDEN) == 0;
     if (isOn && areKnown(needs<mapMarkNeeds>)) {
         other.mark.show(vectorOf(now.state.position));
     } else {
@@ -291,7 +297,8 @@ void updatePlayers(const Player &player) {
         }
     }
     dresser.update();
-    if (showsNames && areKnown(needs<screenBoxNeeds>)) {
+    constexpr uint16_t noNames = 2;
+    if (showsNames && ruleNow(XL_RULE_NAMES) != noNames && areKnown(needs<screenBoxNeeds>)) {
         showNames(player);
     }
 }

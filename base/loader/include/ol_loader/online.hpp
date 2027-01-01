@@ -7,6 +7,7 @@
 
 #include "core/online_box.hpp"
 #include "ol_loader/process.hpp"
+#include "ol_loader/voice.hpp"
 #include "xyralink/xl_bots.h"
 #include "xyralink/xl_router.h"
 #include "xyralink/xl_socket.h"
@@ -78,6 +79,7 @@ class Online {
     void showView();
 
     OnlineBox *box_;
+    Voice voice_;
     std::string menu_;
     uint16_t port_;
     uint64_t now_ = 0;

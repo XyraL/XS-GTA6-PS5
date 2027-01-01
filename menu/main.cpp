@@ -16,9 +16,12 @@
 #include "misc/night_goggles.hpp"
 #include "misc/photo.hpp"
 #include "misc/wireframe.hpp"
+#include "online/admin.hpp"
 #include "online/join.hpp"
 #include "online/online.hpp"
+#include "online/server_settings.hpp"
 #include "online/servers.hpp"
+#include "online/voice.hpp"
 #include "originals/originals.hpp"
 #include "particles/particles.hpp"
 #include "pcmods/pcmods.hpp"
@@ -107,6 +110,9 @@ constexpr Page mainPage = {.title = "Main Menu", .items = items};
 /* clang-format off */
 const Feature *const features[] = {
     &onlineFeature,
+    &serverSettingsFeature,
+    &adminFeature,
+    &voiceFeature,
     &joinFeature,
     &serversFeature,
     &looksFeature,

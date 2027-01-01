@@ -33,4 +33,12 @@ bool Process::patch(uint64_t address, Bytes bytes) const {
     return write(address, bytes);
 }
 
+uint64_t Process::systemFunction(const char *name) const {
+    return 0x900000000 + static_cast<uint64_t>(name[0]);
+}
+
+uint64_t Process::libraryFunction(const char *library, const char *name, const char * /*nid*/) const {
+    return 0x900000000 + (static_cast<uint64_t>(library[0]) << 8U) + static_cast<uint64_t>(name[0]);
+}
+
 void ol::loader::detail::logLine(const char * /*line*/) {}

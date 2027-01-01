@@ -1,15 +1,21 @@
 #include "online/online.hpp"
 
 #include "about/about.hpp"
+#include "common/fixed_list.hpp"
 #include "common/map_mark.hpp"
 #include "common/screen_box.hpp"
+#include "online/admin.hpp"
+#include "online/boarding.hpp"
 #include "online/cars.hpp"
 #include "online/chat.hpp"
 #include "online/join.hpp"
 #include "online/looks.hpp"
 #include "online/me.hpp"
 #include "online/players.hpp"
+#include "online/rules.hpp"
+#include "online/server_settings.hpp"
 #include "online/servers.hpp"
+#include "online/voice.hpp"
 #include "world/density.hpp"
 
 using namespace ol;
@@ -31,7 +37,6 @@ static_assert(count(names) == count(percents) + 1, "a limit for each name");
 char gameName[XL_NAME];
 char password[XL_PASSWORD];
 char codePassword[XL_PASSWORD]; /* in the friend code, so that it stays the same the next time */
-bool isPvp;
 int32_t mostPlayers;
 int32_t practicePlayers;
 int32_t street;
@@ -89,7 +94,7 @@ void startHosting(bool isForAll) {
                   .password = isForAll && password[0] == '\0' ? codePassword : password,
                   .name = lan::ownName(),
                   .mostPlayers = mostPlayers,
-                  .isPvp = isPvp,
+                  .isPvp = lan::isPvp,
                   .isForAll = isForAll});
     online::setPracticePlayers(practicePlayers);
 }
@@ -216,22 +221,24 @@ constexpr Item playerItems[] = {
         .about("Takes a free seat in the vehicle they are in"),
     Toggle("Mute", isChosenMuted)
         .onChange([] { lan::mute(chosen, isChosenMuted); })
-        .about("You do not see what they write"),
-    Action("Remove from the game",
-           [] {
-               if (online::status().isHost) {
-                   online::kick(chosen);
-               } else {
-                   showHelp("Only the host can do that.");
-               }
-           })
-        .icon(icons::cross)
-        .about("Only for the host"),
+        .about("You do not hear them or see what they write"),
 };
+
+/* With what an admin can do, for the one who is open. */
+FixedList<Item, 16> chosenRows;
 
 void openPlayer(const Page &page) {
     chosen = static_cast<int32_t>(&page - playerPages);
     isChosenMuted = lan::isMuted(chosen);
+    lan::openManaged(chosen);
+    chosenRows.clear();
+    for (const Item &item : playerItems) {
+        chosenRows.add(item);
+    }
+    for (const Item &item : lan::manageItems()) {
+        chosenRows.add(item);
+    }
+    playerPages[chosen].items = chosenRows;
 }
 
 void openPlayers(const Page & /*page*/) {
@@ -241,8 +248,7 @@ void openPlayers(const Page & /*page*/) {
         if (!view.players[i].isHere) {
             continue;
         }
-        playerPages[i] = {
-            .title = lan::nameOfPlayer(i), .items = playerItems, .opened = openPlayer, .hasFixedRows = true};
+        playerPages[i] = {.title = lan::nameOfPlayer(i), .items = playerItems, .opened = openPlayer};
         playerRows[rows++] = Submenu(lan::nameOfPlayer(i), playerPages[i]).icon(icons::person);
     }
     if (rows == 0) {
@@ -298,9 +304,8 @@ constexpr Item viewItems[] = {
 
 const Page viewPage = {.title = "What you see", .items = viewItems};
 
-void changeRules() {
+void changePractice() {
     if (online::status().isHost) {
-        online::setPvp(isPvp);
         online::setPracticePlayers(practicePlayers);
     }
 }
@@ -378,12 +383,16 @@ constexpr Item items[] = {
     Action("Leave", lan::leave).icon(icons::cross),
     Section("Together"),
     Action("Write a message", lan::writeChat).needs(needs<typingNeeds>).about("Everybody in the game sees it"),
-    Submenu("Players", playersPage).icon(icons::person).about("Go to them, ride along, mute or remove"),
-    Section("Your game"),
-    Toggle("Players can hurt each other", isPvp).onChange(changeRules).about("The host decides this for everybody"),
+    Submenu("Voice chat", lan::voicePage).icon(icons::people).about("Talk with those who are near, or on the radio"),
+    Submenu("Players", playersPage).icon(icons::person).about("Go to them, ride along or mute them"),
+    Section("The game"),
+    Submenu("Server settings", lan::serverSettingsPage)
+        .icon(icons::toolbox)
+        .about("Roleplay, world and fun for everybody. The host and the admins can change them"),
+    Submenu("Admin", lan::adminPage).icon(icons::starWrench).about("Log in, announce, bring, hold and heal"),
     Number("Most players", mostPlayers, mostRange).about("For the next game that you host"),
     Number("Practice players", practicePlayers, practiceRange)
-        .onChange(changeRules)
+        .onChange(changePractice)
         .about("They do what you did some seconds ago, so you can try it alone"),
     Section("Options"),
     Toggle("Come back by itself", lan::comesBack).about("Joins again when the connection breaks, for some minutes"),
@@ -438,6 +447,8 @@ void tell(const xl_event &event, const Player &player) {
         }
     } else if (event.kind == XL_EVENT_ANIMATION) {
         lan::animatePlayer(event.player, event.animation);
+    } else if (event.kind == XL_EVENT_ORDER) {
+        lan::followOrder(player, event);
     }
 }
 
@@ -457,15 +468,22 @@ void forgetAll() {
     lan::forgetJoining();
     lan::forgetPlayers();
     lan::cars.forget();
+    lan::forgetBoarding();
     lan::forgetLook();
     lan::clearChat();
-    streetLimit = noStreetLimit;
+    lan::letGo();
+    lan::forgetRules();
 }
 
 void begin() {
+    lan::forgetBoarding();
     lan::forgetLook();
     lan::clearChat();
     lan::addLine("", 0, online::status().isHost ? "Your game is open." : "You are in the game.");
+    if (online::status().isHost) {
+        lan::sendServerSettings();
+        lan::sendAdminPassword();
+    }
 }
 
 void end() {
@@ -473,7 +491,8 @@ void end() {
     lan::stopPlayers();
     lan::cars.stop();
     lan::keepOwnWorld();
-    streetLimit = noStreetLimit;
+    lan::letGo();
+    lan::forgetRules();
 }
 
 void frame() {
@@ -506,13 +525,17 @@ void frame() {
             tell(event, player);
         }
         lan::cars.update(player);
+        lan::updateBoarding(player);
         lan::clearSeat(player);
         lan::tellState(player);
         lan::tellLook(player);
         lan::updatePlayers(player);
         lan::shareWorld(sameWorld);
-        streetLimit = streets::percents[street];
+        lan::stayHeld(player);
+        lan::followRules(player, streets::percents[street]);
+        lan::updateAdmin();
     }
+    lan::updateServerSettings();
     lan::showChat();
 }
 
@@ -528,6 +551,7 @@ constexpr Events events = {
         [] {
             lan::forgetPlayers();
             lan::cars.forget();
+            lan::forgetBoarding();
             lan::forgetLook();
         },
 };
@@ -536,7 +560,6 @@ constexpr Setting settings[] = {
     {"online_game", gameName},
     {"online_password", password},
     {"online_code", codePassword},
-    {"online_pvp", isPvp, true},
     {"online_most", mostPlayers, mostRange},
     {"online_practice", practicePlayers, practiceRange},
     {"online_names", lan::showsNames, true},

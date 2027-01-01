@@ -472,6 +472,7 @@ void Cars::move(Other &other, const online::VehicleNow &now, const Player &playe
     constexpr float asGood = 0.9995F; /* of less than 2 degrees */
     constexpr float standing = 0.05F; /* metres per second */
     constexpr float gain = 6.0F;      /* of the way that is left, in a second */
+    constexpr float quick = 25.0F;    /* the same of its speed, which would jump with every packet */
     constexpr float fastest = 12.0F;  /* radians per second */
     constexpr float blast = 15.0F;    /* metres */
     const xl_vehicle_state &state = now.state;
@@ -516,7 +517,8 @@ void Cars::move(Other &other, const online::VehicleNow &now, const Player &playe
     if (spin.length() > fastest) {
         spin = spin.normalized() * fastest;
     }
-    vehicle.setVelocity(velocity + (way * gain));
+    const Vec3 before = vehicle.velocity();
+    vehicle.setVelocity(before + ((velocity + (way * gain) - before) * clamp(frameSeconds() * quick, 0.0F, 1.0F)));
     natives::entitySpin.call(vehicle, spin);
 }
 

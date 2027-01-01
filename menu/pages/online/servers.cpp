@@ -190,6 +190,13 @@ void changePassword() {
     }
 }
 
+void changeAdminPassword() {
+    if (isThere()) {
+        typeText("Password for admins, empty for none", servers[chosen].admin,
+                 [](const char *text) { copyText(servers[chosen].admin, text); });
+    }
+}
+
 void removeServer() {
     if (isThere()) {
         servers[chosen] = {};
@@ -209,6 +216,9 @@ constexpr Item serverItems[] = {
     Action("Change password", changePassword)
         .needs(needs<typingNeeds>)
         .about("The one that the server asks for. Leave it empty for none"),
+    Action("Change password for admins", changeAdminPassword)
+        .needs(needs<typingNeeds>)
+        .about("From the host, when you look after that game too. Leave it empty for none"),
     Action("Remove", removeServer).icon(icons::cross).about("Only from this list. The server itself stays"),
 };
 
@@ -324,6 +334,16 @@ bool keepServer(const Place &place) {
     return room != nullptr;
 }
 
+void keepServerAdmin(const Place &place) {
+    xl_address address = {};
+    for (Place &server : servers) {
+        xl_address own = {};
+        if (readAddress(place.address, address) && readAddress(server.address, own) && isSame(own, address)) {
+            copyText(server.admin, place.admin);
+        }
+    }
+}
+
 } // namespace lan
 
 namespace {
@@ -331,6 +351,7 @@ namespace {
 constexpr SlotKeys<lan::mostServers> addressKeys("online_server");
 constexpr SlotKeys<lan::mostServers> nameKeys("online_sname");
 constexpr SlotKeys<lan::mostServers> passwordKeys("online_spass");
+constexpr SlotKeys<lan::mostServers> adminKeys("online_sadmin");
 
 template <typename T, T... i> struct Settings {
     // NOLINTNEXTLINE(readability-identifier-naming): a constant, which the linter does not see in a template
@@ -338,6 +359,7 @@ template <typename T, T... i> struct Settings {
         {addressKeys.text[i], lan::servers[i].address}...,
         {nameKeys.text[i], lan::servers[i].name}...,
         {passwordKeys.text[i], lan::servers[i].password}...,
+        {adminKeys.text[i], lan::servers[i].admin}...,
     };
 };
 

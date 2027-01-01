@@ -207,7 +207,7 @@ void joinTyped() {
 }
 
 void joinWithCode() {
-    typeText("Friend code, 16 letters", "",
+    typeText("Friend code", "",
              [](const char *text) { joinText(text, "Something in that code is mistyped. Check each letter."); });
 }
 
@@ -245,6 +245,16 @@ void arrive(const online::Status &status) {
     if (isKept) {
         keepServer(last);
         isKept = false;
+    }
+    if (last.admin[0] != '\0') {
+        online::command(XL_COMMAND_LOGIN, -1, 0, last.admin);
+    }
+}
+
+void keepAdminPassword(const char *password) {
+    if (isGuest) {
+        copyText(last.admin, password);
+        keepServerAdmin(last);
     }
 }
 
@@ -293,9 +303,9 @@ void forgetJoining() {
 namespace {
 
 constexpr Setting settings[] = {
-    {"online_name", lan::playerName},           {"online_address", lan::last.address},
-    {"online_last_name", lan::last.name},       {"online_last_pass", lan::last.password},
-    {"online_come_back", lan::comesBack, true},
+    {"online_name", lan::playerName},     {"online_address", lan::last.address},
+    {"online_last_name", lan::last.name}, {"online_last_pass", lan::last.password},
+    {"online_last_adm", lan::last.admin}, {"online_come_back", lan::comesBack, true},
 };
 
 } // namespace

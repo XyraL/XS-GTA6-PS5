@@ -1,7 +1,7 @@
 # LINK: multiplayer
 
 Play with up to 32 people, at home or wherever your friends live, under **LINK** on the first page. You see each other walk,
-drive and shoot, ride in the same car, and have the same time and weather.
+drive and shoot, ride in the same car, talk, and have the same time and weather.
 
 It never connects to Rockstar or Sony. Story missions do not run together, so play it in the open world.
 
@@ -25,7 +25,38 @@ For this, all PS5s must be in the same network. A cable or 5 GHz Wi-Fi helps.
 - With a password of your own, friends type that too.
 - In the same house as the host, use **Games nearby**. The friend code works as the password there.
 
-**Players** has a page for each one, where you can go to them, ride along, or mute them. The host can also remove them.
+**Players** has a page for each one, where you can go to them, ride along, or mute them.
+
+To get into somebody's car, stand next to it and press **Triangle**.
+
+## Voice chat
+
+It is off at first. Open **Voice chat** and turn it on. Use a headset or the microphone of the controller.
+
+| Row | |
+|---|---|
+| Microphone | Moves while you speak, and says when it is missing or muted |
+| You talk | When you speak, or while you hold a button |
+| Radio channel | Everybody on the same one hears you while you hold the button, wherever they are |
+| Hear yourself | To try your microphone, also without a game |
+
+How far voices go is a server setting.
+
+## Server settings
+
+What counts for everybody. The host can change them at any time, and they are kept for the next game.
+
+| | |
+|---|---|
+| Roleplay | How far voices and messages go, radio, names, map, guns, damage |
+| World | Time, weather, length of a day, traffic, police, speed limit |
+| Fun | Jump, run, faster cars, endless ammo, nobody can die, slow motion |
+
+In the chat, `/me` and `/do` are for what you act, and `/ooc` goes to everybody.
+
+## Admins
+
+Set a **Password for admins** under **Admin** and give it to those you trust. They log in there, and from then on by itself in your game. Admins can change the server settings, write announcements, and bring, hold, heal, silence, remove and ban players.
 
 ## Alone, to try it
 
@@ -44,7 +75,6 @@ under **My servers** to join with one press next time. A server needs UDP port 3
 | Row | |
 |---|---|
 | Come back by itself | Joins again when the connection breaks |
-| Players can hurt each other | The host decides this for everybody |
 | Name and password | Your name, the name of your game, a password for it, and a new friend code |
 | Traffic and people | Fewer fit better, as they are not the same for everybody |
 | Players shown | Only the nearest ones are there. The others are on the map |
@@ -64,7 +94,8 @@ Everybody can use a different menu:
 | No games nearby | Both must be in the same network. Some routers keep Wi-Fi devices apart ("AP isolation"), turn that off |
 | The server on your PC does not show up | Press **Allow LINK** in the program, so that Windows lets others in |
 | Your router does not answer, or said no | Turn on UPnP in the settings of your router, or open UDP port 38600 there for the address of your PS5 |
-| Friends can not reach you | Your internet provider gives you no address of your own. Let another friend host, or use a server |
+| Friends can not reach you | Your internet provider gives you no address of your own. Use a server, or let another friend host |
+| Nobody hears you | Look at **Microphone** on the page **Voice chat** |
 | Nobody answers to a friend code | Ask the host whether the game is open and the code is still the same. In the same house, use **Games nearby** |
 | Somebody looks different | Their character is not in your copy of the game, or **Jason and Lucia at once** is reached |
 | Players jump around | Use a cable, or turn **Players shown** down |

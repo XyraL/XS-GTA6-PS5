@@ -44,7 +44,7 @@ To check your version, highlight the game, press **Options** and choose **Inform
 
 You need a jailbroken PS5 with an ELF loader on port `9021`, and a PC on the same network.
 
-1. Download `vexx-gta6-v1.2.elf` from [Releases](https://github.com/XyraL/XS-GTA6-PS5/releases).
+1. Download `vexx-gta6-v1.4.elf` from [Releases](https://github.com/XyraL/XS-GTA6-PS5/releases).
 2. Start your ELF loader. On a retail copy, load kstuff too.
 3. Open GTA 6 and load into the game.
 4. Send the file to your PS5's IP address, port `9021`, with [XyraL Toolbox](https://github.com/XyraL/XS-Toolbox/releases) or NetCat GUI.
@@ -56,7 +56,7 @@ Send it again each time you start the game. Your settings are kept.
 
 | Tab | |
 |---|---|
-| **LINK** | Multiplayer for up to 32 players, at home or with a friend code from anywhere |
+| **LINK** | Multiplayer for up to 32 players, at home or with a friend code from anywhere. Voice chat, server settings, admins |
 | **Vexx** | Vexx Originals, powers, one-tap modes, Chaos Roulette, Race & Stunt Maker, Lua scripts, XML files, PC mods, Performance mode |
 | **Self** | God mode, health, movement, flying, animations, cash and stats, body, outfits, your own clothes, characters, giant or tiny |
 | **Vehicles** | Spawn, your own cars, customize, paint, size, license plate, handling, stunts, towing, radio, your own music |
@@ -94,14 +94,21 @@ Send it again each time you start the game. Your settings are kept.
 | Bodycam | Police camera on foot and in the car |
 | Purge night | From 22:00 to 06:00, nothing is a crime |
 
-**New in v1.3**
+**New in v1.4**
 
-![LINK with a friend code, Players, and Name and password](menu/docs/new-in-v1.3.png)
+![Voice chat, Server settings, Admin, and the page of a player](menu/docs/new-in-v1.4.png)
+
+| | |
+|---|---|
+| Voice chat | Those who are near hear you. A radio reaches everybody on your channel |
+| Server settings | Roleplay, world and fun for everybody, like a speed limit, no police, or high jumps |
+| Admins | Bring, hold, heal, silence and ban players, and change the settings from the game |
+
+**From v1.3**
 
 | | |
 |---|---|
 | Friends anywhere | Host a game, and friends join with your friend code from any home |
-| VPS and PC servers | They have a friend code too |
 
 **From v1.2**
 
@@ -133,7 +140,7 @@ Put Menyoo `.xml` files into `/data/xyralscripts/xml/` and open **Vexx > XML fil
 
 ## LINK: multiplayer
 
-Play with up to 32 people, under **LINK** on the first page. At home, one picks **Host a game** and the others **Games nearby**. For friends in other homes, one picks **Host for friends anywhere** and gives them the code. It never connects to Rockstar or Sony. More in the [guide](menu/docs/MULTIPLAYER.md).
+Play with up to 32 people, under **LINK** on the first page. At home, one picks **Host a game** and the others **Games nearby**. For friends in other homes, one picks **Host for friends anywhere** and gives them the code. Voice chat, server settings and admins are there too. It never connects to Rockstar or Sony. More in the [guide](menu/docs/MULTIPLAYER.md).
 
 For a server on your PC or a VPS, or multiplayer without a mod menu, get [LINK](https://github.com/XyraL/XS-LINK-PS5).
 

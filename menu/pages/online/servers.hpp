@@ -13,6 +13,8 @@ const Place *findServer(const xl_address &address);
 
 /* Adds it, or updates the one with this address. Returns false when there is no room. */
 bool keepServer(const Place &place);
+/* Only its password for admins, when it is one of them. */
+void keepServerAdmin(const Place &place);
 
 } // namespace lan
 

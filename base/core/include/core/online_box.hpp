@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/guarded.hpp"
+#include "core/voice_box.hpp"
 #include "ol/online.hpp"
 
 namespace ol {
@@ -23,6 +24,8 @@ struct OnlineBox {
         Remove,   /* number: a vehicle */
         Ask,      /* address: for the next search */
         Open,     /* as the host: asks the router to let friends from anywhere in */
+        Admins,   /* as the host: password */
+        Command,  /* player, number: an xl_command, other: its number, text */
     };
 
     struct Order {
@@ -89,6 +92,8 @@ struct OnlineBox {
     Guarded<online::VehicleInfo> vehicles[XL_MOST_VEHICLES];
     Given given[XL_OWN_VEHICLES];
     Lane<xl_event, 64> events;
+
+    VoiceBox voice;
 };
 
 } // namespace ol

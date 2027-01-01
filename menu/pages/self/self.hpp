@@ -9,6 +9,11 @@ extern const ol::Feature selfFeature;
 /* Whether nothing can hurt the player, by god mode or as Hulk. */
 bool isPlayerProtected();
 
+/* What a game with others wants for everybody: how high they jump in metres, or 0, and how many times as fast they run.
+ * The options of the player count when they are more. */
+extern int32_t gameJump;
+extern int32_t gameRun;
+
 /* Health & body */
 extern const ol::Page bodyPage;
 extern const ol::Feature bodyFeature;

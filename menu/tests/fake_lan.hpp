@@ -106,6 +106,10 @@ class FakeLan {
         const uint32_t endings = status.endings;
         status = {.state = ol::online::State::Joined, .isHost = isHost, .isPvp = true, .me = me, .leader = me};
         status.endings = endings;
+        status.level = isHost ? XL_OWNER : XL_GUEST;
+        for (int i = 0; i < XL_RULES; i++) {
+            status.rules[i] = xl_rule_about(i)->normal;
+        }
         ol::copyText(status.game, "Test game");
     }
 

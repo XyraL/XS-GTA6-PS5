@@ -14,6 +14,12 @@ void tellAway();
 /* Somebody has hit this player. */
 void takeHit(const ol::Player &player, int32_t percent);
 
+/* An admin wants something from this player: an XL_EVENT_ORDER. */
+void followOrder(const ol::Player &player, const xl_event &event);
+/* Call it every frame, for an admin who holds them where they are. */
+void stayHeld(const ol::Player &player);
+void letGo();
+
 /* Two cannot have the same seat: the one who moves the vehicle stays. */
 void clearSeat(const ol::Player &player);
 

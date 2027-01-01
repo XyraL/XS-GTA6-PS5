@@ -1,6 +1,11 @@
 #include "online/online.hpp"
+#include "common/slow_motion.hpp"
+#include "online/admin.hpp"
 #include "online/join.hpp"
+#include "online/server_settings.hpp"
 #include "online/servers.hpp"
+#include "online/voice.hpp"
+#include "self/self.hpp"
 #include "world/density.hpp"
 
 #include "ol/ol.hpp"
@@ -21,7 +26,12 @@ constexpr Item settingsItems[] = {
     Choice("Place", config.theme.anchor, anchorNames),
 };
 
-const Feature *const features[] = {&onlineFeature, &joinFeature, &serversFeature, &densityFeature};
+/* What a host can set for everybody needs these too. Nobody sees their own options here. */
+constexpr Feature slowMotionFeature = {.frame = slowMotion::update};
+
+const Feature *const features[] = {&onlineFeature,  &serverSettingsFeature, &adminFeature,
+                                   &voiceFeature,   &joinFeature,           &serversFeature,
+                                   &densityFeature, &movementFeature,       &slowMotionFeature};
 
 } // namespace
 

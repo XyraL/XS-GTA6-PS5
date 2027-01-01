@@ -10,6 +10,7 @@ struct Place {
     char address[22] = {}; /* or nothing */
     char name[XL_NAME] = {};
     char password[XL_PASSWORD] = {};
+    char admin[XL_PASSWORD] = {}; /* the password for admins, when the user has it */
 };
 
 /* Reads "192.168.0.5" or "192.168.0.5:38600". */
@@ -33,6 +34,9 @@ void joinLast();
 void joinTyped();
 void joinWithCode();
 void leave();
+
+/* The password for admins that worked in this game, for the next time. */
+void keepAdminPassword(const char *password);
 
 /* After the connection broke, until it is there again or the player has had enough. */
 bool isComingBack();

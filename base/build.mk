@@ -185,12 +185,12 @@ endef
 $(eval $(call TEST_BINARY,base,$(TEST_CORE) $(SUPPORT) base/tests/support/menu.cpp \
     $(wildcard base/tests/core/*.cpp),))
 $(eval $(call TEST_BINARY,menu,$(TEST_CORE) $(SUPPORT) $(MENU_SRC) \
-    $(call find,menu/tests,*.cpp) $(addprefix base/loader/src/,online.cpp xyralink.cpp) \
+    $(call find,menu/tests,*.cpp) $(addprefix base/loader/src/,online.cpp voice.cpp xyralink.cpp) \
     base/tests/loader/fake_process.cpp,-Ibase/loader/include))
 $(eval $(call TEST_BINARY,loader,$(addprefix base/loader/src/,verify.cpp stub.cpp builds.cpp relocations.cpp song.cpp \
     mp3_decoder.cpp flac_decoder.cpp vorbis_decoder.cpp music_player.cpp code_hooks.cpp page_tables.cpp \
     shared_memory.cpp script_folder.cpp file_desk.cpp files.cpp code_pattern.cpp settings_places.cpp \
-    game_natives.cpp online.cpp invite.cpp xyralink.cpp game_data_folder.cpp model_checks.cpp model_folder.cpp \
+    game_natives.cpp online.cpp voice.cpp invite.cpp xyralink.cpp game_data_folder.cpp model_checks.cpp model_folder.cpp \
     model_mesh.cpp crash_report.cpp) \
     base/installer/pack.cpp base/core/src/text.cpp base/core/src/friend_code.cpp \
     base/tests/support/main.cpp $(wildcard base/tests/loader/*.cpp),-Ibase/loader/include \

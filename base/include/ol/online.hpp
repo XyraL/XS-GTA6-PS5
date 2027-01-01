@@ -2,6 +2,7 @@
 
 #include "ol/types.hpp"
 #include "xyralink/xl_code.h"
+#include "xyralink/xl_voice.h"
 #include "xyralink/xyralink.h"
 
 /*
@@ -38,7 +39,9 @@ struct Status {
     uint8_t me = XL_NOBODY;
     uint8_t leader = XL_NOBODY; /* whose time and weather count */
     uint8_t practicePlayers = 0;
+    uint8_t level = XL_GUEST; /* an xl_level, of this player */
     uint16_t ping = 0;
+    uint16_t rules[XL_RULES] = {}; /* what the host has set for everybody */
     char game[XL_NAME] = {};
     char address[22] = {};    /* of this console for others, or nothing when it has no network */
     char problem[64] = {};    /* or nothing */
@@ -54,6 +57,7 @@ struct Status {
 struct PlayerNow {
     bool isHere = false; /* in the game, also when nothing is known yet */
     bool hasState = false;
+    uint8_t level = XL_GUEST; /* an xl_level */
     uint16_t ping = 0;
     uint32_t info = 0; /* another number when the PlayerInfo is another one */
     xl_player_state state = {};
@@ -121,9 +125,13 @@ void openWay(); /* as the host: the same as isForAll, later or once more */
 void search();
 /* The next search asks there too, for a server that is not in the same network. */
 void ask(const xl_address &address);
-void setPvp(bool on);                   /* as the host */
-void setPracticePlayers(int32_t count); /* as the host */
-void kick(int32_t player);              /* as the host */
+void setPvp(bool on);                        /* as the host */
+void setPracticePlayers(int32_t count);      /* as the host */
+void kick(int32_t player);                   /* as the host */
+void setAdminPassword(const char *password); /* as the host: those who know it can change the game. Empty for none */
+/* See xl_command in the library. The host ignores what this player may not do. `player` is -1 for all. */
+void command(xl_command what, int32_t player = -1, uint32_t number = 0, const char *text = "");
+void setRule(xl_rule rule, uint16_t value);
 
 void chat(const char *text);
 /* `percent` of full health. */
@@ -150,5 +158,43 @@ uint16_t vehicleId(int32_t place);
 
 /* What happened since the last time, one after the other. */
 bool nextEvent(xl_event &out);
+
+/* --- Voices --- */
+
+enum class Device : uint8_t {
+    Off,
+    Starting,
+    Works,
+    Missing,  /* there is no microphone */
+    Silenced, /* with the button on the controller */
+    Failed,   /* the console did not let the menu use it */
+};
+
+struct VoiceOptions {
+    bool isOn = false; /* hears the others, also without a microphone */
+    bool hasMicrophone = true;
+    xl_talk talk = XL_TALK_LOUD;
+    bool isByRadio = false; /* what is said now */
+    bool hearsSelf = false; /* to try it out */
+    uint8_t channel = 0;    /* of the radio, or 0 for none */
+    int32_t volume = 100;   /* of the others, in percent */
+    uint32_t muted = 0;     /* a bit for each player */
+    xl_vector ears = {};    /* and where they look on the map */
+    float lookX = 0.0F;
+    float lookY = 1.0F;
+};
+
+struct VoiceNow {
+    Device microphone = Device::Off;
+    Device speakers = Device::Off;
+    bool isSending = false;
+    float level = 0.0F;   /* of the microphone, up to 1 */
+    uint32_t players = 0; /* a bit for each one who is heard right now */
+    int32_t problem = 0;  /* what the console said when something failed */
+};
+
+/* In each frame. It also works without a game, for trying it out. */
+void setVoice(const VoiceOptions &options);
+VoiceNow voice();
 
 } // namespace ol::online
