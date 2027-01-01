@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ol/types.hpp"
+#include "xyralink/xl_code.h"
 #include "xyralink/xyralink.h"
 
 /*
@@ -15,6 +16,17 @@ enum class State : uint8_t {
     Offline,
     Joining,
     Joined,
+};
+
+/* Whether friends from anywhere reach the game that this console hosts. */
+enum class Way : uint8_t {
+    None, /* only those in the same network */
+    Asking,
+    Open,      /* with the code in the status */
+    NoNetwork, /* the rest says why not */
+    NoAnswer,  /* from the router */
+    Refused,   /* by the router */
+    Shared,    /* this home has no address of its own on the internet */
 };
 
 struct Status {
@@ -32,6 +44,9 @@ struct Status {
     char problem[64] = {};    /* or nothing */
     uint32_t worldNumber = 0; /* goes up with every change, 0 before the first one */
     uint32_t endings = 0;     /* goes up each time a game is over, or could not be joined */
+    Way way = Way::None;
+    char code[XL_CODE] = {};                  /* that friends type to join, while the way is open */
+    char madePassword[XL_CODE_PASSWORD] = {}; /* when the host gave none and friends from anywhere may join */
     xl_world world = {};
 };
 
@@ -97,10 +112,12 @@ struct HostOptions {
     const char *name = ""; /* of the player */
     int32_t mostPlayers = XL_MOST_PLAYERS;
     bool isPvp = true;
+    bool isForAll = false; /* asks the router to let friends from anywhere in */
 };
 void host(const HostOptions &options);
 void join(const xl_address &address, const char *password, const char *name);
 void leave();
+void openWay(); /* as the host: the same as isForAll, later or once more */
 void search();
 /* The next search asks there too, for a server that is not in the same network. */
 void ask(const xl_address &address);

@@ -20,6 +20,7 @@ Place last;   /* the one that let the player in */
 Place target; /* the one that they want into */
 bool isGuest; /* in the last one, and it is still open */
 bool isKept;  /* the target goes to the servers of the user */
+bool isCoded; /* the target came from a friend code */
 int32_t triesLeft;
 uint32_t nextTry; /* tick */
 bool hasLookedForInvite;
@@ -34,7 +35,9 @@ void start() {
 
 void askForPassword(const char *note) {
     const bool isOpen = typeText("Password of this game", "", [](const char *typed) {
-        copyText(target.password, typed);
+        Place friendly; /* somebody in the same house may type the code */
+        const bool isCode = readPlace(typed, friendly) && friendly.password[0] != '\0';
+        copyText(target.password, isCode ? friendly.password : typed);
         start();
     });
     if (!isOpen) {
@@ -53,6 +56,7 @@ void takeInvite() {
     copyText(target.address, invite.address);
     copyText(target.password, invite.password);
     isKept = true;
+    isCoded = false;
     triesLeft = mostTries;
     addLine("", 0, "Joining your server...");
     start();
@@ -92,6 +96,17 @@ bool readAddress(const char *text, xl_address &out) {
         out.port = static_cast<uint16_t>(port);
     }
     return *text == '\0';
+}
+
+bool readPlace(const char *text, Place &out) {
+    xl_address address = {};
+    char password[XL_CODE_PASSWORD] = {};
+    if (!readAddress(text, address) && xl_read_code(text, &address, password) == 0) {
+        return false;
+    }
+    writeAddress(address, out.address);
+    copyText(out.password, password);
+    return true;
 }
 
 void writeAddress(const xl_address &address, char (&out)[22]) {
@@ -145,6 +160,7 @@ void join(const Place &place, bool needsPassword) {
     stopComingBack();
     target = place;
     isKept = false;
+    isCoded = false;
     if (needsPassword && target.password[0] == '\0') {
         askForPassword("This game needs a password.");
     } else {
@@ -160,24 +176,43 @@ void joinLast() {
     }
 }
 
-void joinTyped() {
-    typeText("Address of the host, like 192.168.0.5", last.address, [](const char *text) {
-        xl_address to = {};
-        if (*text == '\0') {
-            return;
-        }
-        if (!readAddress(text, to)) {
-            showHelp("That is not an address. It looks like 192.168.0.5");
-            return;
-        }
-        Place place;
-        if (const Place *const known = findServer(to)) {
-            place = *known;
-        }
-        writeAddress(to, place.address);
+namespace {
+
+void joinText(const char *text, const char *whenWrong) {
+    Place place;
+    if (*text == '\0') {
+        return;
+    }
+    if (!readPlace(text, place)) {
+        showHelp(whenWrong);
+        return;
+    }
+    xl_address to = {};
+    const bool hasPassword = place.password[0] != '\0';
+    if (const Place *const known = readAddress(place.address, to) ? findServer(to) : nullptr; known && !hasPassword) {
+        place = *known;
+    }
+    if (canStart()) {
         join(place);
         isKept = true;
-    });
+        isCoded = !readAddress(text, to);
+    }
+}
+
+} // namespace
+
+void joinTyped() {
+    typeText("Address of the host, like 192.168.0.5", last.address,
+             [](const char *text) { joinText(text, "That is not an address. It looks like 192.168.0.5"); });
+}
+
+void joinWithCode() {
+    typeText("Friend code, 16 letters", "",
+             [](const char *text) { joinText(text, "Something in that code is mistyped. Check each letter."); });
+}
+
+bool isByCode() {
+    return isCoded;
 }
 
 void leave() {
@@ -249,6 +284,7 @@ void forgetJoining() {
     target = {};
     isGuest = false;
     isKept = false;
+    isCoded = false;
     hasLookedForInvite = false;
 }
 

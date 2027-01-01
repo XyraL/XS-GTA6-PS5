@@ -4,6 +4,7 @@
 #include "ol_loader/online.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstring>
 #include <memory>
 #include <unistd.h>
@@ -13,7 +14,14 @@ using namespace ol::loader;
 
 namespace {
 
-constexpr uint16_t testPort = 38711;
+constexpr uint16_t testPort = XL_PORT + 7; /* a friend code can name it */
+uint64_t ahead;                            /* milliseconds that were skipped */
+
+/* Only on this computer, so that no test ever asks a real router. */
+constexpr uint16_t routerPort = 38713;
+constexpr xl_router_places nowhere = {.own = {{127, 0, 0, 1}, 0},
+                                      .search = {{127, 0, 0, 1}, 9},
+                                      .gateways = {{{127, 0, 0, 1}, routerPort}, {{127, 0, 0, 1}, 9}}};
 
 /* One console with a game and a loader. */
 struct Console {
@@ -21,7 +29,7 @@ struct Console {
 
     void step() {
         box->clock = (xl_clock() * 1000) + aheadBy;
-        online.poll();
+        online.poll(xl_clock() + ahead);
         for (xl_event event; box->events.take(event);) {
             events.push_back(event);
         }
@@ -71,7 +79,7 @@ struct Console {
     const char *name;
     uint64_t aheadBy = 5'000'000; /* each game has a clock of its own */
     std::unique_ptr<OnlineBox> box = std::make_unique<OnlineBox>();
-    Online online{Process(1), reinterpret_cast<uint64_t>(box.get()), "Vexx", testPort};
+    Online online{Process(1), reinterpret_cast<uint64_t>(box.get()), "Vexx", testPort, {}, &nowhere};
     std::vector<xl_event> events;
 };
 
@@ -153,6 +161,141 @@ TEST(asksAServerThatTheSearchDoesNotFind) {
                std::ranges::any_of(found.games, [](const xl_game &game) { return game.address.ip[0] == 127; });
     };
     CHECK(runUntil({&host, &guest}, asked));
+}
+
+/* --- Friends from anywhere --- */
+
+namespace {
+
+/* A pretend router that knows NAT-PMP. */
+struct Router {
+    Router() { CHECK(xl_socket_open_local(&socket, routerPort)); }
+    ~Router() { xl_socket_close(&socket); }
+    Router(const Router &) = delete;
+    Router &operator=(const Router &) = delete;
+
+    void step() {
+        std::array<uint8_t, 64> in = {};
+        xl_address from = {};
+        const size_t size = xl_socket_receive(&socket, &from, in.data(), in.size());
+        if (size == 2) {
+            const std::array<uint8_t, 12> out = {0, 128, 0, 0, 0, 0, 0, 1, 203, 0, 113, 77};
+            xl_socket_send(&socket, &from, out.data(), out.size());
+        } else if (size == 12) {
+            isOpen = in[10] != 0 || in[11] != 0;
+            const std::array<uint8_t, 16> out = {0, 129, 0, 0, 0, 0, 0, 1, in[4], in[5], in[4], in[5], 0, 0, 14, 16};
+            xl_socket_send(&socket, &from, out.data(), out.size());
+        }
+    }
+
+    xl_socket socket = {};
+    bool isOpen = false;
+};
+
+/* With a clock that runs faster, as a router has some seconds to answer. */
+template <typename Done> bool waitForRouter(Console &console, Router &router, Done done) {
+    for (int i = 0; i < 1200; i++) {
+        ahead += 10;
+        console.step();
+        router.step();
+        if (done()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+OnlineBox::Order hostingForAll(const char *password = "") {
+    OnlineBox::Order order = hosting(password);
+    order.isForAll = true;
+    return order;
+}
+
+} // namespace
+
+TEST(givesACodeToFriends) {
+    Router router;
+    Console host("Nova");
+    host.order(hostingForAll());
+    host.step();
+    CHECK(host.status().way == online::Way::Asking);
+    CHECK_EQUAL(host.status().code, "");
+    CHECK(waitForRouter(host, router, [&] { return host.status().way == online::Way::Open; }));
+    CHECK(router.isOpen);
+    const online::Status status = host.status();
+    xl_address address = {};
+    char password[XL_CODE_PASSWORD];
+    CHECK(xl_read_code(status.code, &address, password));
+    CHECK_EQUAL(int{address.ip[0]}, 203);
+    CHECK_EQUAL(int{address.ip[3]}, 77);
+    CHECK_EQUAL(address.port, testPort);
+    CHECK_EQUAL(std::strlen(status.madePassword), 7U);
+    CHECK_EQUAL(std::string(password), status.madePassword);
+
+    /* What is in the code lets somebody in, and nothing else does. */
+    Console guest("Sam");
+    guest.order(joining("wrong"));
+    CHECK(runUntil({&host, &guest}, [&] { return guest.status().reason == XL_WRONG_PASSWORD; }));
+    guest.order(joining(password));
+    CHECK(runUntil({&host, &guest}, [&] { return isJoined(guest); }));
+    CHECK(guest.status().way == online::Way::None);
+    CHECK_EQUAL(guest.status().code, "");
+
+    host.order({.act = OnlineBox::Act::Leave});
+    CHECK(waitForRouter(host, router, [&] { return !router.isOpen; }));
+    CHECK(host.status().way == online::Way::None);
+    CHECK_EQUAL(host.status().code, "");
+}
+
+TEST(keepsThePasswordOfTheHost) {
+    Router router;
+    Console host("Nova");
+    host.order(hostingForAll("my own words"));
+    CHECK(waitForRouter(host, router, [&] { return host.status().way == online::Way::Open; }));
+    CHECK_EQUAL(host.status().madePassword, "");
+    xl_address address = {};
+    char password[XL_CODE_PASSWORD];
+    CHECK(xl_read_code(host.status().code, &address, password));
+    CHECK_EQUAL(std::string(password), "");
+
+    /* The one from the last time makes the same code again. */
+    const std::string first = host.status().code;
+    host.order(hostingForAll("0000ABC"));
+    host.step();
+    CHECK(waitForRouter(host, router, [&] { return host.status().way == online::Way::Open; }));
+    const std::string second = host.status().code;
+    CHECK(first != second);
+    host.order(hostingForAll("0000ABC"));
+    host.step();
+    CHECK(waitForRouter(host, router, [&] { return host.status().way == online::Way::Open; }));
+    CHECK_EQUAL(second, host.status().code);
+}
+
+TEST(aGameAtHomeCanBeOpenedLater) {
+    Router router;
+    Console host("Nova");
+    host.order({.act = OnlineBox::Act::Open}); /* nothing is there to open */
+    host.step();
+    CHECK(host.status().way == online::Way::None);
+    host.order(hosting());
+    CHECK(runUntil({&host}, [&] { return isJoined(host); }));
+    CHECK(host.status().way == online::Way::None);
+    host.order({.act = OnlineBox::Act::Open});
+    CHECK(waitForRouter(host, router, [&] { return host.status().way == online::Way::Open; }));
+}
+
+TEST(tellsWhenTheRouterDoesNotAnswer) {
+    Console host("Nova");
+    {
+        Router none;
+        xl_socket_close(&none.socket);
+        host.order(hostingForAll());
+        CHECK(waitForRouter(host, none, [&] { return host.status().way == online::Way::NoAnswer; }));
+    }
+    CHECK(isJoined(host)); /* those at home can still come */
+    Router router;
+    host.order({.act = OnlineBox::Act::Open});
+    CHECK(waitForRouter(host, router, [&] { return host.status().way == online::Way::Open; }));
 }
 
 TEST(startsWithoutAnyGame) {
@@ -380,7 +523,7 @@ TEST(goesOnWhileTheGameStandsStill) {
     const uint8_t me = guest.status().me;
     for (int i = 0; i < 560; i++) { /* the clock of the guest's game stops */
         host.step();
-        guest.online.poll();
+        guest.online.poll(xl_clock() + ahead);
         usleep(5000);
     }
     CHECK(host.view().players[me].hasState);

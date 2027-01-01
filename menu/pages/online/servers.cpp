@@ -132,9 +132,10 @@ void writeServers() {
 
 /* Returns false when it is none, with a note on the screen. */
 bool setAddress(Place &server, const char *text) {
+    Place typed;
     xl_address address = {};
-    if (!readAddress(text, address)) {
-        showHelp("That is not an address. It looks like 203.0.113.5");
+    if (!readPlace(text, typed) || !readAddress(typed.address, address)) {
+        showHelp("That is not an address or a friend code. An address looks like 203.0.113.5");
         return false;
     }
     if (const Place *const other = findServer(address); other && other != &server) {
@@ -142,6 +143,9 @@ bool setAddress(Place &server, const char *text) {
         return false;
     }
     writeAddress(address, server.address);
+    if (typed.password[0] != '\0') {
+        copyText(server.password, typed.password);
+    }
     isListOld = true;
     searchAll();
     return true;
@@ -222,7 +226,7 @@ void addServer() {
         showHelp("There is no room for another server. Remove one first.");
         return;
     }
-    typeText("Address, like 203.0.113.5", "", [](const char *text) {
+    typeText("Address or friend code", "", [](const char *text) {
         Place *const place = freePlace();
         if (*text != '\0' && place) {
             setAddress(*place, text);
@@ -250,7 +254,7 @@ void writeRows() {
     serverRows.add(Action("Add a server", addServer)
                        .icon(icons::plus)
                        .needs(needs<typingNeeds>)
-                       .about("The LINK program on the PC shows its address"));
+                       .about("With its address or its friend code"));
     serverRows.add(Action("Ask them again", searchAll).about("Shows who answers and how many players are there"));
     serversPage.items = serverRows;
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3
+
+- *LINK*: play with friends anywhere. *Host for friends anywhere* gives you a friend code, and they join with it from any home. Your router is asked to let them in (UPnP or NAT-PMP). More in `menu/docs/MULTIPLAYER.md`
+- My servers and *Join by address* take friend codes too
+
 ## v1.2
 
 - *LINK*, on the first page: multiplayer with up to 32 people on your own network or your own server. See each other walk, drive and shoot, ride in the same car, chat, and go to each other. Save your servers, and come back by itself after a lost connection. More in `menu/docs/MULTIPLAYER.md`

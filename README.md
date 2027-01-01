@@ -56,7 +56,7 @@ Send it again each time you start the game. Your settings are kept.
 
 | Tab | |
 |---|---|
-| **LINK** | Multiplayer on your network or server, for up to 32 players |
+| **LINK** | Multiplayer for up to 32 players, at home or with a friend code from anywhere |
 | **Vexx** | Vexx Originals, powers, one-tap modes, Chaos Roulette, Race & Stunt Maker, Lua scripts, XML files, PC mods, Performance mode |
 | **Self** | God mode, health, movement, flying, animations, cash and stats, body, outfits, your own clothes, characters, giant or tiny |
 | **Vehicles** | Spawn, your own cars, customize, paint, size, license plate, handling, stunts, towing, radio, your own music |
@@ -94,7 +94,16 @@ Send it again each time you start the game. Your settings are kept.
 | Bodycam | Police camera on foot and in the car |
 | Purge night | From 22:00 to 06:00, nothing is a crime |
 
-**New in v1.2**
+**New in v1.3**
+
+![LINK with a friend code, Players, and Name and password](menu/docs/new-in-v1.3.png)
+
+| | |
+|---|---|
+| Friends anywhere | Host a game, and friends join with your friend code from any home |
+| VPS and PC servers | They have a friend code too |
+
+**From v1.2**
 
 ![LINK, Players, Film Looks, a film look, Custom Cars and Custom Clothes](menu/docs/new-in-v1.2.png)
 
@@ -124,7 +133,7 @@ Put Menyoo `.xml` files into `/data/xyralscripts/xml/` and open **Vexx > XML fil
 
 ## LINK: multiplayer
 
-Play with up to 32 people on your own network or your own server, under **LINK** on the first page. One picks **Host a game**, the others **Games nearby**. It never connects to Rockstar or Sony. More in the [guide](menu/docs/MULTIPLAYER.md).
+Play with up to 32 people, under **LINK** on the first page. At home, one picks **Host a game** and the others **Games nearby**. For friends in other homes, one picks **Host for friends anywhere** and gives them the code. It never connects to Rockstar or Sony. More in the [guide](menu/docs/MULTIPLAYER.md).
 
 For a server on your PC or a VPS, or multiplayer without a mod menu, get [LINK](https://github.com/XyraL/XS-LINK-PS5).
 

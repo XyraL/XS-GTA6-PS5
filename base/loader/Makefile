@@ -10,7 +10,7 @@ ifeq ($(wildcard $(PS5_PAYLOAD_SDK)/toolchain/prospero.mk),)
 endif
 include $(PS5_PAYLOAD_SDK)/toolchain/prospero.mk
 
-SRC      := $(wildcard base/loader/src/*.cpp) base/core/src/text.cpp
+SRC      := $(wildcard base/loader/src/*.cpp) base/core/src/text.cpp base/core/src/friend_code.cpp
 CXXFLAGS := -std=c++20 -fno-exceptions -fno-rtti -Wall -Wextra -Wno-missing-field-initializers -Werror -O2 \
             -Ibase/loader/include -Ibase/core/include -Ibase/include -Ibase/link -I$(GENERATED) -isystem base/third_party \
             $(EXTRA_FLAGS)

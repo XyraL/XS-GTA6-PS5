@@ -14,6 +14,8 @@ struct Place {
 
 /* Reads "192.168.0.5" or "192.168.0.5:38600". */
 bool readAddress(const char *text, xl_address &out);
+/* Takes an address or a friend code, and fills in what it says. */
+bool readPlace(const char *text, Place &out);
 void writeAddress(const xl_address &address, char (&out)[22]);
 bool isSame(const xl_address &a, const xl_address &b);
 
@@ -27,12 +29,15 @@ bool canStart();
 /* Asks for the password first when the game needs one that is not known. */
 void join(const Place &place, bool needsPassword = false);
 void joinLast();
-/* Asks for the address. That game goes to the servers of the user once it let the player in. */
+/* These ask for the address or the code. That game goes to the servers of the user once it let the player in. */
 void joinTyped();
+void joinWithCode();
 void leave();
 
 /* After the connection broke, until it is there again or the player has had enough. */
 bool isComingBack();
+/* The place that the player wants into came from a friend code. */
+bool isByCode();
 void stopComingBack();
 
 /* Tell it what happens: that the player is in a game now, that it is over or did not work, and each frame. */

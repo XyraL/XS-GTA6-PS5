@@ -203,6 +203,173 @@ TEST(joinsByAddress) {
     }
 }
 
+/* --- Friends from anywhere --- */
+
+namespace {
+
+const xl_address farAway = {{81, 2, 69, 142}, XL_PORT + 2};
+
+std::string codeOf(const xl_address &address, const char *password) {
+    char code[XL_CODE];
+    CHECK(xl_write_code(&address, password, code));
+    return code;
+}
+
+} // namespace
+
+TEST(hostsForFriendsAnywhere) {
+    start("online_name=Nova\n");
+    open("");
+    Lan::frames(2);
+    CHECK(test::choose("Host for friends anywhere"));
+    Lan::frame();
+    auto hosted = Lan::take(Act::Host);
+    CHECK_EQUAL(hosted.size(), 1U);
+    CHECK(hosted[0].isForAll);
+    CHECK_EQUAL(hosted[0].password, "");
+
+    Lan::join(true);
+    Lan::status.way = online::Way::Asking;
+    Lan::frames(3);
+    CHECK(test::shows("Asking your router..."));
+    Lan::status.way = online::Way::Open;
+    const std::string code = codeOf(farAway, "0000ABC");
+    copyText(Lan::status.code, code.c_str());
+    copyText(Lan::status.madePassword, "0000ABC");
+    Lan::frames(3);
+    CHECK(test::shows(code.c_str()));
+    CHECK(test::shows(("Your friend code is " + code).c_str()));
+    CHECK(test::choose("Host for friends anywhere")); /* shows it again */
+    Lan::frame();
+    CHECK(Lan::take(Act::Host).empty());
+    CHECK(Lan::take(Act::Open).empty());
+    CHECK_EQUAL(test::game.help, "Your friend code is " + code);
+
+    /* The next time, the code is the same. */
+    Lan::end(XL_LEFT);
+    Lan::frames(3);
+    CHECK(test::choose("Host for friends anywhere"));
+    Lan::frame();
+    hosted = Lan::take(Act::Host);
+    CHECK_EQUAL(hosted.size(), 1U);
+    CHECK_EQUAL(hosted[0].password, "0000ABC");
+    CHECK(test::choose("Host a game")); /* and those at home need none */
+    Lan::frame();
+    hosted = Lan::take(Act::Host);
+    CHECK_EQUAL(hosted.size(), 1U);
+    CHECK_EQUAL(hosted[0].password, "");
+    CHECK(!hosted[0].isForAll);
+    CHECK(savedSettings().find("online_code=0000ABC\n") != std::string::npos);
+}
+
+TEST(theUsersOwnPasswordCounts) {
+    start("online_password=secret\nonline_code=0000ABC\n");
+    open("");
+    Lan::frames(2);
+    CHECK(test::choose("Host for friends anywhere"));
+    Lan::frame();
+    const auto hosted = Lan::take(Act::Host);
+    CHECK_EQUAL(hosted.size(), 1U);
+    CHECK_EQUAL(hosted[0].password, "secret");
+}
+
+TEST(forgetsAFriendCode) {
+    start("online_code=0000ABC\n");
+    open("Name and password");
+    Lan::frames(2);
+    CHECK(test::choose("New friend code"));
+    Lan::frame();
+    CHECK(savedSettings().find("online_code=0000ABC") == std::string::npos);
+}
+
+TEST(tellsWhyFriendsCanNotCome) {
+    struct Case {
+        online::Way way;
+        const char *row;
+        const char *note;
+    };
+    for (const Case &one : {
+             Case{online::Way::NoAnswer, "No answer from your router", "Your router does not answer."},
+             Case{online::Way::Refused, "Your router said no", "Your router does not let friends in."},
+             Case{online::Way::Shared, "Friends can not reach you", "Let one of them host, or use a server."},
+             Case{online::Way::NoNetwork, "No answer from your router", "This console has no network."},
+         }) {
+        start();
+        open("");
+        Lan::join(true);
+        Lan::status.way = one.way;
+        Lan::frames(3);
+        CHECK(test::shows(one.row));
+        CHECK(test::shows(one.note));
+        CHECK(test::choose("Host for friends anywhere")); /* asks once more, and the game goes on */
+        Lan::frame();
+        CHECK(Lan::take(Act::Host).empty());
+        CHECK_EQUAL(Lan::take(Act::Open).size(), 1U);
+    }
+}
+
+TEST(joinsWithAFriendCode) {
+    start();
+    fake::Keyboard::use();
+    open("");
+    Lan::frames(2);
+    const std::string code = codeOf(farAway, "0000ABC");
+    std::string typed;
+    for (const char letter : code) {
+        if (letter != '-') {
+            typed += static_cast<char>(std::tolower(letter));
+        }
+    }
+    CHECK(test::choose("Join with a friend code"));
+    fake::Keyboard::confirm(typed.c_str());
+    Lan::frame();
+    auto joined = Lan::take(Act::Join);
+    CHECK_EQUAL(joined.size(), 1U);
+    CHECK_EQUAL(int{joined[0].address.ip[0]}, 81);
+    CHECK_EQUAL(int{joined[0].address.ip[3]}, 142);
+    CHECK_EQUAL(joined[0].address.port, XL_PORT + 2);
+    CHECK_EQUAL(joined[0].password, "0000ABC");
+    Lan::end(XL_NO_ANSWER);
+    Lan::frames(3);
+    CHECK(test::shows("Nobody answers. Is the game open? In the same house, use Games nearby."));
+
+    typed[3] = typed[3] == '2' ? '3' : '2';
+    CHECK(test::choose("Join with a friend code"));
+    fake::Keyboard::confirm(typed.c_str());
+    Lan::frame();
+    CHECK(Lan::take(Act::Join).empty());
+    CHECK_EQUAL(test::game.help, "Something in that code is mistyped. Check each letter.");
+
+    CHECK(test::choose("Join by address")); /* takes one as well */
+    fake::Keyboard::confirm(code.c_str());
+    Lan::frame();
+    joined = Lan::take(Act::Join);
+    CHECK_EQUAL(joined.size(), 1U);
+    Lan::join();
+    Lan::frames(3);
+    CHECK(savedSettings().find("online_server0=81.2.69.142:38602\n") != std::string::npos); /* to come back later */
+    CHECK(savedSettings().find("online_spass0=0000ABC\n") != std::string::npos);
+}
+
+TEST(aCodeIsThePasswordAtHome) {
+    start();
+    fake::Keyboard::use();
+    open("");
+    Lan::frames(2);
+    CHECK(test::choose("Join by address"));
+    fake::Keyboard::confirm("10.0.0.7");
+    Lan::frame();
+    Lan::take(Act::Join);
+    Lan::end(XL_WRONG_PASSWORD);
+    Lan::frames(3);
+    fake::Keyboard::confirm(codeOf(farAway, "0000ABC").c_str());
+    Lan::frame();
+    const auto joined = Lan::take(Act::Join);
+    CHECK_EQUAL(joined.size(), 1U);
+    CHECK_EQUAL(int{joined[0].address.ip[0]}, 10);
+    CHECK_EQUAL(joined[0].password, "0000ABC");
+}
+
 TEST(asksAgainForAWrongPassword) {
     start();
     fake::Keyboard::use();

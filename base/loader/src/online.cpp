@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <unistd.h>
 #include <utility>
 
 #include "ol_loader/log.hpp"
@@ -43,9 +44,10 @@ online::State stateOf(xl_status status) {
 
 } // namespace
 
-Online::Online(const Process &process, uint64_t box, std::string menu, uint16_t port, const online::Invite &invite)
+Online::Online(const Process &process, uint64_t box, std::string menu, uint16_t port, const online::Invite &invite,
+               const xl_router_places *places)
     : box_(reinterpret_cast<OnlineBox *>(process.findShared(box, sizeof(OnlineBox)))), menu_(std::move(menu)),
-      port_(port) {
+      port_(port), places_(places ? std::make_unique<xl_router_places>(*places) : nullptr) {
     if (!box_) {
         log("online: the memory is not shared, so there is no playing with others");
     } else if (invite.address[0] != '\0') {
@@ -57,6 +59,11 @@ Online::Online(const Process &process, uint64_t box, std::string menu, uint16_t 
 Online::~Online() {
     leave();
     xl_socket_close(&searcher_);
+    for (int i = 0; i < 100 && router_->state == XL_ROUTER_CLOSING; i++) { /* the router should not keep it open */
+        xl_router_update(router_.get(), xl_clock());
+        usleep(10'000);
+    }
+    xl_router_stop(router_.get());
 }
 
 void Online::poll(uint64_t now) {
@@ -86,6 +93,7 @@ void Online::poll(uint64_t now) {
         close();
     }
     search();
+    followRouter();
     showStatus();
     showView();
     __atomic_store_n(&box_->beat, std::max(box_->beat + 1, 1U), __ATOMIC_RELEASE);
@@ -167,6 +175,9 @@ void Online::obey(const OnlineBox::Order &order) {
             nextAsked_.push_back(order.address);
         }
         break;
+    case Act::Open:
+        openWay();
+        break;
     case Act::None:
         break;
     }
@@ -192,13 +203,54 @@ void Online::host(const OnlineBox::Order &order) {
         return;
     }
     const int players = static_cast<int>(std::clamp(order.number, 1U, uint32_t{XL_MOST_PLAYERS}));
-    const std::string password = textOf(order.password);
+    password_ = textOf(order.password);
+    madePassword_.clear();
+    if (order.isForAll && password_.empty()) {
+        std::array<uint8_t, 8> dice = {};
+        char made[XL_CODE_PASSWORD];
+        if (!xl_random(dice.data(), dice.size())) {
+            fail("The console gave no random numbers");
+            return;
+        }
+        xl_make_code_password(dice.data(), made);
+        password_ = madePassword_ = made;
+    }
     hosted_ = std::make_unique<Hosted>();
-    xl_server_start(&hosted_->server, textOf(order.text).c_str(), password.c_str(), players, order.other != 0 ? 1 : 0,
+    xl_server_start(&hosted_->server, textOf(order.text).c_str(), password_.c_str(), players, order.other != 0 ? 1 : 0,
                     random.data(), sendAsHost, this);
-    xl_bots_start(&hosted_->bots, &hosted_->server, password.c_str());
+    xl_bots_start(&hosted_->bots, &hosted_->server, password_.c_str());
     log("online: hosting for ", players, " players");
-    join(hostAddress, order);
+    OnlineBox::Order own = order;
+    copyText(own.password, password_.c_str());
+    join(hostAddress, own);
+    if (order.isForAll) {
+        openWay();
+    }
+}
+
+void Online::openWay() {
+    if (!hosted_ || router_->state == XL_ROUTER_ASKING || router_->state == XL_ROUTER_OPEN) {
+        return;
+    }
+    log("online: asking the router to let friends in");
+    if (places_) {
+        xl_router_open_at(router_.get(), port_, places_.get(), now_);
+    } else {
+        xl_router_open(router_.get(), port_, now_);
+    }
+}
+
+void Online::followRouter() {
+    xl_router_update(router_.get(), now_);
+    if (router_->state == wayBefore_) {
+        return;
+    }
+    wayBefore_ = router_->state;
+    if (wayBefore_ == XL_ROUTER_OPEN) {
+        log("online: the router lets friends in at port ", router_->outside.port);
+    } else if (wayBefore_ == XL_ROUTER_FAILED) {
+        log("online: the router does not let friends in, problem ", static_cast<int>(router_->problem));
+    }
 }
 
 void Online::join(const xl_address &address, const OnlineBox::Order &order) {
@@ -239,6 +291,7 @@ void Online::close() {
     if (hosted_) {
         xl_server_stop(&hosted_->server);
         hosted_.reset();
+        xl_router_close(router_.get(), now_);
     }
     xl_client_leave(client_.get());
     xl_socket_close(&socket_);
@@ -446,6 +499,19 @@ void Online::add(const xl_game &game) {
     }
 }
 
+void Online::showWay(online::Status &status) const {
+    using online::Way;
+    constexpr Way problems[] = {Way::None, Way::NoNetwork, Way::NoAnswer, Way::Refused, Way::Shared};
+    copyText(status.madePassword, madePassword_.c_str());
+    if (router_->state == XL_ROUTER_ASKING) {
+        status.way = Way::Asking;
+    } else if (router_->state == XL_ROUTER_FAILED) {
+        status.way = problems[router_->problem];
+    } else if (router_->state == XL_ROUTER_OPEN && xl_write_code(&router_->outside, password_.c_str(), status.code)) {
+        status.way = Way::Open;
+    }
+}
+
 void Online::showStatus() {
     online::Status status = {
         .state = stateOf(client_->status),
@@ -468,6 +534,7 @@ void Online::showStatus() {
     copyText(status.problem, problem_);
     xl_address shown = client_->server;
     if (hosted_) {
+        showWay(status);
         status.practicePlayers = static_cast<uint8_t>(hosted_->bots.wanted);
         constexpr uint64_t between = 3000; /* it seldom changes, and asking for it needs a socket */
         if (placeAskedAt_ == 0 || now_ - placeAskedAt_ >= between) {

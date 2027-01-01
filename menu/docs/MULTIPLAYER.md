@@ -1,6 +1,6 @@
 # LINK: multiplayer
 
-Play with up to 32 people on your own network or your own server, under **LINK** on the first page. You see each other walk,
+Play with up to 32 people, at home or wherever your friends live, under **LINK** on the first page. You see each other walk,
 drive and shoot, ride in the same car, and have the same time and weather.
 
 It never connects to Rockstar or Sony. Story missions do not run together, so play it in the open world.
@@ -11,7 +11,19 @@ It never connects to Rockstar or Sony. Story missions do not run together, so pl
 2. One of you picks **Host a game**.
 3. The others pick **Games nearby** and choose it.
 
-All PS5s must be in the same network. A cable or 5 GHz Wi-Fi helps.
+For this, all PS5s must be in the same network. A cable or 5 GHz Wi-Fi helps.
+
+## Friends anywhere
+
+1. One of you picks **Host for friends anywhere**. Your router lets the others in, and LINK shows a code like `7KQF-M2PX-9TRA-4WNB`.
+2. The others pick **Join with a friend code** and type it. Small letters are fine, and the dashes can stay out.
+
+- Each PS5 needs internet. Keep Sony's servers blocked.
+- Only the router of the host matters. It needs UPnP or NAT-PMP switched on.
+- The code has the internet address of the host in it, so give it to friends only.
+- It stays the same until your internet address changes, or until you pick **New friend code** under **Name and password**.
+- With a password of your own, friends type that too.
+- In the same house as the host, use **Games nearby**. The friend code works as the password there.
 
 **Players** has a page for each one, where you can go to them, ride along, or mute them. The host can also remove them.
 
@@ -21,10 +33,10 @@ Host a game and turn **Practice players** up. They do what you did some seconds 
 
 ## With a server
 
-[LINK for Windows](https://github.com/XyraL/XS-LINK-PS5/releases) runs a server on your PC, and sets one up on a VPS for friends in other homes. It can also send
+[LINK for Windows](https://github.com/XyraL/XS-LINK-PS5/releases) runs a server on your PC, and sets one up on a VPS that is there while your PS5 is off. Both can give you a friend code. It can also send
 this menu to your PS5 so that it joins by itself.
 
-To join by hand, pick **Games nearby** on the same network, or **Join by address** for a VPS. Keep the address and the password
+To join by hand, pick **Games nearby** on the same network, or **Join with a friend code** or **Join by address** for a VPS. Keep the address and the password
 under **My servers** to join with one press next time. A server needs UDP port 38600.
 
 ## Options
@@ -33,7 +45,7 @@ under **My servers** to join with one press next time. A server needs UDP port 3
 |---|---|
 | Come back by itself | Joins again when the connection breaks |
 | Players can hurt each other | The host decides this for everybody |
-| Name and password | Your name, the name of your game, and a password for it |
+| Name and password | Your name, the name of your game, a password for it, and a new friend code |
 | Traffic and people | Fewer fit better, as they are not the same for everybody |
 | Players shown | Only the nearest ones are there. The others are on the map |
 | Jason and Lucia at once | More than this look like somebody else, as too many can crash the game |
@@ -51,5 +63,8 @@ Everybody can use a different menu:
 |---|---|
 | No games nearby | Both must be in the same network. Some routers keep Wi-Fi devices apart ("AP isolation"), turn that off |
 | The server on your PC does not show up | Press **Allow LINK** in the program, so that Windows lets others in |
+| Your router does not answer, or said no | Turn on UPnP in the settings of your router, or open UDP port 38600 there for the address of your PS5 |
+| Friends can not reach you | Your internet provider gives you no address of your own. Let another friend host, or use a server |
+| Nobody answers to a friend code | Ask the host whether the game is open and the code is still the same. In the same house, use **Games nearby** |
 | Somebody looks different | Their character is not in your copy of the game, or **Jason and Lucia at once** is reached |
 | Players jump around | Use a cable, or turn **Players shown** down |

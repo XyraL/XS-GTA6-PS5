@@ -8,6 +8,7 @@
 #include "core/online_box.hpp"
 #include "ol_loader/process.hpp"
 #include "xyralink/xl_bots.h"
+#include "xyralink/xl_router.h"
 #include "xyralink/xl_socket.h"
 
 namespace ol::loader {
@@ -18,9 +19,10 @@ online::Invite inviteInFile();
 /* Plays with others for the core, through the OnlineBox in the game. */
 class Online {
   public:
-    /* The box must be in memory that is shared with the game. `menu` is the name others see. */
+    /* The box must be in memory that is shared with the game. `menu` is the name others see. The router is looked for
+     * in the usual places, unless there are others. */
     Online(const Process &process, uint64_t box, std::string menu, uint16_t port = XL_PORT,
-           const online::Invite &invite = {});
+           const online::Invite &invite = {}, const xl_router_places *places = nullptr);
     ~Online();
     Online(const Online &) = delete;
     Online &operator=(const Online &) = delete;
@@ -59,6 +61,9 @@ class Online {
     void leave();
     void close();
     void fail(const char *problem);
+    void openWay();
+    void followRouter();
+    void showWay(online::Status &status) const;
 
     void startSearch();
     void search();
@@ -86,6 +91,11 @@ class Online {
 
     std::unique_ptr<xl_client> client_ = std::make_unique<xl_client>();
     std::unique_ptr<Hosted> hosted_;
+    std::unique_ptr<xl_router> router_ = std::make_unique<xl_router>();
+    std::unique_ptr<xl_router_places> places_; /* or the usual ones */
+    std::string password_;                     /* of the hosted game */
+    std::string madePassword_;
+    xl_router_state wayBefore_ = XL_ROUTER_OFF;
     xl_socket socket_ = {};
     const char *problem_ = "";
     uint32_t worldNumber_ = 0;

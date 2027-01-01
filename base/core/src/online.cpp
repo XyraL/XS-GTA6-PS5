@@ -114,7 +114,8 @@ List<const xl_game> games() {
 void host(const HostOptions &options) {
     OnlineBox::Order all = {.act = OnlineBox::Act::Host,
                             .number = static_cast<uint32_t>(options.mostPlayers),
-                            .other = options.isPvp ? 1U : 0U};
+                            .other = options.isPvp ? 1U : 0U,
+                            .isForAll = options.isForAll};
     copyText(all.name, options.name);
     copyText(all.password, options.password);
     copyText(all.text, options.game);
@@ -130,6 +131,10 @@ void join(const xl_address &address, const char *password, const char *name) {
 
 void leave() {
     order({.act = OnlineBox::Act::Leave});
+}
+
+void openWay() {
+    order({.act = OnlineBox::Act::Open});
 }
 
 void search() {

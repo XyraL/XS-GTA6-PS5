@@ -30,6 +30,7 @@ static_assert(count(names) == count(percents) + 1, "a limit for each name");
 
 char gameName[XL_NAME];
 char password[XL_PASSWORD];
+char codePassword[XL_PASSWORD]; /* in the friend code, so that it stays the same the next time */
 bool isPvp;
 int32_t mostPlayers;
 int32_t practicePlayers;
@@ -39,6 +40,8 @@ bool sameWorld;
 bool isJoined; /* in the last frame */
 online::State stateBefore;
 uint32_t endingsBefore;
+online::Way wayBefore;
+char codeBefore[XL_CODE];
 
 /* --- Starting and ending --- */
 
@@ -58,7 +61,8 @@ const char *textOf(xl_reason reason) {
     case XL_LEFT:
         return "You left the game.";
     case XL_NO_ANSWER:
-        return "Nobody answers there. Is the game still open?";
+        return lan::isByCode() ? "Nobody answers. Is the game open? In the same house, use Games nearby."
+                               : "Nobody answers there. Is the game still open?";
     case XL_LOST:
         return "The connection is lost.";
     case XL_FULL:
@@ -76,17 +80,97 @@ const char *textOf(xl_reason reason) {
     }
 }
 
-void host() {
+void startHosting(bool isForAll) {
     if (!lan::canStart()) {
         return;
     }
     lan::stopComingBack();
     online::host({.game = nameOfGame(),
-                  .password = password,
+                  .password = isForAll && password[0] == '\0' ? codePassword : password,
                   .name = lan::ownName(),
                   .mostPlayers = mostPlayers,
-                  .isPvp = isPvp});
+                  .isPvp = isPvp,
+                  .isForAll = isForAll});
     online::setPracticePlayers(practicePlayers);
+}
+
+void host() {
+    startHosting(false);
+}
+
+/* --- Friends from anywhere --- */
+
+void hostForAll() {
+    const online::Status &status = online::status();
+    if (status.state != online::State::Joined || !status.isHost) {
+        startHosting(true);
+    } else if (status.way == online::Way::Open) {
+        char text[XL_CODE + 32];
+        TextWriter(text).append("Your friend code is ", status.code);
+        showHelp(text);
+    } else {
+        online::openWay(); /* the game is open at home already */
+    }
+}
+
+void writeCode(TextWriter &out) {
+    const online::Status &status = online::status();
+    switch (status.way) {
+    case online::Way::None:
+        out.append("-");
+        break;
+    case online::Way::Asking:
+        out.append("Asking your router...");
+        break;
+    case online::Way::Open:
+        out.append(status.code);
+        break;
+    case online::Way::Refused:
+        out.append("Your router said no");
+        break;
+    case online::Way::Shared:
+        out.append("Friends can not reach you");
+        break;
+    default:
+        out.append("No answer from your router");
+        break;
+    }
+}
+
+/* Also when the home gets another address while they play. */
+void tellWay(const online::Status &status) {
+    const bool isOther = status.way != wayBefore || !sameText(status.code, codeBefore);
+    if (!isOther) {
+        return;
+    }
+    wayBefore = status.way;
+    copyText(codeBefore, status.code);
+    char text[XL_CODE + 32];
+    switch (status.way) {
+    case online::Way::Open:
+        TextWriter(text).append("Your friend code is ", status.code);
+        lan::addLine("", 0, text);
+        if (status.madePassword[0] != '\0') {
+            copyText(codePassword, status.madePassword);
+        }
+        break;
+    case online::Way::Shared:
+        lan::addLine("", 0, "Your internet provider gives you no address of your own, so friends can not reach you.");
+        lan::addLine("", 0, "Let one of them host, or use a server.");
+        break;
+    case online::Way::NoNetwork:
+        lan::addLine("", 0, "This console has no network.");
+        break;
+    case online::Way::NoAnswer:
+    case online::Way::Refused:
+        lan::addLine("", 0,
+                     status.way == online::Way::Refused ? "Your router does not let friends in."
+                                                        : "Your router does not answer.");
+        lan::addLine("", 0, "Turn on UPnP in its settings, then pick Host for friends anywhere again.");
+        break;
+    default:
+        break;
+    }
 }
 
 /* --- Players --- */
@@ -187,6 +271,12 @@ constexpr Item namesItems[] = {
         .needs(needs<typingNeeds>)
         .about("Others need it to join your game. Leave it empty for none"),
     Info("Now", [](TextWriter &out) { out.append(password[0] != '\0' ? "Set" : "None"); }),
+    Action("New friend code",
+           [] {
+               codePassword[0] = '\0';
+               showHelp("You get a new one the next time you host. The old one does not work then.");
+           })
+        .about("It stays the same otherwise, so friends can come back with it"),
 };
 
 const Page namesPage = {.title = "Name and password", .items = namesItems};
@@ -258,6 +348,16 @@ void writeAddress(TextWriter &out) {
 constexpr Item items[] = {
     Info("Now", writeStatus),
     Info("Address of the host", writeAddress),
+    Info("Your friend code", writeCode),
+    Section("Friends anywhere"),
+    Action("Join with a friend code", lan::joinWithCode)
+        .icon(icons::plus)
+        .needs(needs<typingNeeds, lan::puppetNeeds>)
+        .about("From the one who hosts, wherever they live"),
+    Action("Host for friends anywhere", hostForAll)
+        .icon(icons::screen)
+        .needs(needs<lan::puppetNeeds>)
+        .about("Your router lets them in, and you get a code for them. It has your internet address in it"),
     Section("Play"),
     Action("Join the last game again", lan::joinLast)
         .icon(icons::person)
@@ -352,6 +452,8 @@ void tellOnlyChat() {
 void forgetAll() {
     isJoined = false;
     stateBefore = online::State::NoLoader;
+    wayBefore = online::Way::None;
+    codeBefore[0] = '\0';
     lan::forgetJoining();
     lan::forgetPlayers();
     lan::cars.forget();
@@ -395,6 +497,7 @@ void frame() {
         lan::goOut(status);
     }
     lan::updateJoining(status);
+    tellWay(status);
     stateBefore = status.state;
     endingsBefore = status.endings;
     isJoined = isNow;
@@ -432,6 +535,7 @@ constexpr Events events = {
 constexpr Setting settings[] = {
     {"online_game", gameName},
     {"online_password", password},
+    {"online_code", codePassword},
     {"online_pvp", isPvp, true},
     {"online_most", mostPlayers, mostRange},
     {"online_practice", practicePlayers, practiceRange},

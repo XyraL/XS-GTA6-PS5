@@ -192,7 +192,7 @@ $(eval $(call TEST_BINARY,loader,$(addprefix base/loader/src/,verify.cpp stub.cp
     shared_memory.cpp script_folder.cpp file_desk.cpp files.cpp code_pattern.cpp settings_places.cpp \
     game_natives.cpp online.cpp invite.cpp xyralink.cpp game_data_folder.cpp model_checks.cpp model_folder.cpp \
     model_mesh.cpp crash_report.cpp) \
-    base/installer/pack.cpp base/core/src/text.cpp \
+    base/installer/pack.cpp base/core/src/text.cpp base/core/src/friend_code.cpp \
     base/tests/support/main.cpp $(wildcard base/tests/loader/*.cpp),-Ibase/loader/include \
     -isystem base/third_party))
 # With the real offsets, into a game that hides its code.

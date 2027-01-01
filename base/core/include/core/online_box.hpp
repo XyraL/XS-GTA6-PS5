@@ -22,6 +22,7 @@ struct OnlineBox {
         World,    /* number, other */
         Remove,   /* number: a vehicle */
         Ask,      /* address: for the next search */
+        Open,     /* as the host: asks the router to let friends from anywhere in */
     };
 
     struct Order {
@@ -29,6 +30,7 @@ struct OnlineBox {
         int32_t player;
         uint32_t number;
         uint32_t other;
+        bool isForAll; /* to host: the same as Open right after it */
         xl_address address;
         xl_animation animation;
         char name[XL_NAME];
