@@ -34,6 +34,20 @@ int32_t chipTemperature();
 /* Of the console's fan in percent of what it can do, or 0 while it is not known. */
 int32_t fanSpeed();
 
+/* Whether there is a newer version of the menu, as far as the loader has found out. The numbers stay the same. */
+enum class UpdateState : uint32_t {
+    Off,
+    Checking,
+    Newest,   /* this one is */
+    Loading,  /* updateVersion() */
+    Ready,    /* updateVersion() is on the console, and is used from the next start on */
+    NoAnswer, /* no internet, or nothing to be found */
+    Broken,   /* updateVersion() did not start several times */
+};
+UpdateState updateState();
+/* "" while there is none. */
+const char *updateVersion();
+
 /* Shows a text in the game's own help box, which understands codes such as ~b~ (blue), ~s~ (normal)
  * and ~n~ (new line). A text that is still on the screen is not added again. Returns false while
  * the game cannot show one. */

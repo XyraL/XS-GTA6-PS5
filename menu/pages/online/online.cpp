@@ -15,6 +15,8 @@
 #include "online/rules.hpp"
 #include "online/server_settings.hpp"
 #include "online/servers.hpp"
+#include "online/shots.hpp"
+#include "online/together.hpp"
 #include "online/voice.hpp"
 #include "world/density.hpp"
 
@@ -225,7 +227,7 @@ constexpr Item playerItems[] = {
 };
 
 /* With what an admin can do, for the one who is open. */
-FixedList<Item, 16> chosenRows;
+FixedList<Item, 24> chosenRows;
 
 void openPlayer(const Page &page) {
     chosen = static_cast<int32_t>(&page - playerPages);
@@ -233,6 +235,10 @@ void openPlayer(const Page &page) {
     lan::openManaged(chosen);
     chosenRows.clear();
     for (const Item &item : playerItems) {
+        chosenRows.add(item);
+    }
+    lan::openRole(chosen);
+    for (const Item &item : lan::roleItems()) {
         chosenRows.add(item);
     }
     for (const Item &item : lan::manageItems()) {
@@ -286,6 +292,9 @@ const Page namesPage = {.title = "Name and password", .items = namesItems};
 constexpr Item viewItems[] = {
     Toggle("Names above heads", lan::showsNames).needs(needs<screenBoxNeeds>),
     Toggle("Players on the map", lan::showsMarks).needs(needs<mapMarkNeeds>),
+    Toggle("Trails of bullets", lan::showsTrails)
+        .needs(needs<lan::trailNeeds>)
+        .about("A short line of light shows where the others shoot"),
     Toggle("Same time and weather", sameWorld)
         .needs(needs<World::timeNeeds>)
         .about("As in the game of the player who came first"),
@@ -381,6 +390,8 @@ constexpr Item items[] = {
     Action("Write a message", lan::writeChat).about("Everybody in the game sees it"),
     Submenu("Voice chat", lan::voicePage).icon(icons::people).about("Talk with those who are near, or on the radio"),
     Submenu("Players", playersPage).icon(icons::person).about("Go to them, ride along or mute them"),
+    Submenu("Meeting place", lan::meetingPage).icon(icons::pin).about("Show everybody where to meet"),
+    Submenu("Roleplay", lan::rolePage).icon(icons::people).about("Your job beside your name, hands up and handcuffs"),
     Section("The game"),
     Submenu("Server settings", lan::serverSettingsPage)
         .icon(icons::toolbox)
@@ -403,11 +414,37 @@ constexpr Item items[] = {
 
 /* --- Every frame --- */
 
+bool startsWith(const char *text, const char *start) {
+    for (; *start != '\0'; text++, start++) {
+        if (*text != *start) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* The host sends "/me waves" as "* Anna waves" and from nobody, and it belongs above Anna too. */
+void rememberAction(const char *text) {
+    const online::View &view = online::view();
+    if (text[0] != '*' || text[1] != ' ') {
+        return;
+    }
+    for (int32_t i = 0; i < count(view.players); i++) {
+        const char *const name = lan::nameOfPlayer(i);
+        const int32_t length = textLength(name);
+        if (view.players[i].isHere && length > 0 && startsWith(text + 2, name) && text[2 + length] == ' ') {
+            lan::rememberSaid(i, text + 3 + length);
+            return;
+        }
+    }
+}
+
 /* What the chat shows. Returns false for anything else. */
 bool tellChat(const xl_event &event) {
     char text[XL_NAME + 32];
     switch (event.kind) {
     case XL_EVENT_JOINED:
+        lan::meetNewPlayer(event.player);
         TextWriter(text).append(event.text, " is here");
         lan::addLine("", 0, text);
         return true;
@@ -418,10 +455,12 @@ bool tellChat(const xl_event &event) {
     case XL_EVENT_CHAT:
         if (event.player == XL_NOBODY) {
             lan::addLine("", 0, event.text);
+            rememberAction(event.text);
         } else if (event.player == online::status().me) {
             lan::addLine(lan::playerName, lan::colorOfPlayer(event.player), event.text);
         } else if (!lan::isMuted(event.player)) {
             lan::addLine(lan::nameOfPlayer(event.player), lan::colorOfPlayer(event.player), event.text);
+            lan::rememberSaid(event.player, event.text);
         }
         return true;
     default:
@@ -430,7 +469,7 @@ bool tellChat(const xl_event &event) {
 }
 
 void tell(const xl_event &event, const Player &player) {
-    if (tellChat(event)) {
+    if (tellChat(event) || lan::takeTogether(player, event)) {
         return;
     }
     if (event.kind == XL_EVENT_HIT) {
@@ -463,6 +502,8 @@ void forgetAll() {
     codeBefore[0] = '\0';
     lan::forgetJoining();
     lan::forgetPlayers();
+    lan::forgetShots();
+    lan::forgetTogether();
     lan::cars.forget();
     lan::forgetBoarding();
     lan::forgetLook();
@@ -476,6 +517,7 @@ void begin() {
     lan::forgetLook();
     lan::clearChat();
     lan::addLine("", 0, online::status().isHost ? "Your game is open." : "You are in the game.");
+    lan::meetNewPlayer(-1);
     if (online::status().isHost) {
         lan::sendServerSettings();
         lan::sendAdminPassword();
@@ -485,6 +527,8 @@ void begin() {
 void end() {
     tellOnlyChat();
     lan::stopPlayers();
+    lan::forgetShots();
+    lan::forgetTogether();
     lan::cars.stop();
     lan::keepOwnWorld();
     lan::letGo();
@@ -526,6 +570,8 @@ void frame() {
         lan::tellState(player);
         lan::tellLook(player);
         lan::updatePlayers(player);
+        lan::updateShots(player);
+        lan::updateTogether(player);
         lan::shareWorld(sameWorld);
         lan::stayHeld(player);
         lan::followRules(player, streets::percents[street]);
@@ -560,8 +606,10 @@ constexpr Setting settings[] = {
     {"online_practice", practicePlayers, practiceRange},
     {"online_names", lan::showsNames, true},
     {"online_marks", lan::showsMarks, true},
+    {"online_trails", lan::showsTrails, true},
     {"online_same_world", sameWorld, true},
     {"online_streets", street, streets::names, streets::empty},
+    {"online_job", lan::job, lan::jobNames, XL_JOB_NONE},
     {"online_shown", lan::mostShown, lan::shownRange},
     {"online_story", lan::mostStory, lan::storyRange},
 };

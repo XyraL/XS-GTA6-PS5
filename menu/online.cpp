@@ -1,5 +1,6 @@
 #include "online/online.hpp"
 #include "common/slow_motion.hpp"
+#include "common/update_row.hpp"
 #include "online/admin.hpp"
 #include "online/join.hpp"
 #include "online/server_settings.hpp"
@@ -28,6 +29,10 @@ constexpr Item settingsItems[] = {
     Toggle("Keyboard of the PS5", config.systemKeyboard)
         .needs(needs<systemKeyboardNeeds>)
         .about("Has every letter, but the game stops while it is open. Off is our own, and you play on"),
+    Section("Updates"),
+    Info("Version", writeUpdate),
+    Toggle("Update by itself", config.autoUpdate)
+        .about("Loads newer versions from xyralscripts.dev. You keep sending the same file"),
 };
 
 /* What a host can set for everybody needs these too. Nobody sees their own options here. */

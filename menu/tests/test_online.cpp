@@ -5,7 +5,10 @@
 #include "animations/clip.hpp"
 #include "animations/clips.hpp"
 #include "online/cars.hpp"
+#include "online/chat.hpp"
 #include "online/puppet.hpp"
+#include "online/shots.hpp"
+#include "online/together.hpp"
 #include "world/density.hpp"
 
 #include <cmath>
@@ -762,38 +765,325 @@ TEST(othersHurtThePlayer) {
     CHECK_EQUAL(player.health(), 150);
 }
 
-TEST(othersShoot) {
-    start();
-    static std::vector<uint64_t> shooters;
-    static int32_t aims;
-    shooters.clear();
-    aims = 0;
+/* Somebody with a gun, whose bullets are counted. */
+int32_t shooter() {
     static uint8_t gun;
     test::put(menu::addresses::weaponFind, +[](Weapon) { return reinterpret_cast<uintptr_t>(&gun); });
-    static std::set<uint64_t> armed;
-    armed.clear();
     test::put(natives::pedHasWeapon, +[](NativeContext *context) { context->result[0].u = 1; });
-    test::put(menu::natives::pedWalkAiming, +[](NativeContext *) { aims++; });
-    test::put(menu::natives::pedShootAt, +[](NativeContext *context) { shooters.push_back(context->args[0].u); });
     Lan::join();
-    const int32_t anna = Lan::add("Anna", beside(8.0F));
-    xl_player_state &state = Lan::view.players[anna].state;
-    state.weapon = static_cast<uint32_t>(Weapon::Duke1922);
+    const int32_t player = Lan::add("Anna", beside(8.0F));
+    Lan::view.players[player].state.weapon = static_cast<uint32_t>(Weapon::Duke1922);
     Lan::frames(40);
+    return player;
+}
+
+/* They only are to be seen, as the others tell whom they hit. */
+TEST(othersShoot) {
+    using Bullet = test::Recorded<menu::natives::bulletPast>;
+    start();
+    static int32_t aims;
+    aims = 0;
+    test::put(menu::natives::pedWalkAiming, +[](NativeContext *) { aims++; });
+    Bullet::use();
+    const int32_t anna = shooter();
+    xl_player_state &state = Lan::view.players[anna].state;
     state.flags = XL_AIMING;
     state.aim = {here.x + 20.0F, here.y, here.z};
     Lan::frames(20);
     CHECK_EQUAL(aims, 1);
-    CHECK(shooters.empty());
+    CHECK_EQUAL(Bullet::count, 0);
     for (int32_t i = 0; i < 5; i++) {
         state.shots++;
         Lan::frames(4);
     }
-    CHECK_EQUAL(shooters.size(), 5U);
-    CHECK_EQUAL(shooters[0], newest().handle().lo);
+    CHECK_EQUAL(Bullet::count, 5);
+    const Vec3 from = Bullet::argument<Vec3>(0);
+    const Vec3 to = Bullet::argument<Vec3>(2);
+    CHECK(from.distance(beside(8.0F)) < 1.5F);
+    CHECK(to.distance(beside(20.0F)) < 0.01F);
+    CHECK_EQUAL(Bullet::args[4].i, 0); /* no damage */
+    CHECK_EQUAL(Bullet::args[6].u, static_cast<uint64_t>(Weapon::Duke1922));
+    CHECK_EQUAL(Bullet::args[7].u, newest().handle().lo);
+    CHECK_EQUAL(Bullet::args[12].u, newest().handle().lo); /* and not through themselves */
     state.flags = 0;
     Lan::frames(30);
-    CHECK_EQUAL(shooters.size(), 5U);
+    CHECK_EQUAL(Bullet::count, 5);
+
+    state.shots += 3; /* without having aimed before */
+    Lan::frames(10);
+    CHECK_EQUAL(Bullet::count, 8);
+}
+
+TEST(theirBulletsHaveATrail) {
+    using Light = test::Recorded<menu::natives::light>;
+    start("online_trails=1\n");
+    Light::use();
+    test::putRest(needs<lan::trailNeeds>);
+    const int32_t anna = shooter();
+    Light::count = 0;
+    xl_player_state &state = Lan::view.players[anna].state;
+    state.aim = {here.x + 60.0F, here.y, here.z};
+    state.shots++;
+    Lan::frames(3);
+    CHECK(Light::count >= 1);
+    const int32_t flashes = Light::count;
+    Lan::frames(30);
+    CHECK_EQUAL(Light::count, flashes);
+}
+
+/* A game without the better bullet still has the plain one. */
+TEST(theyShootWithThePlainBulletToo) {
+    using Bullet = test::Recorded<menu::natives::bullet>;
+    start();
+    test::remove(menu::natives::bulletPast);
+    Bullet::use();
+    const int32_t anna = shooter();
+    Lan::view.players[anna].state.aim = {here.x + 20.0F, here.y, here.z};
+    Lan::view.players[anna].state.shots += 2;
+    Lan::frames(10);
+    CHECK_EQUAL(Bullet::count, 2);
+}
+
+/* The engine of a car is louder than their gun, but they are seen to shoot out of it. */
+TEST(othersShootOutOfACar) {
+    using Bullet = test::Recorded<menu::natives::bulletPast>;
+    start();
+    Street::addModel(redCar);
+    Bullet::use();
+    const int32_t anna = shooter();
+    Lan::addCar(0x201, static_cast<uint8_t>(anna), beside(8.0F), redCar);
+    xl_player_state &state = Lan::view.players[anna].state;
+    state.vehicle = 0x201;
+    state.seat = XL_DRIVER;
+    Lan::frames(60);
+    state.flags = XL_AIMING;
+    state.aim = {here.x + 30.0F, here.y, here.z};
+    state.shots += 2;
+    Lan::frames(10);
+    CHECK_EQUAL(Bullet::count, 2);
+    CHECK_EQUAL(Bullet::args[14].u, lan::cars.find(0x201).handle().lo);
+}
+
+/* --- What players do with each other --- */
+
+void tellTogether(int32_t from, const xl_together &what) {
+    xl_event event = {.kind = XL_EVENT_CUSTOM, .player = static_cast<uint8_t>(from)};
+    event.number = XL_TOGETHER;
+    event.size = XL_TOGETHER_SIZE;
+    xl_write_together(&what, event.bytes);
+    Lan::tell(event);
+    Lan::frames(2);
+}
+
+/* What the menu told all others, of one kind. */
+std::vector<xl_together> told(xl_deed deed) {
+    std::vector<xl_together> found;
+    for (const OnlineBox::Order &order : Lan::take(Act::Together)) {
+        if (order.together.deed == deed) {
+            found.push_back(order.together);
+        }
+    }
+    return found;
+}
+
+TEST(everybodyHasAJob) {
+    start("online_job=1\n");
+    Lan::join();
+    Lan::frames(70);
+    const auto jobs = told(XL_DEED_JOB);
+    CHECK_EQUAL(jobs.size(), 1U);
+    CHECK_EQUAL(jobs[0].number, static_cast<uint32_t>(XL_JOB_POLICE));
+    const int32_t anna = Lan::add("Anna", beside(8.0F));
+    Lan::frames(5);
+    CHECK(!test::shows("Medic"));
+    tellTogether(anna, {.deed = XL_DEED_JOB, .player = XL_NOBODY, .is_on = 1, .number = XL_JOB_MEDIC, .place = {}});
+    CHECK_EQUAL(static_cast<int32_t>(lan::roleOf(anna).job), static_cast<int32_t>(XL_JOB_MEDIC));
+    tellTogether(anna, {.deed = XL_DEED_JOB, .player = XL_NOBODY, .is_on = 1, .number = 4'000, .place = {}});
+    CHECK_EQUAL(static_cast<int32_t>(lan::roleOf(anna).job), static_cast<int32_t>(XL_JOB_NONE));
+
+    /* Somebody who is new gets to know it too. */
+    Lan::tell({.kind = XL_EVENT_JOINED, .player = static_cast<uint8_t>(anna)});
+    Lan::frames(70);
+    CHECK_EQUAL(told(XL_DEED_JOB).size(), 1U);
+}
+
+TEST(nobodyIsToldAboutNoJob) {
+    start();
+    Lan::join();
+    Lan::frames(100);
+    CHECK(Lan::take(Act::Together).empty());
+}
+
+TEST(anAdminBesideThePlayerHasHandcuffs) {
+    using Cuffs = test::Recorded<menu::natives::pedHandcuffs>;
+    start();
+    Lan::join();
+    Cuffs::use();
+    const xl_together cuff = {.deed = XL_DEED_CUFF, .player = Lan::me, .is_on = 1, .number = 0, .place = {}};
+    const int32_t ben = Lan::add("Ben", beside(40.0F));
+    const int32_t anna = Lan::add("Anna", beside(2.0F));
+    Lan::view.players[ben].level = XL_ADMIN;
+    Lan::view.players[anna].level = XL_ADMIN;
+    Lan::frames(3);
+    tellTogether(ben, cuff); /* too far away */
+    CHECK_EQUAL(Cuffs::count, 0);
+    xl_together other = cuff;
+    other.player = 9;
+    tellTogether(anna, other); /* somebody else */
+    CHECK_EQUAL(Cuffs::count, 0);
+    tellTogether(anna, cuff);
+    CHECK_EQUAL(Cuffs::count, 1);
+    CHECK_EQUAL(Cuffs::args[2].u, 1U);
+    const auto tells = told(XL_DEED_CUFFED);
+    CHECK(tells.size() == 1 && tells[0].is_on == 1);
+
+    open("Roleplay");
+    CHECK(test::choose("Get out of handcuffs"));
+    Lan::frames(2);
+    CHECK_EQUAL(Cuffs::args[2].u, 0U);
+    CHECK(told(XL_DEED_CUFFED).size() == 1);
+
+    /* And nothing stays when the game is over. */
+    tellTogether(anna, cuff);
+    CHECK_EQUAL(Cuffs::args[2].u, 1U);
+    Lan::end(XL_KICKED);
+    Lan::frames(3);
+    CHECK_EQUAL(Cuffs::args[2].u, 0U);
+}
+
+/* Whatever their menu sends. A setting from a test version does not bring it back. */
+TEST(onlyAdminsPutSomebodyInHandcuffs) {
+    using Cuffs = test::Recorded<menu::natives::pedHandcuffs>;
+    start("online_acts=1\n");
+    Lan::join();
+    Cuffs::use();
+    const int32_t anna = Lan::add("Anna", beside(2.0F));
+    Lan::frames(3);
+    const auto everyDeed = [anna] {
+        for (uint32_t deed = 0; deed < 256; deed++) {
+            if (deed != XL_DEED_JOB && deed != XL_DEED_MEET && deed != XL_DEED_HANDS && deed != XL_DEED_CUFFED) {
+                tellTogether(anna, {.deed = static_cast<uint8_t>(deed),
+                                    .player = Lan::me,
+                                    .is_on = 1,
+                                    .number = static_cast<uint32_t>(Weapon::Duke1922),
+                                    .place = {}});
+            }
+        }
+    };
+    everyDeed();
+    CHECK_EQUAL(Cuffs::count, 0);
+    CHECK(told(XL_DEED_CUFFED).empty());
+    Lan::view.players[anna].level = XL_OWNER;
+    everyDeed();
+    CHECK_EQUAL(Cuffs::count, 1);
+}
+
+TEST(onlyAdminsSeeTheRowsForHandcuffs) {
+    start();
+    test::Recorded<menu::natives::pedHandcuffs>::use();
+    Lan::join();
+    Lan::frames(2);
+    Lan::add("Anna", beside(2.0F));
+    Lan::frames(5);
+    open("Players");
+    CHECK(test::choose("Anna"));
+    CHECK(test::shows("Job"));
+    CHECK(!test::shows("Handcuffs on or off"));
+    CHECK(!test::shows("Give them a gun like yours"));
+    CHECK(Lan::take(Act::Together).empty());
+    test::press(buttons::circle);
+    Lan::status.level = XL_ADMIN;
+    Lan::frames(3);
+    CHECK(test::choose("Anna"));
+    CHECK(test::choose("Handcuffs on or off"));
+    Lan::frames(2);
+    CHECK_EQUAL(told(XL_DEED_CUFF).size(), 1U);
+    /* And no longer when somebody takes that away while the page is open. */
+    Lan::status.level = XL_GUEST;
+    Lan::frames(3);
+    test::choose("Handcuffs on or off");
+    Lan::frames(2);
+    CHECK(told(XL_DEED_CUFF).empty());
+}
+
+TEST(othersShowTheirHandcuffsAndHands) {
+    using Cuffs = test::Recorded<menu::natives::pedHandcuffs>;
+    using Hands = test::Recorded<menu::natives::pedHandsUp>;
+    start();
+    Lan::join();
+    Cuffs::use();
+    Hands::use();
+    const int32_t anna = Lan::add("Anna", beside(5.0F));
+    Lan::frames(40);
+    tellTogether(anna, {.deed = XL_DEED_CUFFED, .player = XL_NOBODY, .is_on = 1, .number = 0, .place = {}});
+    Lan::frames(3);
+    CHECK_EQUAL(Cuffs::count, 1);
+    CHECK_EQUAL(Cuffs::args[0].u, newest().handle().lo);
+    tellTogether(anna, {.deed = XL_DEED_HANDS, .player = XL_NOBODY, .is_on = 1, .number = 0, .place = {}});
+    Lan::frames(30);
+    CHECK_EQUAL(Hands::count, 1);
+    CHECK_EQUAL(Hands::args[0].u, newest().handle().lo);
+}
+
+TEST(theHandsGoDownWhenThePlayerWalks) {
+    using Hands = test::Recorded<menu::natives::pedHandsUp>;
+    start();
+    Hands::use();
+    Lan::join();
+    open("Roleplay");
+    CHECK(test::choose("Hands up"));
+    Lan::frames(3);
+    CHECK_EQUAL(Hands::count, 1);
+    auto tells = told(XL_DEED_HANDS);
+    CHECK(tells.size() == 1 && tells[0].is_on == 1);
+    CHECK(test::choose("Hands up"));
+    Lan::frames(3);
+    tells = told(XL_DEED_HANDS);
+    CHECK(tells.size() == 1 && tells[0].is_on == 0);
+}
+
+TEST(everybodyMeetsAtAPlace) {
+    start();
+    Lan::join();
+    Lan::frames(2); /* whoever was here before is gone */
+    const int32_t anna = Lan::add("Anna", beside(200.0F));
+    Lan::frames(20);
+    open("Meeting place");
+    CHECK(test::shows("None"));
+    const Vec3 place = beside(200.0F);
+    tellTogether(anna,
+                 {.deed = XL_DEED_MEET, .player = XL_NOBODY, .is_on = 1, .number = 0, .place = lan::packed(place)});
+    CHECK(test::shows("Anna, 200 m away"));
+    tellTogether(anna, {.deed = XL_DEED_MEET, .player = XL_NOBODY, .is_on = 0, .number = 0, .place = {}});
+    CHECK(test::shows("None"));
+    CHECK(test::choose("Meet me here"));
+    Lan::frames(2);
+    const auto meets = told(XL_DEED_MEET);
+    CHECK(meets.size() == 1 && meets[0].is_on == 1);
+    CHECK(lan::vectorOf(meets[0].place).distance(here) < 0.01F);
+    CHECK(test::shows("Yours"));
+}
+
+/* Only what is beside them, and what they look like stays as it was. */
+TEST(whatSomebodySaysIsAboveThem) {
+    start();
+    Lan::join();
+    Lan::frames(2); /* whoever was here before is gone */
+    const int32_t anna = Lan::add("Anna", beside(200.0F));
+    Lan::frames(20);
+    CHECK_EQUAL(std::string(lan::saidBy(anna)), "");
+    xl_event event = {.kind = XL_EVENT_CHAT, .player = XL_NOBODY};
+    std::strcpy(event.text, "* Anna waves");
+    Lan::tell(event);
+    Lan::frames(2);
+    CHECK_EQUAL(std::string(lan::saidBy(anna)), "waves");
+    event.player = static_cast<uint8_t>(anna);
+    std::strcpy(event.text, "This is a long line, much too long to fit above the head of anybody.");
+    Lan::tell(event);
+    Lan::frames(2);
+    CHECK_EQUAL(std::string(lan::saidBy(anna)), "This is a long line, much too long to fi...");
+    Lan::frames(300);
+    CHECK_EQUAL(std::string(lan::saidBy(anna)), "");
 }
 
 /* --- Cars --- */
@@ -915,14 +1205,15 @@ struct Lift {
     /* Anna sits in a car some metres away. */
     static Lift at(float metres) {
         start();
-        Street::Entities::listAs(EntityKind::Vehicle);
         Lan::join();
         Street::addModel(redCar);
         const int32_t anna = Lan::add("Anna", beside(metres));
+        Lan::frames(40); /* or the pretended game makes her and the car at once, and mixes them up */
         const int32_t place = Lan::addCar(0x201, static_cast<uint8_t>(anna), beside(metres), redCar);
         Lan::view.players[anna].state.vehicle = 0x201;
         Lan::view.players[anna].state.seat = XL_DRIVER;
         Lan::frames(60);
+        Street::Entities::listAs(EntityKind::Vehicle);
         Enter::use();
         const Vehicle car = lan::cars.find(0x201);
         for (int32_t slot = 0; slot < Street::next; slot++) { /* the list has everybody here, also those inside */

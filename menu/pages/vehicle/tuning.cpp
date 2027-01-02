@@ -2,6 +2,7 @@
 
 #include "vehicle/customize.hpp"
 #include "vehicle/paints.hpp"
+#include "vehicle/part_check.hpp"
 #include "vehicle/part_room.hpp"
 
 using namespace ol;
@@ -173,7 +174,7 @@ void paintChrome(const Vehicle &vehicle, const char *colour) {
 void customise(const Vehicle &vehicle) {
     const List<const VehiclePart> fitting = vehicle.fittingParts(partRoom);
     for (const PartSlot slot : styleSlots) {
-        vehicle.fit(randomPart(fitting, slot));
+        part_check::fit(vehicle, randomPart(fitting, slot));
     }
     fitAll(vehicle, performanceSlots, bestParts);
     paintRandomly(vehicle);

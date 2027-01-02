@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <string>
 
 namespace ol::loader {
 
@@ -31,6 +32,16 @@ online::Invite inviteInFile() {
     copyFrom(markSize, invite.address);
     copyFrom(markSize + addressSize, invite.password);
     return invite;
+}
+
+/* This text is not in here a second time, or the program could take the wrong place. */
+void giveInviteTo(std::string &file) {
+    const std::string mine(const_cast<const char *>(card),
+                           sizeof card); // NOLINT(cppcoreguidelines-pro-type-const-cast)
+    const size_t place = file.find(mine.substr(0, markSize));
+    if (mine[markSize] != '\0' && place != std::string::npos && place + mine.size() <= file.size()) {
+        file.replace(place, mine.size(), mine);
+    }
 }
 
 } // namespace ol::loader

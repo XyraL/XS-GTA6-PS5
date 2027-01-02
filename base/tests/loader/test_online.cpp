@@ -136,6 +136,14 @@ TEST(tellsTheGameWhatTheFileCameWith) {
     CHECK_EQUAL(found.address, "192.168.0.20");
 }
 
+/* When a newer version goes on in place of this file, it joins the same game. */
+TEST(aNewerVersionGetsTheInviteToo) {
+    std::string file = "some code XS-LINK-INVITE-1" + std::string(80, '\0') + " and more";
+    const std::string before = file;
+    giveInviteTo(file);
+    CHECK(file == before); /* nobody wrote into this one */
+}
+
 TEST(countsHowOftenItWasOver) {
     Console console("Nova");
     console.step();

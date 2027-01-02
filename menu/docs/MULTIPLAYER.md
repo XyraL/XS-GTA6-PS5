@@ -54,6 +54,19 @@ What counts for everybody. The host can change them at any time, and they are ke
 
 To write, pick **Write a message**. The game goes on while you type. In the chat, `/me` and `/do` are for what you act, and `/ooc` goes to everybody.
 
+## Roleplay
+
+- **Your job** stands beside your name: police, medic, mechanic, taxi driver and more
+- **Hands up**: everybody sees it. Move to take them down
+- **Handcuffs** and **Give them a gun like yours** are only for the host and the admins. Stand beside somebody and open their page under **Players**
+- **Get out of handcuffs** always works
+
+What somebody writes also shows above their head.
+
+## Meeting place
+
+**Meet me here** puts a mark on everybody's map. **Go there** takes you to it.
+
 ## Admins
 
 Set a **Password for admins** under **Admin** and give it to those you trust. They log in there, and from then on by itself in your game. Admins can change the server settings, write announcements, and bring, hold, heal, silence, remove and ban players.

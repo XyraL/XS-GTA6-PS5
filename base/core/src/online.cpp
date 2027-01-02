@@ -200,6 +200,14 @@ void animate(const xl_animation &animation) {
     order({.act = OnlineBox::Act::Animate, .animation = animation});
 }
 
+void together(const xl_together &what) {
+    order({.act = OnlineBox::Act::Together, .player = what.player, .together = what});
+}
+
+void togetherForAll(const xl_together &what) {
+    order({.act = OnlineBox::Act::Together, .player = XL_NOBODY, .together = what});
+}
+
 void setWorld(const xl_world &world) {
     order({.act = OnlineBox::Act::World, .number = world.time, .other = world.weather});
 }

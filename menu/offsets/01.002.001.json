@@ -272,6 +272,7 @@
     "vehicle_gun_seat": { "uid": "0x8e42f445123dfa25", "note": "whether a seat has a gun of the vehicle" },
     "ped_walk_aiming": { "uid": "0xc7a4753feecea54c", "note": "a place, one to aim at, pace, metres, 0, 0, firing pattern, an entity" },
     "ped_shoot_at": { "uid": "0xf3b516b4becdc0b1", "note": "one shot of somebody who aims: a place, milliseconds, firing pattern, 1" },
+    "bullet_past": { "uid": "0xf485d0741c588bd1", "note": "like bullet, with two more at the end that it does not hit" },
     "ped_damage_to_player": { "uid": "0xee484ef528851b79", "note": "a factor for what their weapons do to the player" },
     "ped_damage_given": { "uid": "0x382010f8e2e729cb", "note": "a kind of damage from 0 to 18, and a factor for what they do" },
     "ped_aiming": { "uid": "0x4a3021953243129d" },

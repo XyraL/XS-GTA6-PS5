@@ -2,6 +2,7 @@
 
 #include "ol/types.hpp"
 #include "xyralink/xl_code.h"
+#include "xyralink/xl_together.h"
 #include "xyralink/xl_voice.h"
 #include "xyralink/xyralink.h"
 
@@ -137,6 +138,11 @@ void chat(const char *text);
 /* `percent` of full health. */
 void hit(int32_t player, int32_t percent, uint32_t weapon);
 void animate(const xl_animation &animation);
+/* To the player that it is for, or to everybody when it is for nobody. Others get it as an XL_EVENT_CUSTOM, which
+ * xl_read_together() understands. */
+void together(const xl_together &what);
+/* The same, but everybody gets to know it. */
+void togetherForAll(const xl_together &what);
 void setWorld(const xl_world &world); /* counts only from the leader */
 
 void setLook(const xl_look &look);

@@ -52,6 +52,7 @@
 #include "vehicle/disguise.hpp"
 #include "vehicle/garage.hpp"
 #include "vehicle/handling.hpp"
+#include "vehicle/part_check.hpp"
 #include "vehicle/personal.hpp"
 #include "vehicle/plate.hpp"
 #include "vehicle/size.hpp"
@@ -163,6 +164,7 @@ const Feature *const features[] = {
     &pcModsFeature,
     &spawnFeature,
     &customCarsFeature,
+    &partCheckFeature,
     &controlsFeature,
     &protectionFeature,
     &theftFeature,

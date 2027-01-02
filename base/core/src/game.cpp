@@ -65,6 +65,14 @@ int32_t fanSpeed() {
     return host() && host()->shared ? host()->shared->fanSpeed : 0;
 }
 
+UpdateState updateState() {
+    return host() && host()->shared ? static_cast<UpdateState>(host()->shared->update.state) : UpdateState::Off;
+}
+
+const char *updateVersion() {
+    return host() && host()->shared ? host()->shared->update.version : "";
+}
+
 float frameSeconds() {
     const auto seconds = natives::frameTime.call<float>();
     return seconds > 0.0F && seconds <= longestFrame ? seconds : defaultFrame;

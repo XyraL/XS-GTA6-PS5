@@ -1,6 +1,7 @@
 #include "settings/settings.hpp"
 
 #include "about/about.hpp"
+#include "common/update_row.hpp"
 #include "style/style.hpp"
 
 using namespace ol;
@@ -28,6 +29,10 @@ constexpr Item items[] = {
     Section("Open menu"),
     Choice("Open menu: left button", config.openLeft, openLeftNames),
     Choice("Open menu: right button", config.openRight, openRightNames),
+    Section("Updates"),
+    Info("Version", writeUpdate),
+    Toggle("Update by itself", config.autoUpdate)
+        .about("Loads newer versions from xyralscripts.dev. You keep sending the same file"),
     Section("Vexx"),
     Submenu("About", aboutPage).icon(icons::starWrench),
 };

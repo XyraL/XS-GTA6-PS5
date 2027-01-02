@@ -6,6 +6,7 @@
 #include "core/music_box.hpp"
 #include "core/online_box.hpp"
 #include "core/script_box.hpp"
+#include "core/update_box.hpp"
 #include "ol/text.hpp"
 #include "ol/types.hpp"
 
@@ -39,6 +40,7 @@ struct SharedBlock {
     FileBox files;
     OnlineBox online;
     ModelBox models;
+    UpdateBox update;
 
     void log(const char *message);
     /* `write` returns the length of what it wrote. */

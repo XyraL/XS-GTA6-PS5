@@ -88,10 +88,10 @@ uint16_t flagsOf(const Vehicle &vehicle, bool isDriven, float throttle) {
     return flags;
 }
 
-xl_vehicle_state stateOf(const Vehicle &vehicle, const Axes &before, const Axes &now, bool isDriven) {
+xl_vehicle_state stateOf(const Vehicle &vehicle, const Axes &before, const Axes &now, bool isDriven, uint32_t frames) {
     constexpr int32_t fullHealth = 1000;
     constexpr int32_t whole = 100;
-    const float seconds = frameSeconds();
+    const float seconds = frameSeconds() * static_cast<float>(frames);
     const float throttle = isDriven ? readControl(vehicle, Control::Throttle, 0.0F) : 0.0F;
     return {
         .position = packed(vehicle.position()),
@@ -349,6 +349,8 @@ void Cars::shareDriven(const Player &player) {
 
 void Cars::tellOwn(const Player &player) {
     constexpr uint32_t betweenBuilds = 90;
+    constexpr uint32_t betweenLooks = 6; /* frames, for one that stands around */
+    constexpr float standing = 0.05F;    /* metres per second */
     constexpr float tooFar = 600.0F;
     static xl_build build; /* too large for the stack of a script */
     for (int32_t i = 0; i < count(own_); i++) {
@@ -357,13 +359,19 @@ void Cars::tellOwn(const Player &player) {
             continue;
         }
         const bool isUsed = player.vehicle() == own.vehicle;
+        if (own.isParked && !isUsed && tickNumber() - own.toldAt < betweenLooks) {
+            continue;
+        }
         if (!own.vehicle || (!isUsed && own.vehicle.distanceTo(player) > tooFar)) {
             drop(i);
             continue;
         }
         const Axes axes = Axes::of(own.vehicle);
-        online::moveVehicle(i, stateOf(own.vehicle, own.axes, axes, isDriving(player, own.vehicle)));
+        const uint32_t passed = own.toldAt != 0 ? tickNumber() - own.toldAt : 1;
+        online::moveVehicle(i, stateOf(own.vehicle, own.axes, axes, isDriving(player, own.vehicle), passed));
         own.axes = axes;
+        own.toldAt = tickNumber();
+        own.isParked = !isUsed && own.vehicle.velocity().length() < standing;
         if (isUsed && isTick(betweenBuilds)) {
             writeBuild(own.vehicle, build);
             if (!own.isTold || !sameBytes(&build, &toldBuilds[i], sizeof build)) {
@@ -511,6 +519,8 @@ void Cars::move(Other &other, const online::VehicleNow &now, const Player &playe
     }
     const bool isStanding = velocity.length() < standing && vectorOf(state.spin).length() < standing;
     if (isStanding && way.length() < closeBy && likeness > asGood) {
+        constexpr uint32_t rest = 8; /* frames */
+        other.restsUntil = tickNumber() + rest + (now.id % rest);
         return; /* it rests on its wheels */
     }
     Vec3 spin = vectorOf(state.spin) + (axes.turnTo(wanted) * gain);
@@ -520,6 +530,13 @@ void Cars::move(Other &other, const online::VehicleNow &now, const Player &playe
     const Vec3 before = vehicle.velocity();
     vehicle.setVelocity(before + ((velocity + (way * gain) - before) * clamp(frameSeconds() * quick, 0.0F, 1.0F)));
     natives::entitySpin.call(vehicle, spin);
+}
+
+/* Most of them are parked somewhere, and then there is nothing to do for some frames. */
+bool Cars::isResting(const Other &other, const online::VehicleNow &now) {
+    constexpr float standing = 0.05F; /* metres per second */
+    return tickNumber() < other.restsUntil && now.state.flags == other.flags &&
+           vectorOf(now.state.velocity).length() < standing;
 }
 
 void Cars::update(const Player &player) {
@@ -545,7 +562,7 @@ void Cars::update(const Player &player) {
         } else if (now.hasState && player.vehicle() != other.vehicle &&
                    vectorOf(now.state.position).distance(player.position()) > farthest) {
             release(other);
-        } else if (now.hasState) {
+        } else if (now.hasState && !isResting(other, now)) {
             dress(other, i);
             move(other, now, player);
         }

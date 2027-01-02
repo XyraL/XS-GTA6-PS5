@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <utility>
 #include <vector>
 
 /*
@@ -48,6 +49,9 @@ class FakeCar {
         table = {.unknown = {}, .count = static_cast<uint32_t>(places.size()), .places = places.data()};
         assetMemory = reinterpret_cast<uintptr_t>(assets.data());
         wornIds = worn;
+        refused.clear();
+        apart.clear();
+        adds = 0;
         writeLook();
         Entities::set(0, kindField, ol::EntityKind::Vehicle);
         Entities::set(0, idField, 3U);
@@ -57,6 +61,20 @@ class FakeCar {
 
     static bool wears(uint32_t part) { return std::ranges::find(wornIds, part) != wornIds.end(); }
     static size_t wornParts() { return wornIds.size(); }
+
+    /* The game leaves this part out so many times before it takes it. */
+    static void refuse(uint32_t part, int32_t times) { refused.emplace_back(part, times); }
+
+    /* The game takes the second one off when it puts the first one on, and does not take it while that is there. */
+    static void keepApart(uint32_t part, uint32_t other) { apart.emplace_back(part, other); }
+
+    /* Something else takes a part off, such as the game. */
+    static void lose(uint32_t part) {
+        std::erase(wornIds, part);
+        writeLook();
+    }
+
+    static int32_t addCount() { return adds; }
 
   private:
     using Entities = ol::test::FakeEntities<1>;
@@ -92,6 +110,21 @@ class FakeCar {
 
     static void add(ol::NativeContext *context) {
         const auto id = static_cast<uint32_t>(context->args[2].u);
+        adds++;
+        for (auto &[part, times] : refused) {
+            if (part == id && times > 0) {
+                times--;
+                return;
+            }
+        }
+        for (const auto &[part, other] : apart) {
+            if (other == id && wears(part)) {
+                return;
+            }
+            if (part == id) {
+                std::erase(wornIds, other);
+            }
+        }
         if (std::ranges::find(assets, id, &Asset::id) != assets.end()) {
             wornIds.push_back(id);
             writeLook();
@@ -126,6 +159,9 @@ class FakeCar {
     static inline std::vector<uint32_t> places;
     static inline std::vector<const Asset *> wornAssets;
     static inline std::vector<uint32_t> wornIds;
+    static inline std::vector<std::pair<uint32_t, int32_t>> refused;
+    static inline std::vector<std::pair<uint32_t, uint32_t>> apart;
+    static inline int32_t adds;
     static inline Table table;
     static inline const Table *tablePointer = &table;
     static inline const Table noVariants = {.unknown = {}, .count = 0, .places = nullptr};

@@ -26,6 +26,7 @@ struct OnlineBox {
         Open,     /* as the host: asks the router to let friends from anywhere in */
         Admins,   /* as the host: password */
         Command,  /* player, number: an xl_command, other: its number, text */
+        Together, /* together */
     };
 
     struct Order {
@@ -36,6 +37,7 @@ struct OnlineBox {
         bool isForAll; /* to host: the same as Open right after it */
         xl_address address;
         xl_animation animation;
+        xl_together together;
         char name[XL_NAME];
         char password[XL_PASSWORD];
         char text[XL_TEXT];

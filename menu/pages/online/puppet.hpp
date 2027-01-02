@@ -2,6 +2,7 @@
 
 #include "common/arming.hpp"
 #include "online/axes.hpp"
+#include "online/together.hpp"
 
 /* Somebody in this game who does what another player does in theirs. */
 namespace lan {
@@ -18,8 +19,8 @@ class Puppet {
     void remove();
     void forget() { *this = {}; }
 
-    /* Call it in every frame. */
-    void update(const xl_player_state &state);
+    /* Call it in every frame, or less often when they are far away. */
+    void update(const xl_player_state &state, const Role &role);
 
     /* A number of 0 for the file stops it. */
     void animate(const xl_animation &animation);
@@ -44,6 +45,8 @@ class Puppet {
     void aim(const xl_player_state &state);
     void shoot(const xl_player_state &state);
     void playAnimation(const xl_player_state &state);
+    void followCuffs(bool isCuffed);
+    bool holdHands(const xl_player_state &state, bool isUp);
     void stopOrders();
 
     ol::Person person_;
@@ -56,11 +59,14 @@ class Puppet {
     uint8_t shots_ = 0;
     uint8_t jumps_ = 0;
     int32_t shotsDue_ = 0;
+    float pause_ = 0.0F; /* seconds until the next of them */
     Order order_ = Order::None;
     ol::Pace pace_ = ol::Pace::Walk;
     bool isCrouching_ = false;
     bool isHidden_ = false;
     bool isProtected_ = false;
+    bool isCuffed_ = false;
+    bool hasHandsUp_ = false;
     ol::Vec3 goal_; /* of the last order */
     ol::Vec3 aimedAt_;
     ol::Vec3 push_; /* the speed that they got last */

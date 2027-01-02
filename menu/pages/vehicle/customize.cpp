@@ -2,6 +2,7 @@
 
 #include "common/natural_order.hpp"
 #include "vehicle/looks.hpp"
+#include "vehicle/part_check.hpp"
 #include "vehicle/part_room.hpp"
 
 using namespace ol;
@@ -291,15 +292,16 @@ Item partItems[mostShown + 1]; /* with the one that takes the part off */
 void writePartItems(const VehiclePart &worn);
 
 void takeOff() {
-    garage.vehicle().takeOff(shownSlot->slot);
+    part_check::takeOff(garage.vehicle(), shownSlot->slot);
     writePartItems({});
 }
 
 void fit(const Item &item) {
     const VehiclePart &part = item.context<ShownPart>().part;
-    garage.vehicle().fit(part);
+    part_check::fit(garage.vehicle(), part);
     if (part.slot == PartSlot::Rims) {
-        garage.vehicle().takeOff(PartSlot::RearRims); /* without them the rear wheels have the same as the front */
+        /* Without them the rear wheels have the same as the front. */
+        part_check::takeOff(garage.vehicle(), PartSlot::RearRims);
     }
     writePartItems(part);
 }
@@ -423,9 +425,9 @@ class QuickSlot {
 
     void fitChosen() const {
         if (chosen_ == 0) {
-            garage.vehicle().takeOff(slot_->slot);
+            part_check::takeOff(garage.vehicle(), slot_->slot);
         } else {
-            garage.vehicle().fit(parts_[chosen_ - 1].part);
+            part_check::fit(garage.vehicle(), parts_[chosen_ - 1].part);
         }
     }
 
@@ -522,31 +524,22 @@ constexpr int32_t mostStyles = 160;
 Page stylesPage;
 Item styleItems[mostStyles];
 
-/* Makes the whole vehicle look like one of the game's own. What that look does not have comes off. */
-void wear(const Item &item) {
-    const Vehicle &vehicle = garage.vehicle();
-    const List<VehiclePart> parts = partsOf(item.context<VehicleLook>().variant, partRoom);
-    const auto has = [&parts](PartSlot slot) {
-        // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
-        for (const VehiclePart &part : parts) {
-            if (part.slot == slot) {
-                return true;
-            }
-        }
-        return false;
-    };
-    if (parts.size() == 0) {
-        return;
-    }
+bool comesOff(PartSlot wanted) {
     for (const Group &group : groups) {
         for (const Slot &slot : group.slots) {
-            if (slot.isRemovable && !has(slot.slot)) {
-                vehicle.takeOff(slot.slot);
+            if (slot.slot == wanted) {
+                return slot.isRemovable;
             }
         }
     }
-    for (const VehiclePart &part : parts) {
-        vehicle.fit(part);
+    return false;
+}
+
+/* Makes the whole vehicle look like one of the game's own. */
+void wear(const Item &item) {
+    const List<VehiclePart> parts = partsOf(item.context<VehicleLook>().variant, partRoom);
+    if (parts.size() > 0) {
+        part_check::wearLook(garage.vehicle(), List<const VehiclePart>(parts.begin(), parts.size()), comesOff);
     }
 }
 

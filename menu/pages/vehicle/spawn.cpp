@@ -2,6 +2,7 @@
 
 #include "common/game_lists.hpp"
 #include "common/spawned.hpp"
+#include "vehicle/part_check.hpp"
 #include "vehicle/personal.hpp"
 #include "vehicle/tuning.hpp"
 
@@ -126,7 +127,7 @@ void spawned(const Vehicle &vehicle, VehicleResult result) {
         Player::current().enter(vehicle);
     }
     if (spawnedParts.size() > 0) {
-        vehicle.wear(spawnedParts);
+        part_check::wear(vehicle, spawnedParts);
     } else if (customised) {
         customise(vehicle);
     } else if (randomStyle) {

@@ -23,6 +23,13 @@ constexpr int32_t longest = 90;
 
 Line announcement;
 
+struct Said {
+    char text[48] = {};
+    uint32_t at = 0;
+};
+
+Said said[XL_MOST_PLAYERS];
+
 void showAnnouncement() {
     constexpr uint32_t stays = 300; /* frames */
     constexpr uint32_t gold = 0xffe36e;
@@ -55,6 +62,29 @@ void addLine(const char *name, uint32_t color, const char *text) {
         TextWriter(line.name).append(name, ": ");
     }
     copyText(line.text, sizeof line.text, text, clamp<size_t>(textLength(text), 0, longest));
+}
+
+void rememberSaid(int32_t player, const char *text) {
+    if (player >= 0 && player < count(said)) {
+        Said &now = said[player];
+        now.at = tickNumber();
+        TextWriter writer(now.text);
+        constexpr int32_t most = 40;
+        if (textLength(text) > most) {
+            char start[most + 1];
+            copyText(start, sizeof start, text, static_cast<size_t>(most));
+            writer.append(start, "...");
+        } else {
+            writer.append(text);
+        }
+    }
+}
+
+const char *saidBy(int32_t player) {
+    constexpr uint32_t stays = 210; /* frames */
+    const bool isFresh =
+        player >= 0 && player < count(said) && said[player].text[0] != '\0' && tickNumber() - said[player].at < stays;
+    return isFresh ? said[player].text : "";
 }
 
 void announce(const char *text) {
@@ -94,6 +124,9 @@ void clearChat() {
     announcement = {};
     for (Line &line : lines) {
         line = {};
+    }
+    for (Said &each : said) {
+        each = {};
     }
 }
 

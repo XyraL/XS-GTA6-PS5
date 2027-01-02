@@ -191,7 +191,7 @@ $(eval $(call TEST_BINARY,loader,$(addprefix base/loader/src/,verify.cpp stub.cp
     mp3_decoder.cpp flac_decoder.cpp vorbis_decoder.cpp music_player.cpp code_hooks.cpp page_tables.cpp \
     shared_memory.cpp script_folder.cpp file_desk.cpp files.cpp code_pattern.cpp settings_places.cpp \
     game_natives.cpp online.cpp voice.cpp invite.cpp xyralink.cpp game_data_folder.cpp model_checks.cpp model_folder.cpp \
-    model_mesh.cpp crash_report.cpp) \
+    model_mesh.cpp crash_report.cpp signature.cpp update.cpp web.cpp) \
     base/installer/pack.cpp base/core/src/text.cpp base/core/src/friend_code.cpp \
     base/tests/support/main.cpp $(wildcard base/tests/loader/*.cpp),-Ibase/loader/include \
     -isystem base/third_party))

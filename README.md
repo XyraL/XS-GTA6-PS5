@@ -44,7 +44,7 @@ To check your version, highlight the game, press **Options** and choose **Inform
 
 You need a jailbroken PS5 with an ELF loader on port `9021`, and a PC on the same network.
 
-1. Download `vexx-gta6-v1.5.1.elf` from [Releases](https://github.com/XyraL/XS-GTA6-PS5/releases).
+1. Download `vexx-gta6-v1.6.elf` from [Releases](https://github.com/XyraL/XS-GTA6-PS5/releases).
 2. Start your ELF loader. On a retail copy, load kstuff too.
 3. Open GTA 6 and load into the game.
 4. Send the file to your PS5's IP address, port `9021`, with [XyraL Toolbox](https://github.com/XyraL/XS-Toolbox/releases) or NetCat GUI.
@@ -52,11 +52,13 @@ You need a jailbroken PS5 with an ELF loader on port `9021`, and a PC on the sam
 
 Send it again each time you start the game. Your settings are kept.
 
+**Updates:** keep this one file. When your PS5 has internet, Vexx loads newer versions by itself from `xyralscripts.dev` and uses them from the next start on. Without internet it just starts. To turn it off: **Settings > Update by itself**.
+
 ## Features
 
 | Tab | |
 |---|---|
-| **LINK** | Multiplayer for up to 32 players, at home or with a friend code from anywhere. Voice chat, server settings, admins |
+| **LINK** | Multiplayer for up to 32 players, at home or with a friend code from anywhere. Voice chat, roleplay, server settings, admins |
 | **Vexx** | Vexx Originals, powers, one-tap modes, Chaos Roulette, Race & Stunt Maker, Lua scripts, XML files, PC mods, Performance mode |
 | **Self** | God mode, health, movement, flying, animations, cash and stats, body, outfits, your own clothes, characters, giant or tiny |
 | **Vehicles** | Spawn, your own cars, customize, paint, size, license plate, handling, stunts, towing, radio, your own music |
@@ -94,7 +96,20 @@ Send it again each time you start the game. Your settings are kept.
 | Bodycam | Police camera on foot and in the car |
 | Purge night | From 22:00 to 06:00, nothing is a crime |
 
-**New in v1.5**
+**New in v1.6**
+
+![Roleplay, the page of a player, and the updates in the settings](menu/docs/new-in-v1.6.png)
+
+| | |
+|---|---|
+| Updates by itself | Keep one file. Newer versions load over the internet |
+| See their shots | Bullets of the others, with a trail and a flash |
+| Roleplay | Your job beside your name, hands up. The host and admins can handcuff somebody |
+| Meeting place | Puts a mark on everybody's map |
+| Lighter LINK | Those who stand and parked cars send much less |
+| Vehicle parts | Fix for wheels and other parts that were gone after a change |
+
+**From v1.5**
 
 ![The new keyboard, Player Model and Bodyguard](menu/docs/new-in-v1.5.png)
 

@@ -83,6 +83,7 @@ constexpr Setting settings[] = {
     {"open_right", config.openRight, openRightNames, 0},
     {"search_r3", config.search, true},
     {"system_keyboard", config.systemKeyboard, false},
+    {"auto_update", config.autoUpdate, true}, /* the loader reads it too */
     {"accent", config.theme.accent, accentNames, 0},
     {"header_picture", config.theme.picture, headerNames, 0},
     {"menu_style", config.theme.style, menuStyleNames, 0},

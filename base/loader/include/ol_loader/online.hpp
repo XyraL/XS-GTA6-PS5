@@ -16,6 +16,8 @@ namespace ol::loader {
 
 /* What the program that sent this file has written into it, or nothing. */
 online::Invite inviteInFile();
+/* Writes the same into another one of these files, for a newer version that goes on in place of this one. */
+void giveInviteTo(std::string &file);
 
 /* Plays with others for the core, through the OnlineBox in the game. */
 class Online {
@@ -30,6 +32,9 @@ class Online {
 
     /* Every 10 ms. */
     void poll() { poll(xl_clock()); }
+
+    /* Then every moment counts. */
+    [[nodiscard]] bool isPlaying() const { return client_->status != XL_OFFLINE; }
 
     /* The same, with the time in milliseconds from somewhere else. */
     void poll(uint64_t now);

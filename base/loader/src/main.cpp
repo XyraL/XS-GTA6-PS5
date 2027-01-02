@@ -24,6 +24,7 @@
 #include "ol_loader/online.hpp"
 #include "ol_loader/remote.hpp"
 #include "ol_loader/script_folder.hpp"
+#include "ol_loader/update.hpp"
 #include "ol_loader/verify.hpp"
 #include "ol_loader/wait.hpp"
 #include "ol_version.hpp"
@@ -144,13 +145,91 @@ class CoreMailbox {
     uint32_t polls_ = 0;
 };
 
+int lockFile = -1;
+
 /* A waiting loader is easy to send twice, and two of them would both patch the game. The lock goes
  * away with the process that holds it. */
 bool isOnlyLoader() {
     mkdir(files::folder, 0777);
-    const int file = open(files::lock, O_CREAT | O_RDWR, 0666);
-    return file < 0 || flock(file, LOCK_EX | LOCK_NB) == 0;
+    lockFile = open(files::lock, O_CREAT | O_RDWR, 0666);
+    return lockFile < 0 || flock(lockFile, LOCK_EX | LOCK_NB) == 0;
 }
+
+/* For a newer version of this loader. */
+void endLock() {
+    if (lockFile >= 0) {
+        close(lockFile);
+        lockFile = -1;
+    }
+}
+
+/* Tells the user and the menu what the updater finds out. */
+class UpdateNews {
+  public:
+    UpdateNews(const UpdatePlaces &places, bool isWanted) : updater_(places), isWanted_(isWanted) {
+        if (isWanted) {
+            updater_.start();
+        }
+    }
+
+    /* `shared` is 0 until the menu is in the game. */
+    void poll(const Process *process, uint64_t shared) {
+        const UpdateState state = isWanted_ ? updater_.state() : UpdateState::Off;
+        if (state != known_) {
+            known_ = state;
+            isTold_ = false;
+            tell(state);
+        }
+        if (!isTold_ && process && shared != 0) {
+            UpdateBox box = {};
+            copyText(box.version, updater_.version().c_str());
+            const bool hasVersion =
+                state == UpdateState::Loading || state == UpdateState::Ready || state == UpdateState::Broken;
+            const uint64_t place = shared + offsetof(SharedBlock, update);
+            isTold_ = (!hasVersion || process->write(place + offsetof(UpdateBox, version), bytesOf(box.version))) &&
+                      process->write(place + offsetof(UpdateBox, state), bytesOf(static_cast<uint32_t>(state)));
+        }
+    }
+
+    /* When this version does not work here, a newer one is all the more wanted. */
+    void finish() {
+        constexpr int mostSeconds = 120;
+        for (int i = 0; i < mostSeconds; i++) {
+            poll(nullptr, 0);
+            if (known_ != UpdateState::Checking && known_ != UpdateState::Loading) {
+                return;
+            }
+            sleep(1);
+        }
+    }
+
+  private:
+    void tell(UpdateState state) const {
+        const char *const version = updater_.version().c_str();
+        switch (state) {
+        case UpdateState::Newest:
+            log("update: this is the newest version");
+            break;
+        case UpdateState::Loading:
+            log("update: loading ", version);
+            break;
+        case UpdateState::Ready:
+            log("update: ", version, " is ready for the next start");
+            notify("Version ", version, " is downloaded. It starts the next time you load the menu.");
+            break;
+        case UpdateState::NoAnswer:
+            log("update: nothing found, or no internet");
+            break;
+        default:
+            break;
+        }
+    }
+
+    Updater updater_;
+    bool isWanted_;
+    bool isTold_ = false;
+    UpdateState known_ = UpdateState::Checking;
+};
 
 /* It may still be starting when the loader is sent. */
 bool waitForRemoteCalls(const Process &process) {
@@ -233,6 +312,13 @@ std::optional<LoadedCore> inject(Game &game) {
 
 int main() {
     const bool isOnly = isOnlyLoader();
+    const UpdatePlaces places = {
+        .name = version::menuId, .version = version::menu, .folder = std::string(files::folder) + "/update"};
+    const bool isUpdated = wantsUpdates(readFile(files::settings).value_or(""));
+    const NewerOne newer = isOnly && isUpdated ? startNewer(places, giveInviteTo, endLock) : NewerOne::None;
+    if (newer == NewerOne::Started) {
+        return 0;
+    }
     /* Otherwise the log is still in use by the other loader. */
     if (isOnly) {
         startNewLog();
@@ -244,6 +330,15 @@ int main() {
         notify("Already running.");
         return 0;
     }
+
+    if (newer == NewerOne::Broken) {
+        log("update: the newer version did not start three times, so this one is used");
+        notify("The newer version did not start. You have this one until the next update.");
+    } else if (newer == NewerOne::Refused) {
+        log("update: the newer version could not be started, as no ELF loader answers on port ", places.loaderPort);
+    }
+    const Trial trial(places);
+    UpdateNews news(places, isUpdated);
 
     std::optional<Game> game = waitForGame();
     if (!game) {
@@ -260,8 +355,10 @@ int main() {
         return 0;
     }
 
+    trial.goesIntoTheGame();
     const std::optional<LoadedCore> core = inject(*game);
     if (!core) {
+        news.finish();
         return 1;
     }
 
@@ -278,20 +375,30 @@ int main() {
     Online online(game->process, core->shared + offsetof(SharedBlock, online), version::menuName, XL_PORT,
                   inviteInFile());
     constexpr uint32_t stepsBetweenPolls = 5;
+    constexpr uint32_t stepMicroseconds = 10'000;
+    constexpr int quickTurns = 4;                 /* in a step, so that what others do is here sooner */
+    constexpr uint32_t stepsUntilItWorks = 3'000; /* half a minute */
     for (uint32_t step = 0; !game->process.isGone(); step++) {
         const bool isPollDue = step % stepsBetweenPolls == 0;
+        if (step == stepsUntilItWorks) {
+            trial.works();
+        }
         if (isPollDue) {
             mailbox.poll();
             codeHooks.poll();
             scripts.poll();
             desk.poll();
             models.poll();
+            news.poll(&game->process, core->shared);
         }
         if (isPollDue || music.isPlaying()) {
             music.poll();
         }
-        online.poll();
-        usleep(10'000);
+        const int turns = online.isPlaying() ? quickTurns : 1;
+        for (int turn = 0; turn < turns; turn++) {
+            online.poll();
+            usleep(stepMicroseconds / static_cast<uint32_t>(turns));
+        }
     }
     mailbox.poll(); /* the last lines of the core say what it did when the game crashed */
     log("game exited");

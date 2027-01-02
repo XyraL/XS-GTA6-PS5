@@ -5,6 +5,7 @@
 #include "settings/settings.hpp"
 #include "xyral/xyral.hpp"
 
+#include "core/host.hpp"
 #include "ol/ol.hpp"
 
 #include <string>
@@ -53,6 +54,25 @@ TEST(theMenuHasItsOwnName) {
     CHECK(test::choose("About"));
     CHECK(test::shows("OpenLeonidaMenu"));
     CHECK(test::shows("James St-Pierre"));
+}
+
+TEST(tellsAboutANewerVersion) {
+    test::start();
+    CHECK(config.autoUpdate);
+    test::openMenu();
+    CHECK(test::choose("Settings Menu"));
+    UpdateBox &box = test::game.host.shared->update;
+    box.state = static_cast<uint32_t>(UpdateState::Newest);
+    test::frames(3);
+    CHECK(test::shows(", the newest"));
+    copyText(box.version, "9.9.9");
+    box.state = static_cast<uint32_t>(UpdateState::Ready);
+    test::frames(3);
+    CHECK(test::shows("9.9.9 starts next time"));
+    CHECK(test::choose("Update by itself"));
+    CHECK(!config.autoUpdate);
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("auto_update=0\n") != std::string::npos); /* as the loader looks for it */
 }
 
 TEST(liveThemesMoveAndGiveTheColorsBack) {
@@ -114,11 +134,12 @@ TEST(modesSwitchOnWhatThereIs) {
 /* A key that nobody has any more would be left out without a word. */
 TEST(modesOnlyNameModsThatExist) {
     for (const char *key :
-         {"god_mode",   "vehicle_god_mode", "never_wanted",    "infinite_stamina", "infinite_breath",   "no_ragdoll",
-          "seatbelt",   "infinite_ammo",    "no_reload",       "no_recoil",        "no_sway",           "rapid_fire",
-          "nitro",      "endless_nitro",    "max_performance", "infinite_fuel",    "bulletproof_tyres", "auto_flip",
-          "super_jump", "super_run",        "super_punch",     "invisible",        "incognito",         "police_ignore",
-          "crimes_add_no_stars", "mute_pain", "vehicle_jump", "no_speed_cap"}) {
+         {"god_mode",      "vehicle_god_mode",  "never_wanted",  "infinite_stamina", "infinite_breath",
+          "no_ragdoll",    "seatbelt",          "infinite_ammo", "no_reload",        "no_recoil",
+          "no_sway",       "rapid_fire",        "nitro",         "endless_nitro",    "max_performance",
+          "infinite_fuel", "bulletproof_tyres", "auto_flip",     "super_jump",       "super_run",
+          "super_punch",   "invisible",         "incognito",     "police_ignore",    "crimes_add_no_stars",
+          "mute_pain",     "vehicle_jump",      "no_speed_cap"}) {
         const Setting *setting = settingOf(key);
         CHECK(setting && setting->toggle());
     }

@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.6
+
+- Vexx updates itself. Keep one file: with internet it loads newer versions from `xyralscripts.dev`, checks their signature, and uses them from the next start on. *Settings*, *Update by itself* turns it off
+- *LINK*: you see the shots of the others, with a trail and a flash. *Trails of bullets* under *What you see* turns the trails off
+- *LINK*, *Roleplay*: your job beside your name, and hands up
+- *LINK*: the host and the admins can put somebody beside them in handcuffs or give them a gun. Nobody else can, and *Get out of handcuffs* always works
+- *LINK*, *Meeting place*: a mark on everybody's map, and *Go there*
+- *LINK*: what somebody writes shows above their head
+- *LINK*: those who stand and parked vehicles send much less
+- Fix for wheels and other parts that were gone after changing parts or the look of a vehicle
+
 ## v1.5.1
 
 - Loads when another menu or program is already in the game. Before, it stopped with *The menu could not be loaded*

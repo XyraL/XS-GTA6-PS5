@@ -3,8 +3,10 @@
 #include "common/map_mark.hpp"
 #include "common/screen_box.hpp"
 #include "ol/box.hpp"
+#include "online/chat.hpp"
 #include "online/looks.hpp"
 #include "online/rules.hpp"
+#include "online/together.hpp"
 #include "online/voice.hpp"
 
 using namespace ol;
@@ -182,7 +184,28 @@ void dress(Other &other) {
 
 /* --- Names and marks --- */
 
-void showName(const Other &other, int32_t player, const xl_player_state &state) {
+/* Returns false when there is nothing to show. */
+bool showSaid(int32_t player, const ScreenPoint &point) {
+    constexpr int32_t size = 28;
+    constexpr uint32_t white = 0xf2f4f8;
+    constexpr float width = 1100.0F;
+    constexpr float above = 98.0F;
+    const char *const text = saidBy(player);
+    if (*text == '\0') {
+        return false;
+    }
+    const TextSpan spans[] = {{.text = text, .size = size, .color = white, .font = TextFont::Regular}};
+    showOverlayText({.x = (point.x * stageWidth) - (width / 2.0F),
+                     .y = (point.y * stageHeight) - above,
+                     .width = width,
+                     .height = 50.0F,
+                     .align = Align::Center},
+                    spans);
+    return true;
+}
+
+/* Returns whether they say something. */
+bool showName(const Other &other, int32_t player, const xl_player_state &state, bool hasRoom) {
     constexpr Vec3 above = {.z = 1.15F};
     constexpr float width = 900.0F;
     constexpr int32_t size = 30;
@@ -191,11 +214,15 @@ void showName(const Other &other, int32_t player, const xl_player_state &state) 
     const Vec3 head = other.puppet ? other.puppet.person().position() : vectorOf(state.position);
     ScreenPoint point;
     if (!findPoint(head + above, point)) {
-        return;
+        return false;
     }
+    const Role &role = roleOf(player);
     const bool isPaused = (state.flags & XL_PAUSED) != 0;
     const TextSpan spans[] = {
         {.text = other.info.name, .size = size, .color = colorOfPlayer(player), .font = TextFont::Bold},
+        {.text = role.job != XL_JOB_NONE ? "  " : "", .size = size - 6, .color = gray},
+        {.text = nameOfJob(role.job), .size = size - 6, .color = colorOfJob(role.job), .font = TextFont::Bold},
+        {.text = role.isCuffed ? "  (cuffed)" : "", .size = size - 6, .color = gray},
         {.text = isTalking(player) ? " )))" : "", .size = size, .color = green, .font = TextFont::Bold},
         {.text = isPaused ? "  (paused)" : "", .size = size - 6, .color = gray},
     };
@@ -205,6 +232,7 @@ void showName(const Other &other, int32_t player, const xl_player_state &state) 
                          .height = 60.0F,
                          .align = Align::Center};
     showOverlayText(box, spans);
+    return hasRoom && showSaid(player, point);
 }
 
 void showNames(const Player &player) {
@@ -215,6 +243,8 @@ void showNames(const Player &player) {
     const online::View &view = online::view();
     const Vec3 here = player.position();
     bool isDone[XL_MOST_PLAYERS] = {};
+    constexpr int32_t mostSaid = 2;
+    int32_t saidCount = 0;
     for (int32_t shown = 0; shown < most; shown++) {
         int32_t nearest = -1;
         float distance = reach;
@@ -230,7 +260,8 @@ void showNames(const Player &player) {
             return;
         }
         isDone[nearest] = true;
-        showName(others[nearest], nearest, view.players[nearest].state);
+        const bool isSaid = showName(others[nearest], nearest, view.players[nearest].state, saidCount < mostSaid);
+        saidCount += isSaid ? 1 : 0;
     }
 }
 
@@ -241,6 +272,15 @@ void updateMark(Other &other, const online::PlayerNow &now) {
     } else {
         other.mark.hide();
     }
+}
+
+/* Somebody far away is small on the screen, so a few frames less for them are not seen. */
+bool isTheirTurn(int32_t player, const xl_player_state &state, const Player &own) {
+    constexpr float middle = 80.0F; /* metres */
+    constexpr float far = 160.0F;
+    const float away = vectorOf(state.position).distance(own.position());
+    const uint32_t every = away < middle ? 1 : away < far ? 2 : 3;
+    return (tickNumber() + static_cast<uint32_t>(player)) % every == 0;
 }
 
 /* What this player did to them. Several shots go together. */
@@ -286,7 +326,9 @@ void updatePlayers(const Player &player) {
         if (other.puppet) {
             dress(other);
             tellHit(other.puppet, i, player);
-            other.puppet.update(now.state);
+            if (isTheirTurn(i, now.state, player)) {
+                other.puppet.update(now.state, roleOf(i));
+            }
         } else if (other.model != 0) { /* the game took them away */
             other.puppet.forget();
             other.wornLook = 0;

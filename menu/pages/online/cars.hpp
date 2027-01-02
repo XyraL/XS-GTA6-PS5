@@ -33,6 +33,8 @@ class Cars {
         uint32_t usedAt = 0;
         bool isMade = false; /* by this menu for somebody else, who has given it away since */
         bool isTold = false; /* the others know what it looks like */
+        bool isParked = false;
+        uint32_t toldAt = 0;
     };
 
     /* One that somebody else moves. */
@@ -45,6 +47,7 @@ class Cars {
         bool isMade = false;    /* by this menu, and not a car of this game */
         bool hasInputs = false;
         bool isWrecked = false;
+        uint32_t restsUntil = 0; /* it stands where it should, so nobody has to look before this frame */
     };
 
     void followList();
@@ -53,6 +56,7 @@ class Cars {
     void tellOwn(const ol::Player &player);
     void makeNearest(const ol::Player &player);
     void dress(Other &other, int32_t place);
+    static bool isResting(const Other &other, const ol::online::VehicleNow &now);
     void move(Other &other, const ol::online::VehicleNow &now, const ol::Player &player);
     void drop(int32_t place);
     void handOver(int32_t place);

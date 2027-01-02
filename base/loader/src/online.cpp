@@ -192,6 +192,12 @@ void Online::obey(const OnlineBox::Order &order) {
         xl_client_command(client_.get(), static_cast<xl_command>(order.number), player, order.other,
                           textOf(order.text).c_str());
         break;
+    case Act::Together: {
+        std::array<uint8_t, XL_TOGETHER_SIZE> bytes;
+        xl_write_together(&order.together, bytes.data());
+        xl_client_custom(client_.get(), player, XL_TOGETHER, bytes.data(), bytes.size());
+        break;
+    }
     case Act::None:
         break;
     }
@@ -350,7 +356,7 @@ void Online::happened(void *context, const xl_event *event) {
         self.isPlayerNew_.at(event->player) = true;
         self.voice_.forget(event->player);
     }
-    if (event->kind != XL_EVENT_CUSTOM) { /* those are for another menu */
+    if (event->kind != XL_EVENT_CUSTOM || event->number == XL_TOGETHER) { /* the rest is for another menu */
         self.box_->events.put(*event);
     }
 }

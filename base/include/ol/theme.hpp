@@ -79,6 +79,7 @@ struct Config {
     int32_t openRight;   /* index into openRightNames */
     bool search;         /* on the shown page, with R3 */
     bool systemKeyboard; /* in place of our own */
+    bool autoUpdate;     /* the loader looks for a newer version */
     Theme theme;
 };
 

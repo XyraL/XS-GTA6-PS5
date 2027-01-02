@@ -5,6 +5,7 @@
 #include "common/bullet.hpp"
 #include "common/fight.hpp"
 #include "online/cars.hpp"
+#include "online/shots.hpp"
 #include "weapon/weapon.hpp"
 
 using namespace ol;
@@ -384,7 +385,7 @@ void Puppet::aim(const xl_player_state &state) {
     const float distance = at.distance(here);
     const bool isElsewhere = aimedAt_.distance(at) > turned * distance || goal_.distance(goal) > missed;
     const bool isFirst = order_ != Order::Aim;
-    if (isFirst || (isElsewhere && shotsDue_ == 0 && since >= soonest) || since >= latest) {
+    if (isFirst || (isElsewhere && since >= soonest) || since >= latest) {
         menu::natives::pedWalkAiming.call(person_, goal, at, pace, closeEnough, 0, 0, oneByOne, Handle{});
         orderedAt_ = tickNumber();
         order_ = Order::Aim;
@@ -398,28 +399,16 @@ void Puppet::aim(const xl_player_state &state) {
     }
 }
 
+/* The game does not let somebody shoot just because they aim, so the bullets come from here. */
 void Puppet::shoot(const xl_player_state &state) {
-    constexpr uint32_t raising = 8; /* frames until the weapon is up */
-    constexpr int32_t milliseconds = 3000;
-    if (shotsDue_ == 0) {
-        return;
-    }
-    const Vec3 at = vectorOf(state.aim);
-    if (menu::natives::pedShootAt.isKnown() && order_ == Order::Aim) {
-        if (tickNumber() - orderedAt_ >= raising) {
-            menu::natives::pedShootAt.call(person_, at, milliseconds, oneByOne, true);
-            shotsDue_--;
-        }
+    constexpr float apart = 0.05F; /* seconds between two shots */
+    pause_ = pause_ > 0.0F ? pause_ - frameSeconds() : 0.0F;
+    if (shotsDue_ == 0 || pause_ > 0.0F || isHidden_) {
         return;
     }
     shotsDue_--;
-    if (menu::natives::bullet.isKnown() && canFire(weapon_)) {
-        constexpr float ownSpeed = -1.0F; /* the weapon's */
-        constexpr Vec3 shoulder = {.z = 0.5F};
-        const Vec3 from = person_.position() + shoulder;
-        const Vec3 start = from + ((at - from).normalized() * 0.8F);
-        menu::natives::bullet.call(start, at, 0, true, weapon_, person_, true, ownSpeed, true);
-    }
+    pause_ = apart;
+    showShot(person_, static_cast<Weapon>(state.weapon), vectorOf(state.aim));
 }
 
 void Puppet::moveOnFoot(const xl_player_state &state) {
@@ -511,7 +500,40 @@ void Puppet::playAnimation(const xl_player_state &state) {
     }
 }
 
-void Puppet::update(const xl_player_state &state) {
+/* --- What players do with each other --- */
+
+void Puppet::followCuffs(bool isCuffed) {
+    if (isCuffed != isCuffed_ && menu::natives::pedHandcuffs.isKnown()) {
+        menu::natives::pedHandcuffs.call(person_, isCuffed, false);
+        isCuffed_ = isCuffed;
+    }
+}
+
+/* Returns whether they stand there with their hands up. */
+bool Puppet::holdHands(const xl_player_state &state, bool isUp) {
+    constexpr float moving = 0.8F;  /* metres per second */
+    constexpr float closeBy = 1.0F; /* metres */
+    constexpr int32_t untilStopped = -1;
+    const bool isStanding = vectorOf(state.velocity).horizontalLength() < moving &&
+                            (vectorOf(state.position) - person_.position()).horizontalLength() < closeBy;
+    if (!isUp || !isStanding || !menu::natives::pedHandsUp.isKnown()) {
+        if (hasHandsUp_) {
+            hasHandsUp_ = false;
+            person_.stop();
+            order_ = Order::None;
+        }
+        return false;
+    }
+    if (!hasHandsUp_) {
+        stopOrders();
+        menu::natives::pedHandsUp.call(person_, untilStopped, Handle{}, untilStopped, 0);
+        hasHandsUp_ = true;
+    }
+    face(state.heading);
+    return true;
+}
+
+void Puppet::update(const xl_player_state &state, const Role &role) {
     if (!person_) {
         return;
     }
@@ -519,16 +541,21 @@ void Puppet::update(const xl_player_state &state) {
     if (has(state, XL_DEAD) || !person_.isAlive()) {
         isCounting_ = false;
         shotsDue_ = 0;
+        isCuffed_ = false;
+        hasHandsUp_ = false;
         return;
     }
+    followCuffs(role.isCuffed);
     hold(static_cast<Weapon>(state.weapon));
     countShots(state);
     if (ride(state)) {
-        shotsDue_ = order_ == Order::Aim ? 0 : shotsDue_;
         shoot(state);
         return;
     }
     stepOut(state);
+    if (holdHands(state, role.hasHandsUp)) {
+        return;
+    }
     playAnimation(state);
     if (!isPlaying_) {
         moveOnFoot(state);
