@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.5.1
+
+- Loads when another menu or program is already in the game. Before, it stopped with *The menu could not be loaded*
+- Tells you when Vexx is already loaded, and no longer goes in a second time
+- Works on firmware 5.02 with V2, confirmed by one player
+- The log says what was in the way
+
 ## v1.5
 
 - *LINK*: other players move smoothly instead of skipping

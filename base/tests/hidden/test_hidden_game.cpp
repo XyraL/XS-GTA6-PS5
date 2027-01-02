@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fake_process.hpp"
 
+#include "ol_loader/frame_calls.hpp"
 #include "ol_loader/inject.hpp"
 
 #include <algorithm>
@@ -8,6 +9,7 @@
 #include <cstring>
 #include <memory>
 #include <span>
+#include <string_view>
 
 #include <sys/mman.h>
 
@@ -271,6 +273,62 @@ TEST(leavesTheCallsToTheMenuThatComesLater) {
     }
     CHECK_EQUAL(game.get(addresses::scriptSlot), script);
     CHECK(isIn(core, game.get(addresses::padSlot)));
+}
+
+namespace {
+
+/* After the game, as far as the room there goes. */
+MemoryRange putMenuWithText(const HiddenGame &game, std::string_view text) {
+    constexpr size_t size = 0x8000;
+    std::ranges::copy(text, reinterpret_cast<char *>(game.end()) + 0x4321);
+    const MemoryRange memory = {.start = game.end(), .end = game.end() + size, .protection = PROT_READ | PROT_WRITE};
+    fakeProcess.memory.push_back(memory);
+    return memory;
+}
+
+} // namespace
+
+TEST(knowsWhoHasTheCalls) {
+    for (const Build &build : builds) {
+        const HiddenGame game(build, true);
+        CHECK(whoHasTheCalls(game.game(), "/data/mine") == CallsOf::Game);
+
+        game.putCall(addresses::secondFrameHook, game.end() + 0x100); /* nobody knows what is there */
+        CHECK(whoHasTheCalls(game.game(), "/data/mine") == CallsOf::AnotherProgram);
+
+        putMenuWithText(game, "x/data/ /data/other/music");
+        CHECK(whoHasTheCalls(game.game(), "/data/mine") == CallsOf::AnotherProgram);
+    }
+}
+
+TEST(doesNotGoIntoTheGameASecondTime) {
+    const HiddenGame game(builds[0], true);
+    for (const AddressId call : HiddenGame::calls) {
+        game.putCall(call, game.end() + 0x100);
+    }
+    putMenuWithText(game, "/data/other/data/mine/scripts");
+    CHECK(whoHasTheCalls(game.game(), "/data/mine") == CallsOf::ThisMenu);
+    CHECK(whoHasTheCalls(game.game(), "/data/min") == CallsOf::AnotherProgram); /* not only the start of a name */
+
+    *reinterpret_cast<uint8_t *>(game.game().address(addresses::frameHook)) = 0xe9; /* a jump goes there as well */
+    CHECK(whoHasTheCalls(game.game(), "/data/mine") == CallsOf::ThisMenu);
+}
+
+/* As in a copy of the game that somebody changed. */
+TEST(otherCodeInTheGameIsNotItsOwnCall) {
+    for (const AddressId call : HiddenGame::calls) {
+        const HiddenGame game(builds[0], true);
+        *reinterpret_cast<uint8_t *>(game.game().address(call)) = 0x90;
+        CHECK(whoHasTheCalls(game.game(), "/data/mine") == CallsOf::AnotherProgram);
+        const auto memory = SharedMemory::create(0x8000);
+        CHECK(memory.has_value());
+        CHECK(runOn(game, *memory, FramesFrom::Scripts).place != 0);
+        CHECK(installHooks(game.game(), coreNear(game), FramesFrom::Scripts));
+        CHECK_EQUAL(*reinterpret_cast<const uint8_t *>(game.game().address(call)), 0x90U);
+    }
+    const HiddenGame game(builds[0], true);
+    game.putCall(addresses::frameHook, game.game().address(addresses::acquireRoutine)); /* inside the game */
+    CHECK(whoHasTheCalls(game.game(), "/data/mine") == CallsOf::AnotherProgram);
 }
 
 TEST(staysOutWhenTheScriptsAreNotThoseOfTheGame) {

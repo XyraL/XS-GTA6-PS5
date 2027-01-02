@@ -15,7 +15,7 @@ namespace ol::loader {
 /*
  * What gives the frames in a game that shows its code. A menu takes two calls in the game for it, and two of them
  * cannot have the same calls. So the small payload that runs beside another menu takes the scripts, whoever was there
- * first.
+ * first. A menu does the same when it finds the calls taken, see frame_calls.hpp.
  */
 enum class FramesFrom : uint8_t { Calls, Scripts };
 

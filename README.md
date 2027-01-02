@@ -34,7 +34,7 @@
 | Game version | Title ID | PS5 firmware |
 |---|---|---|
 | **V3** (`01.003.001`) | `PPSA01547`, `PPSA38500`, `PPSA29660` | 14.40 to 14.42 |
-| **V2** (`01.002.001`) | `PPSA01547`, `PPSA38500` | 14.40 to 14.42 |
+| **V2** (`01.002.001`) | `PPSA01547`, `PPSA38500` | 14.40 to 14.42, and 5.02 (confirmed by one player) |
 
 Works with PKG and retail (PSN) copies. On retail, load [kstuff-ng 14.xx](https://github.com/Fenix46/kstuff-ng-14.xx/releases) first. *Shoot anywhere* and *Hurt protected people* don't work there.
 
@@ -44,7 +44,7 @@ To check your version, highlight the game, press **Options** and choose **Inform
 
 You need a jailbroken PS5 with an ELF loader on port `9021`, and a PC on the same network.
 
-1. Download `vexx-gta6-v1.5.elf` from [Releases](https://github.com/XyraL/XS-GTA6-PS5/releases).
+1. Download `vexx-gta6-v1.5.1.elf` from [Releases](https://github.com/XyraL/XS-GTA6-PS5/releases).
 2. Start your ELF loader. On a retail copy, load kstuff too.
 3. Open GTA 6 and load into the game.
 4. Send the file to your PS5's IP address, port `9021`, with [XyraL Toolbox](https://github.com/XyraL/XS-Toolbox/releases) or NetCat GUI.
@@ -105,6 +105,7 @@ Send it again each time you start the game. Your settings are kept.
 | No slow motion in LINK | The weapon wheel no longer slows the game down |
 | Player models | Hair and bodies fit |
 | Bodyguards | Fix for guards who turn on you when you shoot near them |
+| v1.5.1 | Loads when another menu or program is already in the game. Works on firmware 5.02 (V2) |
 
 **From v1.4**
 
@@ -196,7 +197,8 @@ You can walk and drive with the menu open.
 | "Already running." | Press R3 + D-pad Right in the game |
 | "Story mode did not start. Send the menu again." | Load into the game, then send it again |
 | "This copy of the game needs kstuff." | Load kstuff, then send it again |
-| "The menu could not be loaded. See loader.log." | Your game version is probably not supported |
+| "Already in the game. Restart the game to load it again." | Vexx is loaded. Press R3 + D-pad Right. If it doesn't open, restart the game and send it again |
+| "The menu could not be loaded. See loader.log." | Restart the game, load in, and send only Vexx. If it stays, check that your game is V2 or V3 |
 
 Anything else: [open an issue](https://github.com/XyraL/XS-GTA6-PS5/issues) with your firmware, game version and `/data/xyralscripts/loader.log`.
 

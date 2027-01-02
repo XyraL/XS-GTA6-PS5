@@ -197,7 +197,7 @@ $(eval $(call TEST_BINARY,loader,$(addprefix base/loader/src/,verify.cpp stub.cp
     -isystem base/third_party))
 # With the real offsets, into a game that hides its code.
 $(eval $(call TEST_BINARY,hidden,$(addprefix base/loader/src/,verify.cpp stub.cpp builds.cpp tables.cpp game.cpp \
-    hooks.cpp alloc.cpp shared_memory.cpp) base/core/src/text.cpp base/tests/support/main.cpp $(wildcard base/tests/hidden/*.cpp),\
+    frame_calls.cpp hooks.cpp alloc.cpp shared_memory.cpp) base/core/src/text.cpp base/tests/support/main.cpp $(wildcard base/tests/hidden/*.cpp),\
     -Ibase/loader/include))
 
 test-base: $(BUILD)/tests/base $(BUILD)/tests/loader $(BUILD)/tests/hidden

@@ -54,6 +54,9 @@ by itself on the first hooked call after the loader has written the address of t
 The small payload (`make online`) is made to run beside another menu. It takes `script_slot` for the frames in every game,
 so the calls stay free for a whole menu, whichever of the two was there first.
 
+A whole menu looks at the two calls first (`frame_calls.cpp`). When another program has them, or this copy of the game has
+other code there, it takes `script_slot` as well, and the log says what it found. It does not go into the game a second time.
+
 A menu can add hooks of its own while the game runs, with [`CodeHook`](api/code-hooks.md). The core leaves the request in
 the shared block, as only the loader can change the game's code. The loader compares the code, writes a trampoline, and
 puts a jump to it in place of the code. The trampoline keeps all registers.
@@ -178,3 +181,5 @@ the menu is sent, and the one before stays as `loader.prev.log`.
 | `kstuff does not answer` | this copy of the game needs it; load it first |
 | `does not let its code at … be changed` | only the option that needs this hook does not work |
 | `another loader is already running` | it was sent twice; the first one goes on |
+| `is not the game's own call` | another menu was there first, or this copy of the game is not as it came. The next lines tell what has the call and which folder in `/data` it uses. The scripts give the frames instead |
+| `this menu is in the game already` | it was sent before in the same game, and its loader is gone; restart the game |

@@ -15,6 +15,7 @@
 #include "ol_loader/crash_report.hpp"
 #include "ol_loader/file_desk.hpp"
 #include "ol_loader/files.hpp"
+#include "ol_loader/frame_calls.hpp"
 #include "ol_loader/game_data_folder.hpp"
 #include "ol_loader/inject.hpp"
 #include "ol_loader/log.hpp"
@@ -187,18 +188,43 @@ class MyTurn {
     int file_;
 };
 
+/* Where the frames come from, or nothing when this menu is in the game already. A menu takes two calls for them. When
+ * another program has those, or this copy of the game has other code there, the scripts do as well. */
+std::optional<FramesFrom> chooseFrames(const Game &game) {
 #ifdef OL_BESIDE_A_MENU
-constexpr FramesFrom frames = FramesFrom::Scripts;
+    static_cast<void>(game);
+    return FramesFrom::Scripts;
 #else
-constexpr FramesFrom frames = FramesFrom::Calls;
+    if (game.process.hidesCode()) { /* then there is only one way */
+        return FramesFrom::Scripts;
+    }
+    switch (whoHasTheCalls(game, files::folder)) {
+    case CallsOf::Game:
+        break;
+    case CallsOf::AnotherProgram:
+        log("frames: the scripts give them instead");
+        return FramesFrom::Scripts;
+    case CallsOf::ThisMenu:
+        return std::nullopt;
+    }
+    return FramesFrom::Calls;
 #endif
+}
 
 std::optional<LoadedCore> inject(Game &game) {
     const MyTurn turn;
-    const bool isHidden = game.process.hidesCode();
-    std::optional<LoadedCore> core = loadCore(game, frames);
-    if (core && !(isHidden ? installDataHooks(game, *core) : installHooks(game, *core, frames))) {
+    const std::optional<FramesFrom> frames = chooseFrames(game);
+    if (!frames) {
+        log("frames: this menu is in the game already; nothing was written");
+        notify("Already in the game. Restart the game to load it again.");
+        return std::nullopt;
+    }
+    std::optional<LoadedCore> core = loadCore(game, *frames);
+    if (core && !(game.process.hidesCode() ? installDataHooks(game, *core) : installHooks(game, *core, *frames))) {
         core.reset();
+    }
+    if (!core) {
+        notify("The menu could not be loaded. See loader.log.");
     }
     return core;
 }
@@ -236,7 +262,6 @@ int main() {
 
     const std::optional<LoadedCore> core = inject(*game);
     if (!core) {
-        notify("The menu could not be loaded. See loader.log.");
         return 1;
     }
 
