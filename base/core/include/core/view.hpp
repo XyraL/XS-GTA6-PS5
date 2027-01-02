@@ -2,6 +2,7 @@
 
 #include "core/explanation.hpp"
 #include "core/html.hpp"
+#include "core/keyboard.hpp"
 #include "core/nav.hpp"
 #include "core/preview.hpp"
 #include "ol/gfx.hpp"
@@ -71,6 +72,7 @@ struct View {
     bool hasPicture = false;
     Drawing picture = {};
     Overlay overlay;
+    KeyboardView keyboard = {};
     Theme theme = {};
 };
 

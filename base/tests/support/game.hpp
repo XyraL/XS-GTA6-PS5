@@ -81,8 +81,11 @@ struct State {
     int32_t helpCalls = 0;
     void (*onHelp)() = nullptr;
 
-    Stick rightStick; /* as the player holds it */
-    Stick seenStick;  /* what the game got to see of it in the last frame */
+    Stick leftStick; /* as the player holds them */
+    Stick rightStick;
+    Stick seenLeftStick; /* what the game got to see of them in the last frame */
+    Stick seenStick;
+    uint16_t seenTriggers = 0; /* a byte each for L2 and R2; 0 when the game does not see them */
 
     FakeMovie *hud = nullptr;
     bool isHudVisible = false; /* while false, frames pass without a render of the HUD */

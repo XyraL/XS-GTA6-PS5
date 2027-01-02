@@ -39,7 +39,6 @@ void start(const char *settings = "") {
     test::start(settings);
     FakeEditor::use();
     FakeChange::use();
-    fake::Keyboard::use();
     ScreenEffect::use();
     ScreenEffectStrength::use();
     ScreenEffectClear::use();
@@ -705,7 +704,7 @@ TEST(savesOnlyWhatThereIs) {
     picture::strength = 50;
     CHECK(test::choose("Save as my own look"));
     CHECK_EQUAL(test::game.help, "Choose a look or move a slider first.");
-    CHECK_EQUAL(fake::Keyboard::opened, 0);
+    CHECK(!isTyping());
 
     /* The loader is gone. */
     CHECK(test::choose("Heat"));

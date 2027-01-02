@@ -14,6 +14,10 @@ enum class PersonGroup : uint32_t {
 };
 
 PersonGroup groupOf(const ol::Person &person);
+
+/* The group for friends of the player: their own, which is another one in the body of somebody else. */
+PersonGroup sideOfPlayer();
+
 void setGroup(const ol::Person &person, PersonGroup group);
 
 /* Whether they were made to attack the player. */
@@ -33,8 +37,12 @@ void makeBrave(const ol::Person &person);
  * back now and then. */
 void keepLoyal(const ol::Person &person);
 
-/* They are a normal person again. */
-void endLoyalty(const ol::Person &person);
+/* After the game has turned a friend around: they drop that fight, and forget whom they had it with. Somebody who keeps
+ * their task goes on with what they do besides, such as driving. */
+void winBack(const ol::Person &person, const ol::Person &opponent, bool keepsTask);
+
+/* Ends what makeBrave and trainFriend did. They take no notice of a fight or a shot, and can be hurt again. */
+void makePeaceful(const ol::Person &person);
 
 /* Makes a friend fight well: also out of a vehicle, without shooting through the player. Whoever stays shoots from
  * where they stand. The others go after the enemies. */

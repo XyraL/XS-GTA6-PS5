@@ -341,7 +341,7 @@ constexpr Item items[] = {
     Submenu("Change it", picturePage).icon(icons::brush).about("All sliders and colours; then save it as your own"),
     Submenu("My film looks", lookFilesPage).icon(icons::laptop).about("Those you saved, and those from others"),
     Action("Save as my own look", save)
-        .needs(needs<pictureNeeds, typingNeeds>)
+        .needs(needs<pictureNeeds>)
         .about("Makes a file with what you see now, which you can share"),
     Action("Surprise me", surprise).needs(needs<pictureNeeds>).about("Mixes two of the looks below"),
     Action("Undo", goBack).needs(needs<pictureNeeds>).about("The picture as it was before the last look you chose"),

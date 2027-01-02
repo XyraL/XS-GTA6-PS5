@@ -1,6 +1,6 @@
 #include "online/rules.hpp"
 
-#include "common/slow_motion.hpp"
+#include "online/game_speed.hpp"
 #include "self/self.hpp"
 #include "weapon/carried.hpp"
 #include "world/density.hpp"
@@ -162,9 +162,8 @@ void followRules(const Player &player, int32_t streets) {
     if (vehicle) {
         followCarRules(player, vehicle);
     }
-    if (ruleNow(XL_RULE_SPEED) < whole && menu::natives::timeScale.isKnown()) {
-        slowMotion::useNow(static_cast<float>(ruleNow(XL_RULE_SPEED)) / static_cast<float>(whole));
-    }
+    const uint16_t speed = ruleNow(XL_RULE_SPEED);
+    keepGameSpeed(speed > 0 && speed < whole ? static_cast<float>(speed) / static_cast<float>(whole) : 1.0F);
 }
 
 void forgetRules() {
@@ -175,6 +174,7 @@ void forgetRules() {
     gameRun = 1;
     streetLimit = noStreetLimit;
     keepPace(0);
+    forgetGameSpeed();
 }
 
 } // namespace lan

@@ -9,13 +9,16 @@ namespace {
 
 constexpr Item items[] = {
     Section("The menu"),
-    Submenu("Customize Menu", customizeMenuPage).icon(icons::brush).about("Themes, colours, fonts, size and place of the menu"),
+    Submenu("Customize Menu", customizeMenuPage)
+        .icon(icons::brush)
+        .about("Themes, colours, fonts, size and place of the menu"),
     Submenu("Hotkeys", hotkeysPage).about("Hold R3 and press another button, without opening the menu"),
     Submenu("Quick wheel", quickWheelPage)
         .about("Up to eight rows of the menu at hand while you play; Triangle on a row puts it there"),
-    Toggle("Search with R3", config.search)
-        .needs(needs<typingNeeds>)
-        .about("Finds rows by their name, on this page and the pages below it"),
+    Toggle("Search with R3", config.search).about("Finds rows by their name, on this page and the pages below it"),
+    Toggle("Keyboard of the PS5", config.systemKeyboard)
+        .needs(needs<systemKeyboardNeeds>)
+        .about("Has every letter, but the game stops while it is open. Off is our own, and you play on"),
     Section("Your mods"),
     Submenu("Active mods", activeModsPage).about("All that is on now, from every page; switch it off here"),
     Action("Disable all mods", switchAllOff)

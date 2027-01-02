@@ -6,9 +6,12 @@
 
 #include "animations/people.hpp"
 #include "bodyguard/followers.hpp"
+#include "bodyguard/lookalike.hpp"
 #include "common/fight.hpp"
+#include "common/parts_abi.hpp"
 #include "self/outfits.hpp"
 
+#include <cstring>
 #include <map>
 #include <set>
 #include <utility>
@@ -587,6 +590,257 @@ TEST(aGuardWhoTurnsIsStoppedAndThenSentAway) {
     test::press(buttons::circle);
 }
 
+namespace {
+
+/* What the game does when somebody shoots, and what the menu does about it. */
+struct Shots {
+    using StopNow = test::Recorded<menu::natives::pedStopNow>;
+    using ForgetTarget = test::Recorded<menu::natives::pedForgetTarget>;
+    using ForgetHurt = test::Recorded<menu::natives::entityForgetHurt>;
+
+    static inline std::set<uint64_t> shooters;
+    static inline std::map<uint64_t, Handle> targets;
+
+    static void use() {
+        shooters.clear();
+        targets.clear();
+        StopNow::use();
+        ForgetTarget::use();
+        ForgetHurt::use();
+        test::put(
+            menu::natives::pedShooting,
+            +[](NativeContext *context) { context->result[0].u = shooters.contains(context->args[0].u) ? 1 : 0; });
+        test::put(
+            menu::natives::pedTarget, +[](NativeContext *context) {
+                const Handle target = targets[context->args[0].u];
+                context->result[0].u = target.lo;
+                context->result[1].u = target.hi;
+            });
+    }
+
+    /* For one frame. */
+    static void shoot(const Person &person) {
+        shooters.insert(person.handle().lo);
+        test::frame();
+        shooters.clear();
+    }
+
+    static void aim(const Person &person, const Person &target) { targets[person.handle().lo] = target.handle(); }
+};
+
+/* What is set for a person, by the number of the flag. */
+struct CombatFlags {
+    static inline std::map<std::pair<uint64_t, uint64_t>, uint64_t> values;
+
+    static void use() {
+        values.clear();
+        test::put(
+            menu::natives::pedCombatFlag,
+            +[](NativeContext *context) { values[{context->args[0].u, context->args[2].u}] = context->args[3].u; });
+    }
+
+    static bool isOn(const Person &person, uint64_t flag) { return values[{person.handle().lo, flag}] != 0; }
+};
+
+/* So that a guard counts as somebody who follows the player. */
+void letThemBeFound() {
+    test::put(menu::addresses::crewMember, +[](uint32_t /*id*/) -> uintptr_t { return 0; });
+    test::put(menu::values::crewMemberCrew, 0x14);
+    test::put(menu::values::crewMemberCrews, 0x18);
+}
+
+} // namespace
+
+TEST(aGuardWhomAShotTurnsAroundIsTakenBackAtOnce) {
+    using Ignore = test::Recorded<menu::natives::pedIgnoreEvents>;
+    meet(PersonGroup::None);
+    const Person guard = Street::person(0);
+    const Player player = Player::current();
+    Shots::use();
+    Ignore::use();
+    while (tickNumber() % 30 != 1) {
+        test::frame();
+    }
+    Ignore::count = 0;
+    Shots::shoot(player);
+    CHECK_EQUAL(Ignore::count, 1); /* something else may have switched it off */
+    CHECK_EQUAL(Ignore::args[0].u, guard.handle().lo);
+    CHECK_EQUAL(Ignore::args[2].u, 1U);
+    letFight(guard, player);
+    test::frames(6);
+    CHECK_EQUAL(Shots::StopNow::count, 1);
+    CHECK_EQUAL(Shots::StopNow::args[0].u, guard.handle().lo);
+    CHECK_EQUAL(Shots::ForgetTarget::args[0].u, guard.handle().lo);
+    CHECK_EQUAL(Shots::ForgetTarget::args[2].u, player.handle().lo);
+    CHECK_EQUAL(Shots::ForgetHurt::args[0].u, guard.handle().lo);
+    fights.clear();
+    test::frames(60);
+    CHECK_EQUAL(Shots::StopNow::count, 1);
+    CHECK(!Street::isGone(guard));
+    leave();
+}
+
+TEST(aGuardWhoShootsAtThePlayerIsTakenBack) {
+    const Person other = meet(PersonGroup::None);
+    const Person guard = Street::person(0);
+    const Player player = Player::current();
+    Shots::use();
+    Shots::shoot(player);
+    Shots::aim(guard, player);
+    test::frames(60);
+    CHECK_EQUAL(Shots::StopNow::count, 0); /* whom they follow is a target too */
+    Shots::shoot(guard);
+    Shots::aim(guard, other);
+    Shots::shoot(guard);
+    Shots::aim(guard, player);
+    Shots::shoot(guard);
+    test::frames(30);
+    CHECK_EQUAL(Shots::StopNow::count, 0); /* one shot may be a mistake */
+    Shots::shoot(guard);
+    test::frames(6);
+    CHECK_EQUAL(Shots::StopNow::count, 1);
+    test::frames(60);
+    CHECK_EQUAL(Shots::StopNow::count, 1);
+    leave();
+}
+
+TEST(aGuardInACarStaysThereWhenTheyAreTakenBack) {
+    meet(PersonGroup::None);
+    const Person guard = Street::person(0);
+    Shots::use();
+    Street::StopTasks::use();
+    Street::sit(guard, Street::addCar(), seats::passenger);
+    letFight(guard, Player::current());
+    test::frames(30);
+    CHECK_EQUAL(Shots::StopNow::count, 0); /* it throws them out */
+    CHECK_EQUAL(Street::StopTasks::count, 1);
+    CHECK_EQUAL(Shots::ForgetTarget::count, 1);
+    fights.clear();
+    leave();
+}
+
+TEST(turnsThatAreLongAgoDoNotCount) {
+    meet(PersonGroup::None);
+    const Person guard = Street::person(0);
+    for (int32_t i = 0; i < 5; i++) {
+        letFight(guard, Player::current());
+        test::frames(30);
+        fights.clear();
+        test::frames(1800);
+    }
+    CHECK(!Street::isGone(guard));
+    leave();
+}
+
+TEST(whoeverIsSentAwayIsNoFighterAnyMore) {
+    constexpr uint64_t alwaysFight = 7;
+    constexpr uint64_t alwaysFlee = 8;
+    using Ignore = test::Recorded<menu::natives::pedIgnoreEvents>;
+    using Skill = test::Recorded<menu::natives::pedCombatSkill>;
+    using Wander = test::Recorded<menu::natives::pedWander>;
+    CombatFlags::use();
+    meet(PersonGroup::None);
+    CombatFlags::use();
+    const Person guard = spawnAnother();
+    CHECK(CombatFlags::isOn(guard, alwaysFight));
+    CHECK(!CombatFlags::isOn(guard, alwaysFlee));
+    Shots::use();
+    Ignore::use();
+    Skill::use();
+    Wander::use();
+    letThemBeFound();
+    CHECK(test::choose("Manage guards"));
+    CHECK(test::choose("Send away"));
+    CHECK_EQUAL(Wander::count, 2);
+    CHECK(!CombatFlags::isOn(guard, alwaysFight));
+    CHECK(CombatFlags::isOn(guard, alwaysFlee));
+    CHECK_EQUAL(Skill::args[2].u, 0U);
+    CHECK_EQUAL(Ignore::args[2].u, 1U);
+
+    /* A shot next to them still turns one around. */
+    Shots::shoot(Player::current());
+    letFight(guard, Player::current());
+    test::frames(31);
+    CHECK_EQUAL(Shots::StopNow::count, 1);
+    CHECK_EQUAL(Shots::StopNow::args[0].u, guard.handle().lo);
+    CHECK_EQUAL(Wander::count, 3); /* and then they walk on */
+    fights.clear();
+    test::frames(60);
+    CHECK(!Street::isGone(guard));
+    CHECK_EQUAL(Shots::StopNow::count, 1);
+    Street::place(2, fake::playerPosition + Vec3{.x = 130.0F});
+    test::frames(31);
+    CHECK(Street::isGone(guard));
+    CHECK(!Street::isGone(Street::person(0)));
+    test::press(buttons::circle);
+}
+
+TEST(whoeverIsSentAwayHasNoWeapon) {
+    struct Item { /* as the game keeps it */
+        uint8_t unknown1[0x38];
+        const uint32_t *info;
+        uint8_t unknown2[0x8];
+        const void *type;
+        uint8_t unknown3[0x8];
+        uint32_t carrier;
+        uint32_t owner;
+    };
+    constexpr uint32_t bagNumber = 7;
+    static int32_t taken;
+    static InventoryData bag;
+    static const InventoryData *component[4];
+    static const uintptr_t weaponType = 0;
+    static const uint32_t info[] = {0, 0, static_cast<uint32_t>(Weapon::KloseK17), 0};
+    static const Item item = {.info = info, .type = &weaponType, .carrier = bagNumber};
+    static const Item *const items[] = {&item};
+    meet(PersonGroup::None);
+    letThemBeFound();
+    taken = 0;
+    bag.owner = bagNumber;
+    bag.count = 1;
+    bag.items = reinterpret_cast<uintptr_t>(items);
+    component[3] = &bag;
+    test::put(addresses::inventoryOf, +[](uint32_t /*number*/) { return reinterpret_cast<uintptr_t>(component); });
+    test::put(menu::addresses::weaponItem, &weaponType);
+    test::Recorded<menu::natives::inventoryPutAway>::use();
+    test::Recorded<menu::natives::pedWander>::use();
+    test::put(
+        menu::natives::pedRemoveItem, +[](NativeContext *context) {
+            CHECK_EQUAL(context->args[0].u, Street::person(0).handle().lo);
+            taken++;
+        });
+    CHECK(test::choose("Manage guards"));
+    CHECK(test::choose("Send away"));
+    CHECK_EQUAL(taken, 1);
+    test::frames(31);
+    CHECK_EQUAL(taken, 2); /* one that was given to them may arrive late */
+    CHECK_EQUAL(test::Recorded<menu::natives::inventoryPutAway>::count, 0);
+    test::press(buttons::circle);
+}
+
+TEST(aGuardWhomTheGameKeepsIsDeletedAgain) {
+    static int32_t tries;
+    static uintptr_t kept;
+    meet(PersonGroup::None);
+    const Person guard = Street::person(0);
+    tries = 0;
+    kept = guard.object();
+    test::put(addresses::entityDelete, +[](uintptr_t object) { tries += object == kept ? 1 : 0; });
+    Shots::use();
+    test::Recorded<menu::natives::pedWander>::use();
+    CHECK(test::choose("Manage guards"));
+    CHECK(test::choose("Delete this guard"));
+    CHECK_EQUAL(tries, 1);
+    test::frames(31);
+    CHECK_EQUAL(tries, 2);
+    CHECK(test::choose("Delete this guard"));
+    CHECK_EQUAL(test::game.help, "There is no bodyguard with that number.");
+    test::frames(300);
+    CHECK_EQUAL(tries, 6);
+    CHECK_EQUAL(test::Recorded<menu::natives::pedWander>::count, 1); /* at least they are harmless */
+    test::press(buttons::circle);
+}
+
 TEST(theEnemyNextToThePlayerComesFirst) {
     constexpr Vec3 far = {.x = 30.0F};
     const Person near = meet(PersonGroup::None);
@@ -791,6 +1045,39 @@ TEST(newGuardsGetRandomClothesOfTheirModel) {
     test::frames(20);
     CHECK_EQUAL(Wear::count, 1);
     leave();
+}
+
+TEST(onlyGuardsWithTheSameKindOfBodyLookLikeMe) {
+    constexpr uint64_t jason = hashOf("player_story000_01");
+    constexpr size_t archetypeField = 0x20;
+    constexpr size_t modelField = 0x60;
+    alignas(8) static uint8_t own[0x80];
+    alignas(8) static uint8_t lists[0x80];
+    const void *const type = own;
+    const uint64_t outfit = 7;
+    openLooks();
+    std::memcpy(own + modelField, &jason, sizeof jason);
+    std::memcpy(fake::playerObject + archetypeField, &type, sizeof type);
+    std::memcpy(lists, &outfit, sizeof outfit);
+    test::put(menu::natives::partListOpen, +[](NativeContext *context) { context->result[0].u = 0; });
+    test::put(menu::addresses::partLists, static_cast<uint8_t *>(lists));
+    test::put(menu::addresses::partListLoad, +[](uint32_t, int32_t, menu::abi::PartListLoadOptions) { return true; });
+    test::putRest(needs<Lookalike::needs>);
+
+    Street::setModel(hashOf("player_story000_00"));
+    CHECK(test::choose("Look like me"));
+    CHECK_EQUAL(test::game.help, "Your look only fits guards with a body like yours.");
+    test::frames(20);
+    CHECK_EQUAL(Wear::count, 0);
+
+    Street::setModel(jason);
+    CHECK(test::choose("Look like me"));
+    test::frames(20);
+    CHECK_EQUAL(Wear::count, 2);
+    Street::setModel(0);
+    const void *const nothing = nullptr;
+    std::memcpy(fake::playerObject + archetypeField, &nothing, sizeof nothing);
+    closeLooks();
 }
 
 TEST(theGunsOfAllGuardsChangeTogether) {

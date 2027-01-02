@@ -1,5 +1,6 @@
 #include "check.hpp"
 #include "fake_keyboard.hpp"
+#include "fake_system_keyboard.hpp"
 #include "game.hpp"
 #include "menu.hpp"
 
@@ -13,9 +14,8 @@ using fake::Keyboard;
 
 namespace {
 
-void startWithKeyboard(const char *settings = nullptr) {
+void startWithMenu(const char *settings = nullptr) {
     test::start(settings);
-    Keyboard::use();
     test::openMenu();
 }
 
@@ -27,7 +27,7 @@ void searchFor(const char *text) {
 } // namespace
 
 TEST(findsRowsOnThePageAndBelowIt) {
-    startWithKeyboard();
+    startWithMenu();
     searchFor("car");
     CHECK(test::shows(">Search: car<"));
     CHECK(test::shows(">Cars<")); /* the page they are on */
@@ -41,7 +41,7 @@ TEST(findsRowsOnThePageAndBelowIt) {
 }
 
 TEST(aFoundRowWorks) {
-    startWithKeyboard();
+    startWithMenu();
     searchFor("flag");
     const bool before = test::flag;
     test::press(buttons::cross);
@@ -49,18 +49,19 @@ TEST(aFoundRowWorks) {
 }
 
 TEST(aFoundRowKeepsItsPicture) {
-    startWithKeyboard();
+    startWithMenu();
     searchFor("car b");
     CHECK_EQUAL(selectedItem()->context<Texture>().name, 0xB1U);
     CHECK(test::shows(">Car B<"));
 }
 
 TEST(searchingAgainStartsAtTheSamePage) {
-    startWithKeyboard();
+    startWithMenu();
     searchFor("car");
     test::press(buttons::padDown);
-    searchFor("speed");
-    CHECK(Keyboard::start == u"car");
+    test::press(buttons::r3);
+    CHECK_EQUAL(Keyboard::text(), "car");
+    Keyboard::confirm("speed");
     CHECK(test::shows(">Speed<"));
     CHECK(!test::shows(">Car A<"));
     test::press(buttons::circle);
@@ -68,7 +69,7 @@ TEST(searchingAgainStartsAtTheSamePage) {
 }
 
 TEST(tellsWhenNothingIsFound) {
-    startWithKeyboard();
+    startWithMenu();
     searchFor("xyz");
     CHECK(test::shows(">Nothing found<"));
     test::press(buttons::cross);
@@ -77,17 +78,31 @@ TEST(tellsWhenNothingIsFound) {
 }
 
 TEST(theMenuWaitsForTheKeyboard) {
-    startWithKeyboard();
+    startWithMenu();
     test::press(buttons::r3);
-    CHECK_EQUAL(Keyboard::opened, 1);
-    test::press(buttons::circle); /* on the keyboard */
+    CHECK(isTyping());
+    CHECK(!test::shows("Main Page"));
     CHECK(isMenuOpen());
+    test::frame(buttons::circle); /* on the keyboard */
+    CHECK(!isTyping());
+    test::frame(buttons::circle);
+    test::frames(3);
+    CHECK(test::shows("Main Page"));
+    test::press(buttons::circle);
+    CHECK(!isMenuOpen());
+}
 
-    /* The HUD may be gone behind the keyboard. */
+/* The HUD may be gone behind the keyboard of the console. */
+TEST(theMenuWaitsForTheKeyboardOfTheConsole) {
+    test::start("system_keyboard=1\n");
+    fake::SystemKeyboard::use();
+    test::openMenu();
+    test::press(buttons::r3);
+    CHECK_EQUAL(fake::SystemKeyboard::opened, 1);
     test::game.isHudVisible = false;
     test::frames(100);
     CHECK(isMenuOpen());
-    Keyboard::cancel();
+    fake::SystemKeyboard::cancel();
     test::frame(buttons::circle);
     CHECK(isMenuOpen());
     test::game.isHudVisible = true;
@@ -97,8 +112,10 @@ TEST(theMenuWaitsForTheKeyboard) {
     CHECK(!isMenuOpen());
 }
 
-TEST(theOpenComboEndsALostKeyboard) {
-    startWithKeyboard();
+TEST(theOpenComboEndsALostKeyboardOfTheConsole) {
+    test::start("system_keyboard=1\n");
+    fake::SystemKeyboard::use();
+    test::openMenu();
     test::press(buttons::r3);
     test::frames(3);
     CHECK(isTyping());
@@ -108,26 +125,26 @@ TEST(theOpenComboEndsALostKeyboard) {
 }
 
 TEST(onlyATapSearches) {
-    startWithKeyboard();
+    startWithMenu();
     CHECK_EQUAL(test::frame(buttons::r3) & buttons::r3, buttons::r3);
     for (int32_t i = 0; i < 40; i++) {
         test::frame(buttons::r3);
     }
     test::frame();
-    CHECK_EQUAL(Keyboard::opened, 0);
+    CHECK(!isTyping());
 
     test::frame(buttons::r3);
     test::frame(buttons::r3 | buttons::padRight); /* closes the menu */
     test::frame();
     CHECK(!isMenuOpen());
-    CHECK_EQUAL(Keyboard::opened, 0);
+    CHECK(!isTyping());
 }
 
 TEST(searchingCanBeSwitchedOff) {
-    startWithKeyboard("search_r3=0\n");
+    startWithMenu("search_r3=0\n");
     CHECK_EQUAL(test::frame(buttons::r3) & buttons::r3, 0U);
     test::frame();
-    CHECK_EQUAL(Keyboard::opened, 0);
+    CHECK(!isTyping());
 }
 
 /* --- What is found --------------------------------------------------------------------------- */

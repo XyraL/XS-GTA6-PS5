@@ -111,14 +111,13 @@ TEST(writesWhatThePlayerTypes) {
         return text;
     };
     openMenuInCar();
-    fake::Keyboard::use();
     CHECK(test::choose("Plates"));
     CHECK(test::choose("Write my own plate"));
-    CHECK(fake::Keyboard::title == u"License plate");
+    CHECK_EQUAL(fake::Keyboard::title(), "License plate");
     fake::Keyboard::confirm("zi\u00e9-06 and more");
     CHECK_EQUAL(shown(), "ZI__06_A");
     CHECK(test::choose("Write my own plate"));
-    CHECK(fake::Keyboard::start == u"ZI  06 A");
+    CHECK_EQUAL(fake::Keyboard::text(), "ZI  06 A");
     fake::Keyboard::confirm("vice");
     CHECK_EQUAL(shown(), "__VICE__");
     test::press(test::openCombo);

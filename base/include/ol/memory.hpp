@@ -43,6 +43,11 @@ template <typename T> bool write(uintptr_t address, const typename Same<T>::Type
     return writeBytes(address, &value, sizeof value);
 }
 
+/* Keeps a number of the game as it is while the game writes another one again and again: it is also written from the
+ * hooks on the other threads of the game. Call it in every frame in which it should stay. Returns false for a place
+ * outside the game's own file, and when there are too many. */
+bool hold(uintptr_t address, float value);
+
 /* Reads a pointer, or 0 when it does not point at readable memory. */
 [[nodiscard]] uintptr_t readPointer(uintptr_t address);
 

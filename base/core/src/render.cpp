@@ -4,6 +4,7 @@
 #include "core/explanation.hpp"
 #include "core/hud.hpp"
 #include "core/images.hpp"
+#include "core/keyboard.hpp"
 #include "core/panel.hpp"
 #include "core/play.hpp"
 #include "core/view.hpp"
@@ -80,12 +81,6 @@ struct RowStyle {
     uint32_t value;
     TextFont font;
 };
-
-/* A line of text goes in the middle of a box. */
-Box textLine(const Box &box, int32_t size) {
-    constexpr float lineHeight = 1.45F; /* of the font size */
-    return box.moved(0.0F, (box.height - (static_cast<float>(size) * lineHeight)) * 0.5F);
-}
 
 int32_t fontSize(const Panel &panel, float size) {
     return static_cast<int32_t>(panel.content * size);
@@ -1073,6 +1068,7 @@ Atomic<uint32_t> lastRender;
 void dropObjects() {
     complete.store(false);
     objects.forget();
+    forgetKeyboardObjects();
     for (const Feature *feature : menuDefinition.features) {
         if (feature->hudGone) {
             feature->hudGone();
@@ -1119,6 +1115,7 @@ void renderMenu(const void *holder) {
         }
     }
     objects.updateOverlay(view.overlay);
+    renderKeyboard(view.keyboard, view.theme);
     if (!view.menuOpen || !loaded || isGamePaused()) {
         objects.hideMenu();
         return;

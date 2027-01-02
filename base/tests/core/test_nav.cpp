@@ -393,8 +393,6 @@ TEST(crossOnANumberAsksForOne) {
     };
     static constexpr Page page = {.title = "Page", .items = items};
     Menu menu(page);
-    CHECK(!menu.tap(buttons::cross).typed);
-    menu.navigation.setTyping(true);
     CHECK(menu.step(buttons::cross, buttons::cross).typed == &items[0]);
     CHECK_EQUAL(changes, 0);
     menu.step(0);

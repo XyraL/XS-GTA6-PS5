@@ -165,11 +165,10 @@ TEST(findsAndJoinsGames) {
     Lan::frames(12);
     CHECK(test::shows("Bens game, 3 of 16"));
     CHECK(test::shows("Closed, 1 of 4, password"));
-    fake::Keyboard::use();
     CHECK(test::choose("Closed, 1 of 4, password"));
     Lan::frame();
     CHECK(Lan::take(Act::Join).empty()); /* it asks for the password first */
-    CHECK_EQUAL(fake::Keyboard::opened, 1);
+    CHECK(isTyping());
     fake::Keyboard::confirm("open sesame");
     Lan::frame();
     const auto closed = Lan::take(Act::Join);
@@ -184,7 +183,6 @@ TEST(findsAndJoinsGames) {
 
 TEST(joinsByAddress) {
     start();
-    fake::Keyboard::use();
     open("");
     Lan::frames(2);
     CHECK(test::choose("Join by address"));
@@ -310,7 +308,6 @@ TEST(tellsWhyFriendsCanNotCome) {
 
 TEST(joinsWithAFriendCode) {
     start();
-    fake::Keyboard::use();
     open("");
     Lan::frames(2);
     const std::string code = codeOf(farAway, "0000ABC");
@@ -353,7 +350,6 @@ TEST(joinsWithAFriendCode) {
 
 TEST(aCodeIsThePasswordAtHome) {
     start();
-    fake::Keyboard::use();
     open("");
     Lan::frames(2);
     CHECK(test::choose("Join by address"));
@@ -372,7 +368,6 @@ TEST(aCodeIsThePasswordAtHome) {
 
 TEST(asksAgainForAWrongPassword) {
     start();
-    fake::Keyboard::use();
     open("");
     Lan::frames(2);
     CHECK(test::choose("Join by address"));
@@ -381,8 +376,8 @@ TEST(asksAgainForAWrongPassword) {
     CHECK_EQUAL(Lan::take(Act::Join).size(), 1U);
     Lan::end(XL_WRONG_PASSWORD); /* so fast that no frame saw it joining */
     Lan::frames(3);
-    CHECK_EQUAL(fake::Keyboard::opened, 2);
-    CHECK(fake::Keyboard::title == u"Password of this game");
+    CHECK(isTyping());
+    CHECK_EQUAL(fake::Keyboard::title(), "Password of this game");
     fake::Keyboard::confirm("right");
     Lan::frame();
     const auto joined = Lan::take(Act::Join);
@@ -557,7 +552,6 @@ TEST(asksItsServersWhoIsThere) {
 
 TEST(serversAreAddedAndRemoved) {
     start();
-    fake::Keyboard::use();
     Lan::frames(2);
     open("My servers");
     CHECK(test::shows("No servers yet"));

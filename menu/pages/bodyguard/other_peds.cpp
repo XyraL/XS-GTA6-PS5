@@ -147,8 +147,20 @@ void equipAll(List<const Person> people) {
     }
 }
 
+void keepSentriesLoyal() {
+    const Player player = Player::current();
+    sentries.forgetGone();
+    for (const Person &sentry : sentries) {
+        keepLoyal(sentry);
+        if (isFighting(sentry, player)) {
+            winBack(sentry, player, false);
+        }
+    }
+}
+
 void frame() {
     constexpr uint32_t placeFrames = 15;
+    constexpr uint32_t loyalFrames = 30;
     constexpr float petSpacing = 1.5F; /* metres */
     if (wanted > 0) {
         spawnNext();
@@ -160,6 +172,9 @@ void frame() {
         sentries.forgetGone();
         equipAll(attackers);
         equipAll(sentries);
+    }
+    if (!sentries.isEmpty() && isTick(loyalFrames)) {
+        keepSentriesLoyal();
     }
     if (!pets.isEmpty() && isTick(placeFrames)) {
         pets.forgetGone();

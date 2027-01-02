@@ -1,66 +1,92 @@
 #pragma once
 
-#include "core/keyboard_abi.hpp"
+#include "core/keyboard.hpp"
 #include "game.hpp"
 
-#include <cstring>
 #include <string>
 
-/* The console's keyboard. */
+/* Types on the keyboard of the menu with the controller, as a player does. */
 
 namespace ol::fake {
 
 class Keyboard {
   public:
-    static void use() {
-        state_ = -1;
-        busy_ = 0;
-        screen_ = 0;
-        opened = 0;
-        test::put(addresses::keyboardOpen, open);
-        test::put(addresses::keyboardState, &state_);
-        test::put(addresses::keyboardBusy, &busy_);
-        test::put(addresses::keyboardText, text_);
-        test::put(addresses::systemScreen, &screen_);
-    }
-
-    /* The player confirms a text, which is there one frame later. */
+    /* Replaces what is there and confirms it. */
     static void confirm(const char *text) {
-        state_ = 1;
-        busy_ = 1;
-        test::frame();
-        std::strcpy(text_, text);
-        busy_ = 0;
-        test::frame();
+        clear();
+        type(text);
+        test::press(buttons::r2);
         test::frame();
     }
 
     static void cancel() {
-        state_ = 2;
-        test::frame();
+        test::press(buttons::circle);
         test::frame();
     }
 
-    static void showSystemScreen(bool isShown) { screen_ = isShown ? 1 : 0; }
+    static void clear() {
+        while (keyboardView().caret < static_cast<int32_t>(std::string(keyboardView().text).size())) {
+            test::press(buttons::r1);
+        }
+        while (keyboardView().letters > 0) {
+            test::press(buttons::square);
+        }
+    }
 
-    static inline int32_t opened;
-    static inline std::u16string title;
-    static inline std::u16string start;
+    /* Goes to the key of each letter and presses Cross. A letter without a key is left out. */
+    static void type(const std::string &text) {
+        for (size_t i = 0; i < text.size();) {
+            size_t size = 1;
+            while (i + size < text.size() && (static_cast<uint8_t>(text[i + size]) & 0xC0U) == 0x80) {
+                size++;
+            }
+            typeLetter(text.substr(i, size));
+            i += size;
+        }
+    }
+
+    static void goTo(int32_t row, int32_t column) {
+        while (isTyping() && keyboardView().row != row) {
+            test::press(buttons::padDown);
+        }
+        const int32_t across = row == letterRows ? columnsOfWideKey : 1;
+        while (isTyping() && keyboardView().column / across != column / across) {
+            test::press(buttons::padRight);
+        }
+    }
+
+    static std::string title() { return keyboardView().title; }
+    static std::string text() { return keyboardView().text; }
 
   private:
-    using Request = detail::KeyboardRequest;
-
-    static void open(const Request *request) {
-        opened++;
-        title = request->title;
-        start = request->start;
-        state_ = 0;
+    static void typeLetter(const std::string &letter) {
+        if (letter == " ") {
+            test::press(buttons::triangle);
+            return;
+        }
+        for (const bool symbols : {false, true}) {
+            for (const Shift shift : {Shift::Off, Shift::Once, Shift::On}) {
+                const KeyboardView layer = {.symbols = symbols, .shift = shift};
+                for (int32_t key = 0; key < letterRows * keyColumns; key++) {
+                    if (letterAt(layer, key / keyColumns, key % keyColumns) == letter) {
+                        use(layer);
+                        goTo(key / keyColumns, key % keyColumns);
+                        test::press(buttons::cross);
+                        return;
+                    }
+                }
+            }
+        }
     }
 
-    static inline int32_t state_;
-    static inline uint8_t busy_;
-    static inline uint8_t screen_;
-    static inline char text_[0x800];
+    static void use(const KeyboardView &layer) {
+        if (keyboardView().symbols != layer.symbols) {
+            test::press(buttons::l3);
+        }
+        while (keyboardView().shift != layer.shift) {
+            test::press(buttons::l2);
+        }
+    }
 };
 
 } // namespace ol::fake

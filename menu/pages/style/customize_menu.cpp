@@ -45,7 +45,6 @@ constexpr Item items[] = {
     Section("Name tag"),
     Toggle("Name tag", showsTag).icon(icons::star).about("A line in a corner while the menu is closed"),
     Action("Write my own text", typeTagText)
-        .needs(needs<typingNeeds>)
         .about("Your name instead of the name of the menu; leave it empty to get that back"),
     Choice("Corner", tagCorner, tagCornerNames),
     Toggle("Time", tagHasTime),

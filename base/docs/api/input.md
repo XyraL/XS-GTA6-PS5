@@ -31,14 +31,16 @@ stick there in this frame, wherever the player holds it.
 
 ## Typing a text
 
-`typeText` opens the console's keyboard, and calls you when the player confirms what they typed:
+`typeText` opens a keyboard on the screen, and calls you when the player confirms what they typed:
 
 ```cpp
 char name[longestTyped * 3 + 1];
 
 constexpr Item items[] = {
     Action("Type a name",
-           [] { typeText("Name", name, [](const char *text) { TextWriter(name).append(text); }); })
-        .needs(needs<typingNeeds>),
+           [] { typeText("Name", name, [](const char *text) { TextWriter(name).append(text); }); }),
 };
 ```
+
+The game goes on meanwhile. It sees no button, stick or trigger until the keyboard is closed, and the menu is hidden.
+*Keyboard of the PS5* in the settings uses the one of the console instead, which stops the game while it is open.

@@ -165,12 +165,8 @@ class Armed {
 
 Armed armed;
 
-void takeWeapons(const Entity &entity) {
-    for (const CarriedWeapon &carried : carriedWeapons(entity.asPerson())) {
-        if (!carried.putAway()) {
-            return;
-        }
-    }
+void disarm(const Entity &entity) {
+    takeWeapons(entity.asPerson());
 }
 
 /* --- Other ----------------------------------------------------------------------------------- */
@@ -275,8 +271,9 @@ constexpr Item items[] = {
         .onConfirm([] { pick.each([](const Entity &entity) { armed.give(entity); }); })
         .needs(needs<nearbyPick::needed, Inventory::weaponNeeds>)
         .about("Cross gives it to them; not to animals"),
-    action<pick, takeWeapons>("Take their weapons",
-                              needs<nearbyPick::needed, carriedNeeds, menu::natives::pedRemoveItem>),
+    action<pick, disarm>(
+        "Take their weapons",
+        needs<nearbyPick::needed, carriedNeeds, menu::natives::pedRemoveItem, menu::natives::inventoryPutAway>),
     Section("Switches"),
     NearbySwitch::item<frozen>("Freeze", needs<nearbyPick::needed, natives::entityFreeze>),
     NearbySwitch::item<invincible>("Invincible", needs<nearbyPick::needed, Entity::invincibleNeeds>),

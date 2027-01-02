@@ -447,7 +447,6 @@ TEST(announcementsAreLarge) {
 
 TEST(logsInAsAnAdmin) {
     start();
-    fake::Keyboard::use();
     Lan::join();
     Lan::frames(3);
     open("Admin");

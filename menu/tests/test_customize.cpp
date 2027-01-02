@@ -216,7 +216,6 @@ TEST(savesTheCarWithItsParts) {
 
 TEST(namesASlotOfTheGarage) {
     openCustomize();
-    fake::Keyboard::use();
     test::press(buttons::circle);
     test::choose("Garage Menu");
     test::choose("Save current car here");
@@ -228,7 +227,7 @@ TEST(namesASlotOfTheGarage) {
     CHECK(test::shows(">Empty<"));
     test::press(buttons::padLeft);
     test::choose("Name this slot");
-    CHECK(fake::Keyboard::start == u"Sunday car");
+    CHECK_EQUAL(fake::Keyboard::text(), "Sunday car");
     fake::Keyboard::confirm("");
     CHECK(!test::shows(">Sunday car<"));
     CHECK(!test::shows(">Empty<"));

@@ -437,7 +437,6 @@ TEST(savesABodyAndUsesItAgain) {
 
 TEST(namesASavedBody) {
     openBody();
-    fake::Keyboard::use();
     CHECK(test::choose("Save current body here"));
     CHECK(test::choose("Name this slot"));
     fake::Keyboard::confirm("Summer");

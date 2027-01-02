@@ -39,5 +39,6 @@ bool isLoading() {
 ```
 
 `memory::write<float>(address, value)` writes, and `memory::follow(address, 0x10, 0x280)` follows a chain of pointers.
+`memory::hold(address, value)` in every frame keeps a number that the game writes again and again.
 Null and wild addresses are refused: reads give 0, and writes give false. An address that looks right but is no longer
 in use still crashes the game, so read pointers again each time instead of keeping them.

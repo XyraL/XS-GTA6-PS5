@@ -1,6 +1,7 @@
 #include "core/preview.hpp"
 #include "core/texture_abi.hpp"
 
+#include "core/keyboard.hpp"
 #include "core/panel.hpp"
 #include "ol/game.hpp"
 #include "ol/native.hpp"
@@ -158,7 +159,8 @@ void updatePreview(const Navigation &navigation, const Theme &theme) {
         return;
     }
     const Navigation::Level &level = navigation.top();
-    wanted = navigation.isOpen() && theme.showsPictures ? pictureAt(*level.page, level.cursor) : Texture{};
+    wanted = navigation.isOpen() && !isKeyboardShown() && theme.showsPictures ? pictureAt(*level.page, level.cursor)
+                                                                              : Texture{};
     if (wanted.name == 0) {
         shown = {};
     } else {

@@ -2,7 +2,6 @@
 
 #include "core/controls.hpp"
 #include "ol/input.hpp"
-#include "ol/keyboard.hpp"
 #include "ol/overlay.hpp"
 
 namespace ol {
@@ -83,6 +82,7 @@ constexpr Setting settings[] = {
     {"open_left", config.openLeft, openLeftNames, firstOpenLeft},
     {"open_right", config.openRight, openRightNames, 0},
     {"search_r3", config.search, true},
+    {"system_keyboard", config.systemKeyboard, false},
     {"accent", config.theme.accent, accentNames, 0},
     {"header_picture", config.theme.picture, headerNames, 0},
     {"menu_style", config.theme.style, menuStyleNames, 0},
@@ -195,7 +195,7 @@ int32_t headerPicture(const Theme &theme) {
 }
 
 uint32_t searchButton() {
-    return config.search && areKnown(needs<typingNeeds>) ? buttons::r3 : 0;
+    return config.search ? buttons::r3 : 0;
 }
 
 uint32_t openComboButtons() {

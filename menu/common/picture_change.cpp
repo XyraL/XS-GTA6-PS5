@@ -54,6 +54,7 @@ BorrowedChange::Number *BorrowedChange::find() const {
 void BorrowedChange::reset() {
     shown_.reset();
     isLent_ = true;
+    isKept_ = false;
 }
 
 void BorrowedChange::show(const Number *numbers, uint32_t count) {

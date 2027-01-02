@@ -135,7 +135,7 @@ void Chauffeur::appear(const Person &person) {
         return;
     }
     driver_ = person;
-    setGroup(driver_, PersonGroup::Player);
+    keepLoyal(driver_);
     makeBrave(driver_);
     driver_.setInvincible(true);
     if (menu::natives::pedSeat.call<int32_t>(player) == seats::driver) {

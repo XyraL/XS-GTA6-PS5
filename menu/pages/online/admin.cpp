@@ -91,10 +91,9 @@ constexpr Item items[] = {
     Info("You are", writeLevel),
     Action("Log in as admin", logIn)
         .icon(icons::person)
-        .needs(needs<typingNeeds>)
         .about("With the password for admins from the host. It is kept for this server"),
     Section("Everybody"),
-    Action("Write an announcement", announce).needs(needs<typingNeeds>).about("Large, on the screen of everybody"),
+    Action("Write an announcement", announce).about("Large, on the screen of everybody"),
     Action("Bring everybody to you", [] { toAll(XL_COMMAND_BRING, 0, "They are on their way."); }).icon(icons::pin),
     Action("Hold everybody", [] { toAll(XL_COMMAND_FREEZE, 1, "Nobody can move now."); })
         .about("They cannot move until you let them go"),
@@ -111,7 +110,6 @@ constexpr Item items[] = {
                    }
                });
            })
-        .needs(needs<typingNeeds>)
         .about("Friends who know it can change the server settings in your games"),
     Info("Now", [](TextWriter &out) { out.append(ownPassword[0] != '\0' ? "Set" : "None"); }),
 };

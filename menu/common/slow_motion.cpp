@@ -9,6 +9,7 @@ constexpr float normal = 1.0F;
 
 float wantedNow = normal;
 float applied = normal;
+float shared = 0.0F; /* or 0 */
 
 } // namespace
 
@@ -21,13 +22,20 @@ void useNow(float scale) {
     wantedNow = scale < wantedNow ? scale : wantedNow;
 }
 
-/* The game sets the normal speed again by itself, for example after a cutscene. */
+void share(float scale) {
+    shared = menu::natives::timeScale.isKnown() ? scale : 0.0F;
+}
+
+/* The game sets the normal speed again by itself, for example after a cutscene. What slows it down is not wanted
+ * together with others. */
 void update() {
     constexpr uint32_t applyFrames = 30;
     useNow(scales[choice]);
-    const float wanted = wantedNow;
+    const bool isShared = shared > 0.0F;
+    const float wanted = isShared ? shared : wantedNow;
     wantedNow = normal;
-    if (wanted == applied && (wanted == normal || !isTick(applyFrames))) {
+    shared = 0.0F;
+    if (wanted == applied && ((wanted == normal && !isShared) || !isTick(applyFrames))) {
         return;
     }
     menu::natives::timeScale.call(wanted);

@@ -3,6 +3,7 @@
 #include "bodyguard/lookalike.hpp"
 #include "common/entity_box.hpp"
 #include "common/fixed_list.hpp"
+#include "common/people.hpp"
 #include "self/outfits.hpp"
 #include "weapon/weapon.hpp"
 
@@ -188,15 +189,27 @@ void wearChosen() {
     }
 }
 
+/* The head and the clothes of a woman do not fit the body of a man, or the other way round. */
+bool canLookLikePlayer(const Person &guard) {
+    const Sex mine = sexOf(Player::current().model());
+    const Sex theirs = sexOf(guard.model());
+    return !guard.isAnimal() && (mine == theirs || mine == Sex::Unknown || theirs == Sex::Unknown);
+}
+
 void dressLikeMe() {
     const People guards = chosenGuards();
+    bool isAnyLeftOut = false;
     for (const Person &guard : guards) {
-        if (!guard.isAnimal()) {
+        if (canLookLikePlayer(guard)) {
             dressLikePlayer(guard);
+        } else {
+            isAnyLeftOut = true;
         }
     }
     if (guards.isEmpty()) {
         showNobody();
+    } else if (isAnyLeftOut) {
+        showHelp("Your look only fits guards with a body like yours.");
     }
 }
 

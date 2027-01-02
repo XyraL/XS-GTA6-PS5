@@ -4,6 +4,7 @@
 #include "common/spawned.hpp"
 #include "common/topple.hpp"
 #include "self/story_partner.hpp"
+#include "self/wardrobe.hpp"
 
 using namespace ol;
 
@@ -16,7 +17,9 @@ bool holdSquare;
 
 /* --- Possess --------------------------------------------------------------------------------- */
 
-Person own; /* the player's own body while they are somebody else, or empty */
+Person own;    /* the player's own body while they are somebody else, or empty */
+Person became; /* whom they took over last. When the player is not that one, such as after loading a save, they are
+                  themselves again. */
 StoryPartner partner;
 
 enum class Wanted : uint8_t { Anybody, Animal };
@@ -50,41 +53,109 @@ bool become(const Person &person) {
     return menu::natives::playerBecome.call<bool>(0, person, 0, 0, 0);
 }
 
-/* An animal that was made for the player. */
-Person madeAnimal;
-bool isInMadeAnimal;
-Person leftAnimal; /* the one that goes away in a moment */
+/* Somebody, or an animal, who was made for the player. */
+Person madeBody;
+uint64_t madeModel;
+bool isInMadeBody;
+void (*beforeBecoming)();
+Person loadingFor; /* who gets the body that still loads, or empty */
+uint64_t loadingModel;
+Person leftBody; /* the one that goes away in a moment */
 
-void removeLeftAnimal() {
-    if (leftAnimal && Player::current() != leftAnimal) {
-        leftAnimal.remove();
+void removeLeftBody() {
+    if (leftBody && Player::current() != leftBody) {
+        leftBody.remove();
     }
-    leftAnimal = {};
+    leftBody = {};
 }
 
 /* It has its own mind back, and a tiger bites whoever stands beside it. So it is gone for everybody at once, although
  * the game needs a moment before it can really be taken away. */
-void makeHarmless(const Person &animal) {
-    menu::natives::pedIgnoreEvents.call(animal, true);
-    animal.stop();
-    animal.setFrozen(true);
-    animal.setVisible(false);
-    menu::natives::entityCollision.call(animal, false, 0, 1);
+void makeHarmless(const Person &body) {
+    menu::natives::pedIgnoreEvents.call(body, true);
+    body.stop();
+    body.setFrozen(true);
+    body.setVisible(false);
+    menu::natives::entityCollision.call(body, false, 0, 1);
 }
 
-void leaveMadeAnimal() {
+void leaveMadeBody() {
     constexpr uint32_t settleFrames = 30;
-    removeLeftAnimal();
-    isInMadeAnimal = false;
-    leftAnimal = madeAnimal;
-    madeAnimal = {};
-    makeHarmless(leftAnimal);
-    Scheduler::later({.frames = settleFrames}, removeLeftAnimal);
+    removeLeftBody();
+    isInMadeBody = false;
+    leftBody = madeBody;
+    madeBody = {};
+    if (leftBody) {
+        makeHarmless(leftBody);
+    }
+    Scheduler::later({.frames = settleFrames}, removeLeftBody);
 }
+
+/* After a save was loaded the body is gone, and somebody else may have its handle by now. */
+void forgetLostBody() {
+    if (madeBody.model() != madeModel) {
+        madeBody = {};
+    }
+}
+
+/* The game may give the player yet another body, such as for a save. Then nobody needs the made one any more. It gets
+ * some time, because a scene may do so just for a moment. */
+class Abandoned {
+  public:
+    void update(const Player &player) {
+        constexpr uint32_t settleFrames = 300;
+        if (!isInMadeBody || !player || player == madeBody) {
+            since_ = tickNumber();
+        } else if (tickNumber() - since_ > settleFrames) {
+            forgetLostBody();
+            leaveMadeBody();
+            own = {};
+            became = {};
+        }
+    }
+
+  private:
+    uint32_t since_ = 0;
+};
+
+Abandoned abandoned;
+
+/* With the whole body of somebody else, the player would see themselves walk around. So nobody sees their own body
+ * until they are back in it, or the game wants it for a scene. */
+class HiddenSelf {
+  public:
+    void update(const Player &player) {
+        constexpr uint32_t repeatFrames = 30;
+        const bool isWhole = isInMadeBody && player == madeBody && !player.isAnimal();
+        const Person wanted = isWhole ? own : Person();
+        if (hidden_.handle() && hidden_ != wanted) {
+            show();
+        }
+        if (wanted.handle() && (hidden_ != wanted || isTick(repeatFrames))) {
+            hidden_ = wanted;
+            hidden_.setVisible(false);
+        }
+    }
+
+    void show() {
+        if (hidden_) {
+            hidden_.setVisible(true);
+        }
+        hidden_ = {};
+    }
+
+    void forget() { hidden_ = {}; }
+
+  private:
+    Person hidden_;
+};
+
+HiddenSelf hiddenSelf;
 
 bool moveInto(const Person &person) {
     const Player before = Player::current();
-    if (!own.handle()) {
+    const bool isLeavingOwn = before != became || !own.handle();
+    if (isLeavingOwn) {
         partner.leave(before);
     }
     keep(before);
@@ -93,15 +164,22 @@ bool moveInto(const Person &person) {
         showHelp("You cannot possess them.");
         return false;
     }
-    if (isInMadeAnimal) {
-        leaveMadeAnimal();
+    if (isInMadeBody) {
+        if (isLeavingOwn) {
+            forgetLostBody();
+        }
+        leaveMadeBody();
     }
-    if (person == own) {
-        own = {};
-        partner.comeBack();
-    } else if (!own.handle()) {
+    if (isLeavingOwn) {
         own = before;
     }
+    became = person;
+    if (person == own) {
+        own = {};
+        became = {};
+        partner.comeBack();
+    }
+    allowNewOutfit();
     return true;
 }
 
@@ -124,28 +202,104 @@ void possessAnimal() {
     }
 }
 
-void goBack() {
-    if (!own.handle()) {
-        showHelp("You are in your own body.");
-    } else if (!own) {
-        showHelp("Your body is gone. Load your save to get it back.");
-    } else if (become(own)) {
-        own = {};
-        partner.comeBack();
-        if (isInMadeAnimal) {
-            leaveMadeAnimal();
+/* An own body that was on the way home walks on when the player is back in it. The game does not say so, and it is no
+ * use to stop them right away: they go on a moment later. So whoever walks without the player's doing has to stop. */
+class Freeing {
+  public:
+    void start(const Person &person) {
+        person_ = person;
+        startedAt_ = tickNumber();
+        place_ = person.position();
+        isSteered_ = false;
+    }
+
+    void update() {
+        constexpr uint32_t framesBetween = 15;
+        constexpr uint32_t steeredFrames = 60;
+        constexpr uint32_t mostFrames = 150;
+        constexpr float step = 0.3F; /* metres; a walk is about 0.8 in that time */
+        if (!person_.handle()) {
+            return;
         }
+        const uint32_t waited = tickNumber() - startedAt_;
+        if (waited > mostFrames || Player::current() != person_) {
+            person_ = {};
+            return;
+        }
+        isSteered_ = isSteered_ || isStickMoved();
+        if (!isTick(1) || waited == 0 || waited % framesBetween != 0) {
+            return;
+        }
+        const Vec3 place = person_.position();
+        const bool isMoving = (place - place_).horizontalLength() > step;
+        /* With the stick moved nobody knows who does it, so that is only for once. */
+        if (isMoving && (!isSteered_ || waited == steeredFrames) && !person_.vehicle()) {
+            person_.stop();
+        }
+        place_ = place;
+        isSteered_ = false;
+    }
+
+    void forget() { person_ = {}; }
+
+  private:
+    static bool isStickMoved() {
+        constexpr int32_t deadZone = 20;
+        const Stick stick = padInput().leftStick;
+        return stick.x > deadZone || stick.x < -deadZone || stick.y > deadZone || stick.y < -deadZone;
+    }
+
+    Person person_; /* or empty when there is nothing to do */
+    uint32_t startedAt_ = 0;
+    Vec3 place_;
+    bool isSteered_ = false; /* since the last look */
+};
+
+Freeing freeing;
+
+/* The game sends the character home once they are not the player. So they come to where the player is as somebody else,
+ * but not to an animal: that may be in the sea or in the air. */
+void bringOwnBody() {
+    constexpr float beside = 1.0F; /* metres */
+    const Player player = Player::current();
+    if (isInMadeBody && player == madeBody && !player.isAnimal()) {
+        own.setPosition(openPlaceAlong(player, player.right().horizontal() * beside));
     }
 }
 
-void animalAppeared(const Person &animal) {
-    if (!animal) {
-        showHelp("The animal did not load. Try again.");
-    } else if (moveInto(animal)) {
-        madeAnimal = animal;
-        isInMadeAnimal = true;
+void goBack() {
+    const char *const reason = isPlayingAsWhole() ? reasonToStay() : nullptr;
+    if (reason) {
+        showHelp(reason);
+    } else if (isInAnotherBody()) {
+        returnToOwnBody();
     } else {
-        animal.remove();
+        showHelp("You are in your own body.");
+    }
+}
+
+void bodyAppeared(const Person &person) {
+    const Person wanting = loadingFor;
+    loadingFor = {};
+    if (!person) {
+        showHelp("It did not load. Try again.");
+        return;
+    }
+    const char *const reason = reasonToStay();
+    if (reason || Player::current() != wanting) {
+        person.remove();
+        showHelp(reason ? reason : "You are somebody else now. Choose again.");
+        return;
+    }
+    if (beforeBecoming) {
+        beforeBecoming();
+    }
+    if (moveInto(person)) {
+        madeBody = person;
+        madeModel = loadingModel;
+        isInMadeBody = true;
+    } else {
+        person.remove();
     }
 }
 
@@ -289,6 +443,9 @@ void frame() {
     constexpr float holdSeconds = 1.0F;
     animalAttack.update(Player::current());
     partner.update();
+    freeing.update();
+    abandoned.update(Player::current());
+    hiddenSelf.update(Player::current());
     if (!holdSquare || !padInput().isHeld(buttons::square)) {
         heldSeconds = 0.0F;
         return;
@@ -302,9 +459,14 @@ void frame() {
 
 void reset() {
     own = {};
-    madeAnimal = {};
-    leftAnimal = {};
-    isInMadeAnimal = false;
+    became = {};
+    madeBody = {};
+    loadingFor = {};
+    leftBody = {};
+    isInMadeBody = false;
+    abandoned = {};
+    hiddenSelf.forget();
+    freeing.forget();
     animalAttack.forget();
     partner.forget();
     clones.forgetAll();
@@ -350,19 +512,55 @@ constexpr Item items[] = {
 } // namespace
 
 bool isInAnotherBody() {
-    return static_cast<bool>(own);
+    return own.handle() && Player::current() == became;
 }
 
-Person bodyLeftBehind() {
-    return own;
+Person ownBody() {
+    return isInAnotherBody() ? own : Player::current();
 }
 
-void playAsAnimal(uint64_t model) {
+const char *reasonToStay() {
+    const Player player = Player::current();
+    if (!player.isAlive()) {
+        return "Wait until you are alive again.";
+    }
+    if (player.vehicle()) {
+        return "Get out of the vehicle first.";
+    }
+    return Player::isTeleporting() ? "Wait until you are there." : nullptr;
+}
+
+bool returnToOwnBody() {
+    if (!own) {
+        showHelp("Your body is gone. Load your save to get it back.");
+        return false;
+    }
+    if (areKnown(needs<Person::reviveNeeds>) && !own.isAlive()) {
+        own.revive(); /* somebody may have killed it meanwhile */
+    }
+    bringOwnBody();
+    if (!become(own)) {
+        showHelp("You cannot go back now. Try again.");
+        return false;
+    }
+    hiddenSelf.show();
+    freeing.start(own);
+    own = {};
+    became = {};
+    partner.comeBack();
+    if (isInMadeBody) {
+        leaveMadeBody();
+    }
+    allowNewOutfit();
+    return true;
+}
+
+bool playAsWhole(uint64_t model, void (*before)()) {
     constexpr float distance = 2.0F; /* metres */
     const Player player = Player::current();
-    if (player.vehicle()) {
-        showHelp("Get out of the vehicle first.");
-        return;
+    if (const char *const reason = reasonToStay()) {
+        showHelp(reason);
+        return false;
     }
     const Vec3 forward = player.forward().horizontal();
     const PersonRequest request = {
@@ -370,23 +568,28 @@ void playAsAnimal(uint64_t model) {
         .position = openPlaceAlong(player, forward * distance),
         .forward = forward,
     };
-    if (!requestPerson(request, animalAppeared)) {
+    if (!requestPerson(request, bodyAppeared)) {
         showHelp("Wait for the last one to appear.");
+        return false;
     }
+    beforeBecoming = before;
+    loadingFor = player;
+    loadingModel = model;
+    return true;
 }
 
-bool isPlayingAsAnimal() {
-    return isInMadeAnimal && Player::current() == madeAnimal; /* it is over when they load a save */
+bool isPlayingAsWhole() {
+    return isInMadeBody && Player::current() == madeBody; /* it is over when they load a save */
 }
 
-void endPlayingAsAnimal() {
-    goBack();
+bool isBodyLoading() {
+    return static_cast<bool>(loadingFor.handle());
 }
 
-const OffsetId *const playAsAnimalNeeds =
-    needs<menu::natives::playerBecome, natives::entityKeep, personNeeds, Entity::removeNeeds, natives::pedStopTasks,
-          natives::entityFreeze, natives::entityVisible, menu::natives::entityCollision, menu::natives::pedIgnoreEvents,
-          StoryPartner::needs>;
+const OffsetId *const playAsWholeNeeds =
+    needs<menu::natives::playerBecome, natives::entityKeep, personNeeds, Entity::removeNeeds, Entity::moveNeeds,
+          natives::pedStopTasks, natives::entityFreeze, natives::entityVisible, menu::natives::entityCollision,
+          menu::natives::pedIgnoreEvents, StoryPartner::needs>;
 
 const Feature possessFeature = {.settings = settings, .init = reset, .frame = frame};
 

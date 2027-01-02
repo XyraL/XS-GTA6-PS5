@@ -1,5 +1,5 @@
 #pragma once
-#include "core/keyboard.hpp"
+#include "ol/keyboard.hpp"
 namespace ol::detail {
 /* What the game needs to open it. */
 struct KeyboardRequest {

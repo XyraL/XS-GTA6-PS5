@@ -93,7 +93,6 @@ constexpr Item items[] = {
         .about("Keeps the model and its parts in the menu settings; asks before it replaces another"),
     Action("Spawn saved car", spawn).needs(needs<vehicleNeeds, Vehicle::partNeeds>),
     Action("Name this slot", [] { typeSlotName(names[chosenPlace()]); })
-        .needs(needs<typingNeeds>)
         .about("The slot shows this name instead of the vehicle's"),
     Action("Clear this slot", clear),
 };

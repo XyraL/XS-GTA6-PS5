@@ -211,13 +211,10 @@ constexpr Item serverItems[] = {
     Info("Address", [](TextWriter &out) { out.append(servers[chosen].address); }),
     Info("Password", [](TextWriter &out) { out.append(servers[chosen].password[0] != '\0' ? "Set" : "None"); }),
     Section("Change"),
-    Action("Change name", changeName).needs(needs<typingNeeds>),
-    Action("Change address", changeAddress).needs(needs<typingNeeds>),
-    Action("Change password", changePassword)
-        .needs(needs<typingNeeds>)
-        .about("The one that the server asks for. Leave it empty for none"),
+    Action("Change name", changeName),
+    Action("Change address", changeAddress),
+    Action("Change password", changePassword).about("The one that the server asks for. Leave it empty for none"),
     Action("Change password for admins", changeAdminPassword)
-        .needs(needs<typingNeeds>)
         .about("From the host, when you look after that game too. Leave it empty for none"),
     Action("Remove", removeServer).icon(icons::cross).about("Only from this list. The server itself stays"),
 };
@@ -261,10 +258,7 @@ void writeRows() {
         serverRows.add(Info("No servers yet", nullptr).about("Add one, or join by address: it is kept here then"));
     }
     serverRows.add(Section("List"));
-    serverRows.add(Action("Add a server", addServer)
-                       .icon(icons::plus)
-                       .needs(needs<typingNeeds>)
-                       .about("With its address or its friend code"));
+    serverRows.add(Action("Add a server", addServer).icon(icons::plus).about("With its address or its friend code"));
     serverRows.add(Action("Ask them again", searchAll).about("Shows who answers and how many players are there"));
     serversPage.items = serverRows;
 }

@@ -68,7 +68,7 @@ void park(int32_t slot, const Vec3 &least, const Vec3 &most) {
 }
 
 void openPage(const char *page) {
-    test::start();
+    test::start("search_r3=0\n"); /* these mods use R3 */
     Attach::use();
     Detach::use();
     Attached::use();

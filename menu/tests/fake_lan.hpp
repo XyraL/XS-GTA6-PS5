@@ -24,6 +24,7 @@ class FakeLan {
 
     static constexpr float second = 1.0F;
     static constexpr float step = 1.0F / 30.0F;
+    static constexpr float legStrength = 20.0F; /* metres per second, in each second */
     static constexpr uint8_t me = 0;
     static constexpr uint64_t human = ol::hashOf("player_story000_01");
 
@@ -32,7 +33,9 @@ class FakeLan {
         ol::Vec3 velocity;
         ol::Vec3 spin;
         ol::Vec3 goal;
-        float pace = 0.0F; /* metres per second, or 0 without a goal */
+        ol::Vec3 legs;     /* metres per second, by which they walk right now */
+        float pace = 0.0F; /* the same that they want, or 0 without a goal */
+        float rate = 1.0F; /* by which they are quicker */
         int32_t health = 200;
         bool isVisible = true;
         bool isInvincible = false;
@@ -84,6 +87,9 @@ class FakeLan {
                 body.pace = speeds[static_cast<int32_t>(context->args[4].f)];
                 walks++;
             });
+        put(
+            menu::natives::pedMoveRate,
+            +[](ol::NativeContext *context) { bodies[context->args[0].u].rate = context->args[2].f; });
         put(ol::natives::pedStopTasks, +[](ol::NativeContext *context) { bodies[context->args[0].u].pace = 0.0F; });
         put(
             ol::natives::entityHealth,
@@ -256,8 +262,12 @@ class FakeLan {
             if (body.pace > 0.0F) {
                 const ol::Vec3 way = (body.goal - place).horizontal();
                 const ol::Vec3 pushed = body.velocity;
-                const ol::Vec3 own = way.normalized() * (way.length() > 0.3F ? body.pace : 0.0F);
-                const ol::Vec3 velocity = pushed.length() > 0.0F ? pushed : own;
+                const ol::Vec3 own = way.normalized() * (way.length() > 0.3F ? body.pace * body.rate : 0.0F);
+                const ol::Vec3 change = own - body.legs;
+                const float most = legStrength * step;
+                body.legs = change.length() > most ? body.legs + (change.normalized() * most) : own;
+                const ol::Vec3 velocity = pushed.length() > 0.0F ? pushed : body.legs;
+                body.legs = velocity;
                 Street::place(slot, place + (velocity * step));
                 body.velocity = {};
                 continue;

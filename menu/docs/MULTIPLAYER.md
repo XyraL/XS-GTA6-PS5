@@ -52,7 +52,7 @@ What counts for everybody. The host can change them at any time, and they are ke
 | World | Time, weather, length of a day, traffic, police, speed limit |
 | Fun | Jump, run, faster cars, endless ammo, nobody can die, slow motion |
 
-In the chat, `/me` and `/do` are for what you act, and `/ooc` goes to everybody.
+To write, pick **Write a message**. The game goes on while you type. In the chat, `/me` and `/do` are for what you act, and `/ooc` goes to everybody.
 
 ## Admins
 

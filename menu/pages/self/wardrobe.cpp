@@ -684,7 +684,6 @@ constexpr Item items[] = {
         .needs(clothesNeeds)
         .about("An outfit for women only fits a woman, and one for men only a man"),
     Action("Name this slot", [] { typeSlotName(outfitNames[outfitNumber - 1]); })
-        .needs(needs<typingNeeds>)
         .about("The slot shows this name as long as there is an outfit in it"),
     Action("Clear this slot", clearOutfit),
 };

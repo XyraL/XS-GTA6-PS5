@@ -191,12 +191,12 @@ void writePage() {
               }).needs(mapNeeds));
     items.add(Section("Save as a file"));
     items.add(Action("Save what I spawned as a map", saveMap)
-                  .needs(needs<xmlFiles::maps::needs, typingNeeds, menu::natives::entityAttached>)
+                  .needs(needs<xmlFiles::maps::needs, menu::natives::entityAttached>)
                   .about("Objects, cars and people from this menu, with their places and sizes"));
     items.add(Action("Save this car", saveCar)
-                  .needs(needs<typingNeeds, Vehicle::partNeeds>)
+                  .needs(needs<Vehicle::partNeeds>)
                   .about("The one you sit in or used last, with its paint and parts"));
-    items.add(Action("Save my outfit", saveOutfit).needs(needs<typingNeeds>).about("What you wear now"));
+    items.add(Action("Save my outfit", saveOutfit).about("What you wear now"));
     items.add(Section("More"));
     items.add(
         Info("Folder", nullptr).showing(files::xml).about("Send files there with FTP; share yours from there too"));

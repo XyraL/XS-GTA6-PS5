@@ -21,9 +21,10 @@ OnlineBox *box() {
     return ol::host() && ol::host()->shared ? &ol::host()->shared->online : nullptr;
 }
 
-/* The loader looks at the network every 10 ms, so its view is a little older than this frame. */
+/* The loader looks at the network every 10 ms, so its view is a little older than this frame. Now and then it has more
+ * to do, and nobody should stand still for that time. */
 void bringUpToDate(OnlineBox::TimedView &timed) {
-    constexpr float longest = 0.06F; /* seconds */
+    constexpr float longest = 0.2F; /* seconds */
     constexpr float second = 1'000'000.0F;
     const uint64_t now = clockMicroseconds();
     const float passed = now > timed.time ? static_cast<float>(now - timed.time) / second : 0.0F;

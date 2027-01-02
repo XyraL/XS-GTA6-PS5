@@ -517,9 +517,9 @@ constexpr Item saveItem =
 constexpr Item useItem = Action("Use saved body", useSavedBody)
                              .needs(bodyNeeds)
                              .about("Also brings back what is lost after a restart of the game");
-constexpr Item nameItem = Action("Name this slot", [] { typeSlotName(bodyNames[savedNumber - 1]); })
-                              .needs(needs<typingNeeds>)
-                              .about("The slot shows this name as long as there is a body in it");
+constexpr Item nameItem = Action("Name this slot", [] {
+                              typeSlotName(bodyNames[savedNumber - 1]);
+                          }).about("The slot shows this name as long as there is a body in it");
 constexpr Item clearItem = Action("Clear this slot", clearBody);
 
 constexpr Item partItems[] = {

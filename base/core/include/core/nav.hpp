@@ -28,7 +28,7 @@ enum class ItemUse : uint8_t { Nothing, Acted, Changed };
 /* What Cross does with a row, apart from opening a page. */
 ItemUse useItem(const Item &item);
 
-/* What Cross does with a number while there is a keyboard. One with a function of its own keeps that. */
+/* Whether Cross opens the keyboard on it: a number without a function of its own. */
 bool canType(const Item &item);
 
 /* The number as the user would type it. */
@@ -97,7 +97,6 @@ class Navigation {
     /* 0 for none. */
     void setSearchButton(uint32_t button) { searchButton_ = button; }
     void setWheelButton(uint32_t button) { wheelButton_ = button; }
-    void setTyping(bool possible) { canType_ = possible; }
     void setCategories(bool shown) { wantsCategories_ = shown; }
     void setOpenCombo(uint32_t buttons) { openCombo_ = buttons; }
 
@@ -118,7 +117,6 @@ class Navigation {
 
     [[nodiscard]] uint32_t searchButton() const { return searchButton_; }
     [[nodiscard]] uint32_t wheelButton() const { return wheelButton_; }
-    [[nodiscard]] bool hasTyping() const { return canType_; }
     [[nodiscard]] bool isOnFirstPage() const { return depth_ <= (categories() ? 2 : 1); }
 
     /* The first page while it is beside the menu, with the cursor on the category that is shown, or nullptr. */
@@ -157,7 +155,6 @@ class Navigation {
 
     bool isOpen_ = false;
     bool wantsCategories_ = false;
-    bool canType_ = false;
     uint32_t openCombo_ = 0;
     int32_t visibleRows_ = 1;
     int32_t rowsBeside_ = 1;

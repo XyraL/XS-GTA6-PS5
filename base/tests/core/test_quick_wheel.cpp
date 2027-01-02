@@ -394,7 +394,6 @@ TEST(thePageOfTheWheel) {
 
 TEST(aFoundRowOfTheWheelStaysInItsPlace) {
     const Wheel wheel;
-    fake::Keyboard::use();
     Wheel::add("Flag");
     Wheel::add("Inner", false);
     test::openMenu();
@@ -434,7 +433,6 @@ TEST(aRowThatIsGoneHasNoSlice) {
 
 TEST(aRowFromASearchGoesOnTheWheel) {
     const Wheel wheel;
-    fake::Keyboard::use();
     test::openMenu();
     test::press(buttons::r3);
     fake::Keyboard::confirm("flag");

@@ -360,12 +360,12 @@ TEST(theGreetingNamesTheMenuAndItsVersion) {
 TEST(tellsWhatTheButtonsDo) {
     test::start("button_hints=1\n");
     test::openMenu();
-    CHECK(fakeGfx.buttonIcons == std::vector<int32_t>({30, 31})); /* Cross and Circle */
+    CHECK(fakeGfx.buttonIcons == std::vector<int32_t>({30, 31, 25})); /* Cross, Circle and R3 */
     CHECK(!test::shows("Cross"));
     CHECK(test::shows(">Open<"));
     CHECK(test::shows(">Close<"));
     CHECK(!test::shows(">Change<"));
-    CHECK(!test::shows(">Search<")); /* there is no keyboard */
+    CHECK(test::shows(">Search<"));
 
     CHECK(test::choose("Inner"));
     CHECK(test::shows(">Switch<"));

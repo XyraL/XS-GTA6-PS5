@@ -58,7 +58,6 @@ void open(const Page & /*page*/) {
     items[count(places)] =
         Toggle("Save over the next one I choose", replace).about("The next place you choose gets your position now");
     items[count(places) + 1] = Toggle("Name the next one I choose", rename)
-                                   .needs(needs<typingNeeds>)
                                    .about("The next place you choose asks for a name, instead of taking you there");
 }
 

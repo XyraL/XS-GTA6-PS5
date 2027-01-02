@@ -264,17 +264,13 @@ template <char (&text)[XL_NAME]> void typeName(const char *title) {
 }
 
 constexpr Item namesItems[] = {
-    Action("Your name", [] { typeName<lan::playerName>("Your name"); })
-        .needs(needs<typingNeeds>)
-        .about("What the others see above your head"),
+    Action("Your name", [] { typeName<lan::playerName>("Your name"); }).about("What the others see above your head"),
     Info("Now", [](TextWriter &out) { out.append(lan::playerName[0] != '\0' ? lan::playerName : "Picked for you"); }),
     Action("Name of your game", [] { typeName<gameName>("Name of your game"); })
-        .needs(needs<typingNeeds>)
         .about("What others find when they search"),
     Info("Now", [](TextWriter &out) { out.append(nameOfGame()); }),
     Action("Password",
            [] { typeText("Password, empty for none", password, [](const char *text) { copyText(password, text); }); })
-        .needs(needs<typingNeeds>)
         .about("Others need it to join your game. Leave it empty for none"),
     Info("Now", [](TextWriter &out) { out.append(password[0] != '\0' ? "Set" : "None"); }),
     Action("New friend code",
@@ -357,7 +353,7 @@ constexpr Item items[] = {
     Section("Friends anywhere"),
     Action("Join with a friend code", lan::joinWithCode)
         .icon(icons::plus)
-        .needs(needs<typingNeeds, lan::puppetNeeds>)
+        .needs(needs<lan::puppetNeeds>)
         .about("From the one who hosts, wherever they live"),
     Action("Host for friends anywhere", hostForAll)
         .icon(icons::screen)
@@ -374,7 +370,7 @@ constexpr Item items[] = {
     Submenu("Games nearby", lan::gamesPage).icon(icons::pin).about("Finds the games in your network"),
     Action("Join by address", lan::joinTyped)
         .icon(icons::plus)
-        .needs(needs<typingNeeds, lan::puppetNeeds>)
+        .needs(needs<lan::puppetNeeds>)
         .about("For a server that is not in your list. It is kept there then"),
     Action("Host a game", host)
         .icon(icons::screen)
@@ -382,7 +378,7 @@ constexpr Item items[] = {
         .about("On this console. Others in your network can join you"),
     Action("Leave", lan::leave).icon(icons::cross),
     Section("Together"),
-    Action("Write a message", lan::writeChat).needs(needs<typingNeeds>).about("Everybody in the game sees it"),
+    Action("Write a message", lan::writeChat).about("Everybody in the game sees it"),
     Submenu("Voice chat", lan::voicePage).icon(icons::people).about("Talk with those who are near, or on the radio"),
     Submenu("Players", playersPage).icon(icons::person).about("Go to them, ride along or mute them"),
     Section("The game"),

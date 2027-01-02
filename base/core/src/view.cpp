@@ -95,8 +95,7 @@ void fillHints(Hints &hints, const Navigation &navigation) {
         if (kind == ItemKind::Number || kind == ItemKind::Decimal || kind == ItemKind::Choice) {
             addHint(hints, gfx::ButtonPicture::PadLeftRight, "Left / Right", "Change");
         }
-        const char *const typing = navigation.hasTyping() && canType(item) ? "Type" : nullptr;
-        if (const char *action = typing ? typing : crossActionOf(item)) {
+        if (const char *action = canType(item) ? "Type" : crossActionOf(item)) {
             addHint(hints, gfx::ButtonPicture::Cross, "Cross", action);
         }
     }
@@ -212,7 +211,9 @@ void publishView(const Navigation &navigation, const Theme &theme) {
     /* Not `next = {}`, which leaves the gaps between fields as they are. They are compared below. */
     __builtin_memset(&next, 0, sizeof next);
     next.theme = theme;
-    if (navigation.isOpen()) {
+    if (isKeyboardShown()) { /* in place of the menu, which comes back */
+        next.keyboard = keyboardView();
+    } else if (navigation.isOpen()) {
         fillMenu(next, navigation);
     }
     next.overlay = currentOverlay();

@@ -107,8 +107,8 @@ void Followers::lead(const Person &person) {
     if (!follower) {
         return;
     }
-    if (groupOf(person) != PersonGroup::Player) {
-        setGroup(person, PersonGroup::Player); /* the game puts them back with their own people now and then */
+    if (groupOf(person) != sideOfPlayer()) {
+        setGroup(person, sideOfPlayer()); /* the game puts them back with their own people now and then */
     }
     const Crew crew = crewWith(person);
     if (crew == Crew::Outside && !follower->isRunning) {

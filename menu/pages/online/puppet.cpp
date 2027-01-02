@@ -283,20 +283,22 @@ void Puppet::face(float heading) const {
 void Puppet::walk(const xl_player_state &state) {
     constexpr uint32_t soonest = 8; /* frames between two orders */
     constexpr uint32_t latest = 30;
-    constexpr float ahead = 1.2F;   /* seconds */
-    constexpr float nearest = 2.5F; /* metres */
-    constexpr float missed = 1.2F;
-    constexpr float behind = 0.35F;
-    constexpr float gain = 2.5F;
+    constexpr float ahead = 2.0F;     /* seconds */
+    constexpr float nearest = 3.5F;   /* metres */
+    constexpr float nearly = 0.7F;    /* seconds until they are there */
+    constexpr float straight = 0.97F; /* the cosine of 14 degrees */
     const Vec3 place = vectorOf(state.position);
     const Vec3 velocity = vectorOf(state.velocity).horizontal();
     const float speed = velocity.length();
     const Vec3 way = (place - person_.position()).horizontal();
     const float reach = speed * ahead > nearest ? speed * ahead : nearest;
     const Vec3 goal = place + (velocity.normalized() * reach);
+    const Vec3 rest = (goal_ - person_.position()).horizontal();
     const Pace pace = paceFor(speed);
     const uint32_t since = tickNumber() - orderedAt_;
-    const bool isOther = order_ != Order::Walk || pace != pace_ || goal_.distance(goal) > missed;
+    /* Each order begins the walk again, so there are only as many as it takes. */
+    const bool isAstray = rest.length() < speed * nearly || rest.normalized().dot(velocity.normalized()) < straight;
+    const bool isOther = order_ != Order::Walk || pace != pace_ || isAstray;
     if (order_ != Order::Walk || (isOther && since >= soonest) || since >= latest) {
         person_.walkTo(goal, pace);
         order_ = Order::Walk;
@@ -310,19 +312,32 @@ void Puppet::walk(const xl_player_state &state) {
         const float late = speed > 0.0F ? way.dot(velocity.normalized()) / speed : 0.0F;
         menu::natives::pedMoveRate.call(person_, clamp(1.0F + (late * 0.5F), slowest, fastest));
     }
-    if (way.length() > behind) {
-        const Vec3 right = velocity + (way * gain);
-        person_.setVelocity({.x = right.x, .y = right.y, .z = person_.velocity().z});
-    }
+    push(velocity, way);
     face(state.heading);
+}
+
+/* In each frame, and not only when they are off: a push now and then looks like a skip. The legs belong to the order.
+ */
+void Puppet::push(const Vec3 &velocity, const Vec3 &way) {
+    constexpr float gain = 4.0F;   /* of the way that is left, in a second */
+    constexpr float quick = 15.0F; /* the same of its speed */
+    const Vec3 now = person_.velocity();
+    if (tickNumber() - pushedAt_ > 1) {
+        push_ = now.horizontal();
+    }
+    push_ = push_ + ((velocity + (way * gain) - push_) * clamp(frameSeconds() * quick, 0.0F, 1.0F));
+    pushedAt_ = tickNumber();
+    person_.setVelocity({.x = push_.x, .y = push_.y, .z = now.z});
 }
 
 void Puppet::stand(const xl_player_state &state) {
     constexpr float closeBy = 0.6F; /* metres */
+    constexpr float there = 0.06F;
     constexpr uint32_t between = 30;
     constexpr int32_t untilStopped = -1;
     const Vec3 place = vectorOf(state.position);
-    if (person_.position().horizontal().distance(place.horizontal()) > closeBy) {
+    const Vec3 way = (place - person_.position()).horizontal();
+    if (way.length() > closeBy) {
         if (order_ != Order::Walk || tickNumber() - orderedAt_ > between) {
             person_.walkTo(place, Pace::Walk);
             order_ = Order::Walk;
@@ -333,6 +348,9 @@ void Puppet::stand(const xl_player_state &state) {
         return;
     }
     stopOrders();
+    if (way.length() > there) {
+        push({}, way);
+    }
     face(state.heading);
     const bool isCrouching = has(state, XL_CROUCHING);
     if (isCrouching != isCrouching_ && menu::natives::pedDuck.isKnown()) {
@@ -374,11 +392,9 @@ void Puppet::aim(const xl_player_state &state) {
         aimedAt_ = at;
     }
     const Vec3 way = (vectorOf(state.position) - here).horizontal();
-    constexpr float behind = 0.3F;
-    constexpr float gain = 3.0F;
-    if (isMoving || way.length() > behind) {
-        const Vec3 right = velocity + (way * gain);
-        person_.setVelocity({.x = right.x, .y = right.y, .z = person_.velocity().z});
+    constexpr float there = 0.06F;
+    if (isMoving || way.length() > there) {
+        push(velocity, way);
     }
 }
 
@@ -421,9 +437,14 @@ void Puppet::moveOnFoot(const xl_player_state &state) {
     } else if (lateSince_ == 0) {
         lateSince_ = tickNumber();
     }
-    if (away > tooFar || high > tooHigh || (lateSince_ != 0 && tickNumber() - lateSince_ > longest)) {
+    if (away > tooFar || high > tooHigh) {
         place(state);
         return;
+    }
+    if (lateSince_ != 0 && tickNumber() - lateSince_ > longest) {
+        /* Something is in the way. They go through it, but not at once. */
+        constexpr float quick = 7.0F; /* of the way that is left, in a second */
+        person_.setPosition(person_.position() + (way * clamp(frameSeconds() * quick, 0.0F, 1.0F)));
     }
     if (isLoose(state) || tickNumber() - jumpedAt_ < jump) {
         constexpr float gain = 4.0F;

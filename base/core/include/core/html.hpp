@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ol/box.hpp"
 #include "ol/overlay.hpp"
 #include "ol/text.hpp"
 
@@ -8,6 +9,12 @@
 namespace ol {
 
 inline constexpr int32_t htmlCapacity = 512;
+
+/* A line of text goes in the middle of a box. */
+constexpr Box textLine(const Box &box, int32_t size) {
+    constexpr float lineHeight = 1.45F; /* of the font size */
+    return box.moved(0.0F, (box.height - (static_cast<float>(size) * lineHeight)) * 0.5F);
+}
 
 void writeHtmlFont(TextWriter &out, const TextSpan &span);
 

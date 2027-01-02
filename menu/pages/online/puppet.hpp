@@ -38,6 +38,7 @@ class Puppet {
     void moveOnFoot(const xl_player_state &state);
     void place(const xl_player_state &state);
     void face(float heading) const;
+    void push(const ol::Vec3 &velocity, const ol::Vec3 &way);
     void walk(const xl_player_state &state);
     void stand(const xl_player_state &state);
     void aim(const xl_player_state &state);
@@ -62,6 +63,8 @@ class Puppet {
     bool isProtected_ = false;
     ol::Vec3 goal_; /* of the last order */
     ol::Vec3 aimedAt_;
+    ol::Vec3 push_; /* the speed that they got last */
+    uint32_t pushedAt_ = 0;
     uint32_t orderedAt_ = 0;
     uint32_t lateSince_ = 0; /* 0 while they keep up */
     uint32_t seatedAt_ = 0;

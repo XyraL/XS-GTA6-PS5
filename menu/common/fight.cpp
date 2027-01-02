@@ -35,6 +35,19 @@ PersonGroup groupOf(const Person &person) {
     return menu::natives::pedGroup.call<PersonGroup>(person);
 }
 
+PersonGroup sideOfPlayer() {
+    const PersonGroup group = groupOf(Player::current());
+    switch (group) {
+    case PersonGroup::None:
+    case PersonGroup::Police: /* they turn against a wanted player */
+    case PersonGroup::HatesPlayer:
+    case PersonGroup::Zombies:
+        return PersonGroup::Player;
+    default:
+        return group;
+    }
+}
+
 void setGroup(const Person &person, PersonGroup group) {
     natives::pedSetGroup.call(person, group, 0);
 }
@@ -80,33 +93,50 @@ void makeBrave(const Person &person) {
 }
 
 void keepLoyal(const Person &person) {
-    if (groupOf(person) != PersonGroup::Player) {
-        setGroup(person, PersonGroup::Player);
+    const PersonGroup side = sideOfPlayer();
+    if (groupOf(person) != side) {
+        setGroup(person, side);
     }
     if (menu::natives::pedSetHomeGroup.isKnown()) {
-        menu::natives::pedSetHomeGroup.call(person, PersonGroup::Player);
+        menu::natives::pedSetHomeGroup.call(person, side);
     }
+    menu::natives::pedIgnoreEvents.call(person, true); /* other features and the game end it */
     if (menu::natives::pedLawRole.isKnown()) {
         menu::natives::pedLawRole.call(person, 0);
     }
     if (menu::natives::entityHurtByGroup.isKnown()) {
-        menu::natives::entityHurtByGroup.call(person, false, PersonGroup::Player);
+        menu::natives::entityHurtByGroup.call(person, false, side);
     }
     if (menu::natives::pedDamageToPlayer.isKnown()) {
         menu::natives::pedDamageToPlayer.call(person, 0.0F);
     }
 }
 
-void endLoyalty(const Person &person) {
-    setGroup(person, PersonGroup::None);
-    if (menu::natives::pedSetHomeGroup.isKnown()) {
-        menu::natives::pedSetHomeGroup.call(person, PersonGroup::None);
+void winBack(const Person &person, const Person &opponent, bool keepsTask) {
+    if (!keepsTask && !person.vehicle() && menu::natives::pedStopNow.isKnown()) {
+        menu::natives::pedStopNow.call(person, false, false);
+    } else if (!keepsTask) {
+        person.stop();
     }
+    if (menu::natives::pedForgetTarget.isKnown()) {
+        menu::natives::pedForgetTarget.call(person, opponent);
+    }
+    if (menu::natives::entityForgetHurt.isKnown()) {
+        menu::natives::entityForgetHurt.call(person);
+    }
+    keepLoyal(person);
+}
+
+void makePeaceful(const Person &person) {
+    constexpr uint8_t fighterFlags[] = {6, 7, 16, 17, 23, 36, 43, 61, 102, 127};
+    constexpr uint8_t alwaysFlee[] = {8};
+    constexpr int32_t poor = 0;
+    setCombatFlags(person, fighterFlags, false);
+    setCombatFlags(person, alwaysFlee, true);
+    menu::natives::pedCombatSkill.call(person, poor);
+    menu::natives::pedIgnoreEvents.call(person, true);
     if (menu::natives::entityHurtByGroup.isKnown()) {
-        menu::natives::entityHurtByGroup.call(person, true, PersonGroup::Player);
-    }
-    if (menu::natives::pedDamageToPlayer.isKnown()) {
-        menu::natives::pedDamageToPlayer.call(person, 1.0F);
+        menu::natives::entityHurtByGroup.call(person, true, sideOfPlayer());
     }
 }
 
@@ -115,8 +145,12 @@ void trainFriend(const Person &person, bool stays) {
     constexpr uint8_t shootFromBoat = 127;
     constexpr uint8_t ignoreShotsOfFriends = 50;
     constexpr uint8_t waitForFriendsInTheWay = 113;
-    constexpr uint8_t fightFlags[] = {shootFromVehicle, shootFromBoat, ignoreShotsOfFriends, waitForFriendsInTheWay};
-    constexpr uint8_t otherFlags[] = {8, 13, 22, 64, 65, 122}; /* to flee and to arrest */
+    constexpr uint8_t ignoreBullets = 38; /* or a shot of the player nearby startles them */
+    constexpr uint8_t ignoreEntries = 42;
+    constexpr uint8_t lookForShooters = 25;
+    constexpr uint8_t fightFlags[] = {shootFromVehicle,       shootFromBoat, ignoreShotsOfFriends,
+                                      waitForFriendsInTheWay, ignoreBullets, ignoreEntries};
+    constexpr uint8_t otherFlags[] = {8, 13, 22, lookForShooters, 64, 65, 122}; /* to flee and to arrest */
     constexpr uint8_t chaseFlags[] = {16, 17};
     constexpr int32_t defend = 1;
     constexpr int32_t goAhead = 2;

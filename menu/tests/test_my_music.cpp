@@ -119,7 +119,6 @@ TEST(startsMyMusicWithTheChosenSong) {
 TEST(startsWithASongThatWasFound) {
     test::start();
     const MusicPage page;
-    fake::Keyboard::use();
     page.addSongs({"First", "Second", "Third"});
     MusicPage::open();
     CHECK(test::choose("Choose a song"));

@@ -89,6 +89,17 @@ CarriedWeapons carriedWeapons(const Person &owner) {
     return carried;
 }
 
+void takeWeapons(const Person &person) {
+    if (!areKnown(needs<carriedNeeds, menu::natives::pedRemoveItem, menu::natives::inventoryPutAway>)) {
+        return;
+    }
+    for (const CarriedWeapon &carried : carriedWeapons(person)) {
+        if (!carried.putAway()) {
+            return;
+        }
+    }
+}
+
 Loadout playerLoadout() {
     Loadout loadout;
     const Weapon held = Player::current().inventory().currentWeapon();

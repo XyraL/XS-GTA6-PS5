@@ -49,7 +49,6 @@ int32_t createObject(uintptr_t /*queue*/, const detail::PropOptions *options, co
 
 void openPage() {
     test::start();
-    fake::Keyboard::use();
     Street::use();
     Street::addPerson();
     Entities::listAs(EntityKind::Object);
@@ -183,12 +182,12 @@ TEST(savesAMapThatCanBeLoadedAgain) {
         end;
     openPage();
     CHECK(test::choose("Save what I spawned as a map"));
-    CHECK_EQUAL(fake::Keyboard::opened, 0); /* there is nothing to save */
+    CHECK(!isTyping()); /* there is nothing to save */
     CHECK(test::choose("one"));
     FakeFiles::frames(150);
     const detail::PropOptions first = lastProp;
     CHECK(test::choose("Save what I spawned as a map"));
-    CHECK_EQUAL(fake::Keyboard::opened, 1);
+    CHECK(isTyping());
     fake::Keyboard::confirm("one");
     FakeFiles::frames(10);
     CHECK(FakeFiles::xml().contains("one 2.xml")); /* the other one is still there */

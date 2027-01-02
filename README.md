@@ -44,7 +44,7 @@ To check your version, highlight the game, press **Options** and choose **Inform
 
 You need a jailbroken PS5 with an ELF loader on port `9021`, and a PC on the same network.
 
-1. Download `vexx-gta6-v1.4.elf` from [Releases](https://github.com/XyraL/XS-GTA6-PS5/releases).
+1. Download `vexx-gta6-v1.5.elf` from [Releases](https://github.com/XyraL/XS-GTA6-PS5/releases).
 2. Start your ELF loader. On a retail copy, load kstuff too.
 3. Open GTA 6 and load into the game.
 4. Send the file to your PS5's IP address, port `9021`, with [XyraL Toolbox](https://github.com/XyraL/XS-Toolbox/releases) or NetCat GUI.
@@ -94,7 +94,19 @@ Send it again each time you start the game. Your settings are kept.
 | Bodycam | Police camera on foot and in the car |
 | Purge night | From 22:00 to 06:00, nothing is a crime |
 
-**New in v1.4**
+**New in v1.5**
+
+![The new keyboard, Player Model and Bodyguard](menu/docs/new-in-v1.5.png)
+
+| | |
+|---|---|
+| Smoother LINK | Other players no longer skip around |
+| Own keyboard | The game goes on while you type |
+| No slow motion in LINK | The weapon wheel no longer slows the game down |
+| Player models | Hair and bodies fit |
+| Bodyguards | Fix for guards who turn on you when you shoot near them |
+
+**From v1.4**
 
 ![Voice chat, Server settings, Admin, and the page of a player](menu/docs/new-in-v1.4.png)
 

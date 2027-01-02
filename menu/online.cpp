@@ -24,6 +24,10 @@ constexpr Item settingsItems[] = {
     Choice("Theme", config.theme.accent, accentNames),
     Number("Size", config.theme.scale, layout::scale, "%"),
     Choice("Place", config.theme.anchor, anchorNames),
+    Section("Typing"),
+    Toggle("Keyboard of the PS5", config.systemKeyboard)
+        .needs(needs<systemKeyboardNeeds>)
+        .about("Has every letter, but the game stops while it is open. Off is our own, and you play on"),
 };
 
 /* What a host can set for everybody needs these too. Nobody sees their own options here. */

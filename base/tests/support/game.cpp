@@ -146,7 +146,13 @@ void start(const char *settings) {
 
 uint32_t frame(uint32_t buttons) {
     const uint32_t saves = shared.settingsSequence;
-    const PadAnswer answer = ol_core_pad(buttons, 0, 0, game.rightStick.x, game.rightStick.y);
+    const PadAnswer answer =
+        ol_core_pad(buttons, game.leftStick.x, game.leftStick.y, game.rightStick.x, game.rightStick.y);
+    game.seenLeftStick = {
+        .x = static_cast<int8_t>(answer.leftX - 128),
+        .y = static_cast<int8_t>(answer.leftY - 128),
+    };
+    game.seenTriggers = answer.triggers;
     game.seenStick = {
         .x = static_cast<int8_t>(answer.rightX - 128),
         .y = static_cast<int8_t>(answer.rightY - 128),

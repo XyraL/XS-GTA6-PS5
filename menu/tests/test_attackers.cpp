@@ -126,3 +126,23 @@ TEST(whoeverAppearsAheadStandsOnTheGround) {
     CHECK_EQUAL(rays, 2);
     CHECK_EQUAL(place.z, ground.z + 1.0F);
 }
+
+TEST(aSentryStaysOnThePlayersSide) {
+    using Ignore = test::Recorded<menu::natives::pedIgnoreEvents>;
+    using StopNow = test::Recorded<menu::natives::pedStopNow>;
+    using Fight = test::Recorded<menu::natives::pedInCombat>;
+    openOtherPeds();
+    CHECK(test::choose("Sentry here"));
+    test::frames(10);
+    Ignore::use();
+    StopNow::use();
+    Fight::use();
+    test::frames(31);
+    CHECK_EQUAL(Ignore::args[0].u, Street::person(1).handle().lo);
+    CHECK_EQUAL(Ignore::args[2].u, 1U);
+    CHECK_EQUAL(StopNow::count, 0);
+    Fight::result = 1;
+    test::frames(30);
+    CHECK_EQUAL(StopNow::count, 1);
+    CHECK(test::choose("Delete spawned peds"));
+}

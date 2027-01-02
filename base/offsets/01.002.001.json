@@ -184,6 +184,7 @@
     "camera_forward":  { "address": "0xdc26980", "note": "where the camera looks, as three numbers" },
 
     "model_table":     { "address": "0xe961804", "note": "from the hash of a model to its place in the list" },
+    "model_list":      { "address": "0xeb58058", "note": "what the game knows about each model" },
     "outfit_find":     { "address": "0x2ec0430", "note": "clothes of a model" },
     "outfit_load":     { "address": "0x1d07e80" },
     "outfit_release":  { "address": "0x2eee7d0" },

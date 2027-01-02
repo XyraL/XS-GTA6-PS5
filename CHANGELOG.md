@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.5
+
+- *LINK*: other players move smoothly instead of skipping
+- A keyboard of our own. The game goes on while you type, also in LINK. The one of the PS5 is still there: *Settings*, *Keyboard of the PS5*
+- *LINK*: the weapon wheel no longer puts the game into slow motion
+- *Model Changer*: hair and bodies fit. A model that doesn't fit Jason or Lucia gets a whole body of its own. *Body of a new model* changes that. Missions don't start in another body
+- Fix for bodyguards who turn on you when you shoot near them. When you send them away, they give up their guns and walk off. *Delete* checks that they are gone
+- Other peds who guard a place stay on your side too
+
 ## v1.4
 
 - *LINK*, *Voice chat*: those who are near hear you, and a radio reaches everybody on your channel

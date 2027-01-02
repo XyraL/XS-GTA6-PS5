@@ -4,6 +4,8 @@
 #include "bodyguard/foes.hpp"
 #include "bodyguard/followers.hpp"
 #include "bodyguard/formation.hpp"
+#include "bodyguard/leavers.hpp"
+#include "bodyguard/loyalty.hpp"
 #include "bodyguard/ride_fight.hpp"
 #include "common/arming.hpp"
 #include "common/fight.hpp"
@@ -59,13 +61,8 @@ RideFight rideFight;
 FixedList<Person, mostGuards> staying; /* beside the player, also in a fight */
 int32_t seatChanges;                   /* to the guns of the vehicle that the player is in */
 
-/* How often a guard fought the player or another guard. */
-struct Turn {
-    Person guard;
-    int32_t times = 0;
-    uint32_t countedAt = 0;
-};
-FixedList<Turn, mostGuards> turns;
+Loyalty loyalty;
+Leavers leavers;
 
 enum class Attack : uint8_t {
     None,
@@ -303,58 +300,56 @@ void endFight() {
 
 /* --- Whose side they are on ------------------------------------------------------------------- */
 
-bool fightsOurs(const Person &guard) {
-    if (isFighting(guard, Player::current())) {
-        return true;
-    }
-    // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
-    for (const Person &other : guards) {
-        if (other != guard && isFighting(guard, other)) {
-            return true;
-        }
-    }
-    return false;
+/* They are no longer one of the guards. */
+void dismiss(const Person &guard) {
+    attacks.forget(guard);
+    rideFight.forget(guard);
+    followers.forget(guard);
+    guards.forget(guard);
 }
 
-/* One that lasts counts again after a moment. */
-int32_t countTurn(const Person &guard) {
-    constexpr uint32_t moment = 90; /* frames */
-    for (int32_t i = turns.size() - 1; i >= 0; i--) {
-        if (turns[i].guard == guard) {
-            if (tickNumber() - turns[i].countedAt >= moment) {
-                turns[i].countedAt = tickNumber();
-                turns[i].times++;
-            }
-            return turns[i].times;
-        }
-        if (!turns[i].guard) {
-            turns.remove(i);
-        }
-    }
-    turns.add({.guard = guard, .times = 1, .countedAt = tickNumber()});
-    return 1;
+bool deleteGuard(const Person &guard) {
+    dismiss(guard);
+    return leavers.remove(guard);
 }
 
-/* A shot of the player or a crime makes the game turn some of them around. Who does it again and again has to go. */
+/* Who turns around again and again has to go. */
+void takeBack(const Person &guard, const Person &opponent) {
+    const bool isDriving = isInConvoy(guard);
+    if (!loyalty.settle(guard, opponent, isDriving)) {
+        deleteGuard(guard);
+        showHelp("A bodyguard turned against you and was sent away.");
+    } else if (!isDriving) {
+        callGuard(guard);
+    }
+}
+
+/* A shot of the player or a crime makes the game turn some of them around. */
 void keepAllLoyal() {
-    constexpr int32_t mostTurns = 4;
     for (int32_t i = guards.size() - 1; i >= 0; i--) {
         const Person guard = guards[i];
         if (!guard.isAlive()) {
             continue;
         }
         keepLoyal(guard);
-        if (!fightsOurs(guard)) {
-            continue;
+        const Person opponent = loyalty.opponentOf(guard, guards);
+        if (opponent && !loyalty.isSettling(guard)) {
+            takeBack(guard, opponent);
         }
-        if (countTurn(guard) >= mostTurns) {
-            guards.remove(i);
-            showHelp("A bodyguard turned against you and was sent away.");
-            continue;
-        }
-        if (!isInConvoy(guard)) {
-            stopFighting(guard);
-            callGuard(guard);
+    }
+}
+
+/* So that nobody gets far who turns on the player because of a shot. */
+void watchGuards() {
+    constexpr uint32_t framesBetween = 5;
+    loyalty.watch(guards);
+    if (fightLeft <= 0.0F || !isTick(framesBetween)) {
+        return;
+    }
+    for (int32_t i = guards.size() - 1; i >= 0; i--) {
+        const Person guard = guards[i];
+        if (guard.isAlive() && !loyalty.isSettling(guard) && loyalty.isAfterPlayer(guard)) {
+            takeBack(guard, Player::current());
         }
     }
 }
@@ -534,15 +529,26 @@ void frame() {
     if (wanted > 0) {
         spawnNext();
     }
-    if (isPlayerShooting()) {
+    const bool isShooting = isPlayerShooting();
+    const bool isFirstShot = isShooting && fightLeft <= 0.0F;
+    if (isShooting) {
         fightLeft = fightSeconds;
     } else if (fightLeft > 0.0F) {
         fightLeft -= frameSeconds();
     }
+    leavers.update();
     guards.forgetGone();
     if (guards.isEmpty()) {
         return;
     }
+    if (isFirstShot) {
+        for (const Person &guard : guards) {
+            if (guard.isAlive()) {
+                keepLoyal(guard);
+            }
+        }
+    }
+    watchGuards();
     boardAtOnce();
     rideFight.watch();
     if (following && isTick(placeFrames)) {
@@ -602,15 +608,21 @@ void reviveNear() {
 
 void deleteOne() {
     guards.forgetGone();
-    if (!guards.remove(chosen - 1)) {
+    if (chosen > guards.size()) {
         showHelp("There is no bodyguard with that number.");
+        return;
     }
+    deleteGuard(Person(guards[chosen - 1]));
 }
 
 void deleteAll() {
     wanted = 0;
-    if (!guards.removeAll()) {
+    guards.forgetGone();
+    if (guards.isEmpty()) {
         showHelp("There are no bodyguards.");
+    }
+    while (!guards.isEmpty()) {
+        deleteGuard(Person(guards[guards.size() - 1]));
     }
 }
 
@@ -651,14 +663,11 @@ void sendAway() {
     for (const Person &person : people) {
         person.stopFollowing();
         if (guards.has(person)) {
-            person.setInvincible(false);
-            endLoyalty(person);
-            attacks.forget(person);
-            rideFight.forget(person);
-            followers.forget(person);
-            guards.forget(person);
+            dismiss(person);
+            leavers.letGo(person);
+        } else {
+            walkAround(person);
         }
-        walkAround(person);
     }
     orders.forget();
     if (people.isEmpty()) {
@@ -669,7 +678,11 @@ void sendAway() {
 void deleteCompanions() {
     const FixedList<Person, 32> people = companions();
     for (const Person &person : people) {
-        person.remove();
+        if (guards.has(person)) {
+            deleteGuard(person);
+        } else {
+            person.remove();
+        }
     }
     if (people.isEmpty()) {
         showHelp("Nobody follows you.");
@@ -687,8 +700,15 @@ void takeAlong() {
 }
 
 void killAll() {
-    eachGuard([](const Person &guard) { guard.kill(); });
-    guards.forgetAll();
+    guards.forgetGone();
+    while (!guards.isEmpty()) {
+        const Person guard = guards[guards.size() - 1];
+        dismiss(guard);
+        guard.kill();
+        if (guard.isAlive()) {
+            leavers.letGo(guard);
+        }
+    }
 }
 
 void reset() {
@@ -702,7 +722,8 @@ void reset() {
     lookedAt = 0;
     rideFight.forgetAll();
     staying.clear();
-    turns.clear();
+    loyalty.forgetAll();
+    leavers.forgetAll();
     seatChanges = 0;
     arming.forget();
     orders.forget();
@@ -754,7 +775,7 @@ constexpr Item manageItems[] = {
     Section("Everybody who follows me"),
     Action("Send away", sendAway)
         .needs(needs<companionNeeds, Person::followNeeds, menu::natives::pedWander>)
-        .about("They walk off and are normal people again; not those of a mission"),
+        .about("Your guards hand in their guns and walk off; not those of a mission"),
     Action("Delete", deleteCompanions)
         .needs(needs<companionNeeds, Entity::removeNeeds>)
         .about("Everybody who follows you; not those of a mission"),
@@ -833,6 +854,10 @@ void addGuard(const Person &person) {
         person.remove();
         showHelp("Police turn against you as soon as you are wanted. Pick somebody else, security for example.");
         return;
+    }
+    guards.forgetGone();
+    if (guards.size() >= mostGuards) {
+        deleteGuard(Person(guards[0]));
     }
     guards.add(person);
     keepLoyal(person);

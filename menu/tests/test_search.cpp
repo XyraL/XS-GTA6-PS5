@@ -46,7 +46,6 @@ void checkGroups(const std::string &list, List<const CatalogGroup> groups) {
 TEST(findsPlacesFromTheFirstPage) {
     using Place = test::Recorded<natives::entitySetPosition>;
     test::start();
-    fake::Keyboard::use();
     Place::use();
     test::put(natives::surfaceHeight, +[](NativeContext *context) { context->result[0].u = 1; });
     test::putRest(needs<Player::teleportNeeds>);

@@ -231,7 +231,6 @@ TEST(savesAnOutfit) {
 TEST(namesAnOutfit) {
     test::start();
     const Town town;
-    fake::Keyboard::use();
     test::choose("Save current outfit here");
     test::choose("Name this slot");
     fake::Keyboard::confirm("Work clothes");
